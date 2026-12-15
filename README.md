@@ -28,6 +28,14 @@
 
 ## GitHub Actions
 
-`Build Manager and Module` 在分支推送时构建 Debug，创建 `v` 开头的标签时构建 Release。手动运行可选择构建类型。工作流会比对模块内外的 APK，并分别上传 APK 和模块 ZIP。
+在 GitHub Actions 中选择工作流，点击 **Run workflow** 即可手动构建 Debug 或 Release。
+
+| 工作流 | 构建内容 |
+| --- | --- |
+| [Build Manager and Module](.github/workflows/build.yml) | 先运行 Build Manager，再用本次生成的 APK 运行 Build Zygisk。推送分支时自动构建 Debug，创建 `v` 开头的标签时自动构建 Release。 |
+| [Build Manager](.github/workflows/manager.yml) | 仅构建并上传 `manager-debug.apk` 或 `manager-release.apk`。 |
+| [Build Zygisk](.github/workflows/zygisk.yml) | 下载已有的 APK，打包并校验模块内的 `manager.apk` 与下载的文件一致，最后上传模块 ZIP。 |
+
+单独运行 Build Zygisk 时，`manager_run_id` 留空会使用当前分支最近上传且未过期的同类型 APK。也可以填入 Build Manager 或联合构建页面网址中 `/actions/runs/` 后面的数字，并选择与该次构建相同的 `build_type`。如果没有可用的 APK，请先运行 Build Manager。
 
 Release 构建需要在仓库的 Actions Secrets 中配置 `KEYSTORE_BASE64`（Base64 编码的密钥库）、`KEYSTORE_PASSWORD`、`KEY_ALIAS` 和 `KEY_PASSWORD`。工作流会先签名并验证 APK，再打包模块。本地运行 `./gradlew :manager:assembleRelease` 会生成 `manager/build/outputs/apk/release/manager-release-unsigned.apk`。

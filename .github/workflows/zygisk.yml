@@ -1,0 +1,88 @@
+name: Build Zygisk
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Manager APK build type
+        type: choice
+        required: true
+        default: debug
+        options: [debug, release]
+      manager_run_id:
+        description: Manager run ID (leave blank for the latest matching APK on this branch)
+        type: string
+        required: false
+  workflow_call:
+    inputs:
+      build_type:
+        type: string
+        required: true
+      manager_run_id:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  zygisk:
+    name: Package module ZIP
+    runs-on: ubuntu-24.04
+    env:
+      APK_NAME: manager-${{ inputs.build_type }}.apk
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find latest Manager APK on this branch
+        id: latest
+        if: inputs.manager_run_id == ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+            -f name="$APK_NAME" -F per_page=100 --jq '.artifacts[]' |
+            jq -sr --arg branch "$GITHUB_REF_NAME" '
+              map(select(.expired == false and .workflow_run.head_branch == $branch
+                and .workflow_run.head_repository_id == .workflow_run.repository_id))
+              | max_by(.created_at) | .workflow_run.id // empty')
+          if [[ -z "$run_id" ]]; then
+            echo "::error::No available $APK_NAME on $GITHUB_REF_NAME. Run Build Manager first or specify manager_run_id."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download Manager APK
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.APK_NAME }}
+          path: zygisk/input
+          skip-decompress: true
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.manager_run_id || steps.latest.outputs.run_id }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Build Zygisk ZIP and verify embedded APK
+        working-directory: zygisk
+        shell: bash
+        run: |
+          apk="input/$APK_NAME"
+          ./gradlew :module:packageModule -PmanagerApk="$apk"
+          unzip -p dist/WearLSPM-v*.zip manager.apk | cmp - "$apk"
+
+      - name: Upload Zygisk module ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: zygisk/dist/*.zip
+          archive: false
+          if-no-files-found: error
