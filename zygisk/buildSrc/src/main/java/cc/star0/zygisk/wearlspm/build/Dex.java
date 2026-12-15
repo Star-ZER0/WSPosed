@@ -12,15 +12,12 @@ import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.Classpath;
-import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFile;
-import org.gradle.api.tasks.PathSensitivity;
-import org.gradle.api.tasks.PathSensitive;
-import org.gradle.api.tasks.InputFiles;
-import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputDirectory;
+import org.gradle.api.tasks.PathSensitive;
+import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.process.ExecOperations;
 
@@ -28,8 +25,8 @@ import org.gradle.process.ExecOperations;
  * Compiles class files into dex with the Android SDK's d8, the compiler Android
  * uses for its own release builds. Every dex in the build is produced here.
  */
+@CacheableTask
 public abstract class Dex extends DefaultTask {
-    @InputFiles
     @Classpath
     public abstract ConfigurableFileCollection getClasses();
 
@@ -38,11 +35,9 @@ public abstract class Dex extends DefaultTask {
     @PathSensitive(PathSensitivity.NONE)
     public abstract RegularFileProperty getAndroidJar();
 
-    @Input
-    public abstract Property<String> getBuildTools();
-
-    @Internal
-    public abstract DirectoryProperty getSdkDirectory();
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    public abstract RegularFileProperty getD8Jar();
 
     @OutputDirectory
     public abstract DirectoryProperty getOutputDirectory();
@@ -55,8 +50,7 @@ public abstract class Dex extends DefaultTask {
 
     @TaskAction
     void dex() throws IOException {
-        File sdk = getSdkDirectory().get().getAsFile();
-        File d8 = new File(sdk, "build-tools/" + getBuildTools().get() + "/lib/d8.jar");
+        File d8 = getD8Jar().get().getAsFile();
         File library = getAndroidJar().get().getAsFile();
         if (!d8.isFile() || !library.isFile()) {
             throw new IOException("Android SDK is missing " + d8 + " or " + library);

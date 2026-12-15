@@ -35,9 +35,8 @@ val platformJar = androidComponents.sdkComponents.bootClasspath.map { classpath 
 }
 
 fun Dex.useSdk() {
-    this.sdkDirectory.set(sdkDir)
+    d8Jar.set(sdkDir.map { it.file("build-tools/$sdkBuildTools/lib/d8.jar") })
     androidJar.set(platformJar)
-    buildTools.set(sdkBuildTools)
 }
 
 patcher.tasks.withType<Dex>().configureEach { useSdk() }
