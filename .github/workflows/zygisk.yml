@@ -3,24 +3,31 @@ name: Build Zygisk
 on:
   workflow_dispatch:
     inputs:
+      include_manager:
+        description: Include Manager APK (uncheck to build a non-installable template)
+        type: boolean
+        default: true
       build_type:
-        description: Manager APK build type
+        description: Manager APK build type (only when included)
         type: choice
         required: true
         default: debug
         options: [debug, release]
       manager_run_id:
-        description: Manager run ID (leave blank for the latest matching APK on this branch)
+        description: Manager run ID (optional, defaults to the latest matching APK on this branch)
         type: string
         required: false
   workflow_call:
     inputs:
+      include_manager:
+        type: boolean
+        default: true
       build_type:
         type: string
-        required: true
+        default: debug
       manager_run_id:
         type: string
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -37,7 +44,7 @@ jobs:
 
       - name: Find latest Manager APK on this branch
         id: latest
-        if: inputs.manager_run_id == ''
+        if: inputs.include_manager && inputs.manager_run_id == ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,6 +62,7 @@ jobs:
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Download Manager APK
+        if: inputs.include_manager
         uses: actions/download-artifact@v8
         with:
           name: ${{ env.APK_NAME }}
@@ -73,12 +81,25 @@ jobs:
           packages: 'platforms;android-37.0 build-tools;37.0.0'
 
       - name: Build Zygisk ZIP and verify embedded APK
+        if: inputs.include_manager
         working-directory: zygisk
         shell: bash
         run: |
           apk="input/$APK_NAME"
           ./gradlew :module:packageModule -PmanagerApk="$apk"
           unzip -p dist/WearLSPM-v*.zip manager.apk | cmp - "$apk"
+
+      - name: Build Zygisk template without Manager APK
+        if: ${{ !inputs.include_manager }}
+        working-directory: zygisk
+        shell: bash
+        run: |
+          ./gradlew :module:packageTemplate
+          entries=$(unzip -Z1 dist/WearLSPM-v*-template.zip)
+          if grep -Fxq 'manager.apk' <<< "$entries"; then
+            echo '::error::Unexpected manager.apk in template ZIP.'
+            exit 1
+          fi
 
       - name: Upload Zygisk module ZIP
         uses: actions/upload-artifact@v7
