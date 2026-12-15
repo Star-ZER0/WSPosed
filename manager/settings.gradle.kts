@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "manager"
+include(":lint-rules")

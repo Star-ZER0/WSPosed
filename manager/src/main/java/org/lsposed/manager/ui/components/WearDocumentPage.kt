@@ -370,7 +370,7 @@ private fun DocumentImage(element: Element, openLink: (String) -> Unit) {
 
 // Raster decoding retains the existing watch-sized sampling path.
 internal fun decodeDocumentImage(bytes: ByteArray): Bitmap? {
-    val prefix = bytes.take(256).toByteArray().toString(Charsets.UTF_8).trimStart('﻿', ' ', '\t', '\r', '\n')
+    val prefix = bytes.take(256).toByteArray().toString(Charsets.UTF_8).trimStart('\uFEFF', ' ', '\t', '\r', '\n')
     if (prefix.startsWith("<")) return decodeDocumentSvg(bytes)
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

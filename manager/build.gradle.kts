@@ -74,6 +74,8 @@ kotlin {
 }
 
 dependencies {
+    lintChecks(project(":lint-rules"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui)

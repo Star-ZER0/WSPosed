@@ -24,6 +24,8 @@ rootProject.name = "WearLSPosedManager"
 // Android bootstrap) that packages it; :patcher is the on-device DEX engine
 // shipped inside the module as patcher.jar. buildSrc holds shared build logic.
 include(":manager")
+include(":lint-rules")
+project(":lint-rules").projectDir = file("manager/lint-rules")
 include(":module")
 include(":patcher")
 project(":module").projectDir = file("zygisk/module")

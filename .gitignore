@@ -2,6 +2,7 @@
 .gradle/
 .kotlin/
 /manager/build/
+/manager/lint-rules/build/
 /zygisk/module/build/
 .idea/
 local.properties

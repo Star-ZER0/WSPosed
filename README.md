@@ -5,6 +5,7 @@
 | 目录 | 用途 |
 | --- | --- |
 | `manager/` | Wear OS 管理器、资源和单元测试 |
+| `manager/lint-rules/` | 管理器的 Android Lint 规则和回归测试 |
 | `zygisk/module/` | 模块文件、Android 引导代码和 ZIP 打包任务 |
 | `zygisk/patcher/` | 随模块分发的 `patcher.jar` |
 | `zygisk/buildSrc/` | DEX 构建、APK 版本读取和校验清单生成 |
@@ -25,6 +26,17 @@
 管理器输出到 `manager/build/outputs/apk/debug/manager-debug.apk`。模块输出到 `dist/WearLSPM-v<versionName>.zip`，其中的 `manager.apk` 来自上一步，模块版本名和版本号取自该 APK。
 
 运行 `./gradlew :manager:testDebugUnitTest :module:check` 检查管理器和模块。
+
+## 管理器 Lint
+
+在仓库根目录运行 `./gradlew :lint-rules:test :manager:lintDebug`，或在 `manager/` 内运行 `./gradlew :lint-rules:test :lintDebug`。检查报告位于 `manager/build/reports/lint-results-debug.html`。
+
+| 规则 | 级别 | 写法 |
+| --- | --- | --- |
+| `DirectHorizontalPager` | 错误 | 使用 `WearHorizontalPager`，由当前列表处理表冠滚动。 |
+| `DirectWearScreenChrome` | 错误 | 使用 `WearTimeText`、`WearHorizontalPageIndicator` 和 `WearScrollIndicator` 适配圆屏与方屏。 |
+| `WearPhoneComponentBoundary` | 错误 | 从 `androidx.wear.compose.material3` 导入组件。可使用 `androidx.compose.material.icons` 下的共享图标。 |
+| `EmptySegmentedRow` | 警告 | 在传入 `LazySegmentedColumn` 或 `SegmentedColumn` 前过滤 `entries`，避免为隐藏项预留空行。行内可按条件切换文案和点击行为。 |
 
 ## GitHub Actions
 
