@@ -8,15 +8,18 @@
 
 提交信息必须使用英文撰写，包括标题和正文。标题必须使用 `变更类型(作用域): 提交信息` 格式。使用英文半角括号和冒号，冒号后留一个空格。
 
-变更类型如 `init`、`fix`、`feat` 等。作用域表示受影响的部分，如 `manager`、`zygisk`、`all` 等。提交信息应简要说明本次变更。
+变更类型如 `init`、`fix`、`feat` 等。提交信息应简要说明本次变更。
+
+作用域尽量细分到 `manager` 或 `zygisk` 下一级，采用 `模块/子模块` 格式。UI 相关变更统一使用 `manager/ui`。跨多个子模块的变更可使用 `manager` 或 `zygisk`，项目级变更使用 `all`。
 
 破坏性变更在作用域后的冒号前加 `!`，或在提交信息末尾使用 `BREAKING CHANGE: ` 说明不兼容之处。
 
 ### 示例
 
 - `init(all): First version`
-- `fix(manager): Prevent an out-of-bounds page index when the framework disconnects`
-- `feat(zygisk): Support building a template without the Manager APK`
+- `fix(manager/ui): Prevent an out-of-bounds page index when the framework disconnects`
+- `fix(manager/data): Preserve cached modules when a refresh fails`
+- `feat(zygisk/build): Support building a template without the Manager APK`
 
 ## 版本号遵循 Semantic Versioning
 
