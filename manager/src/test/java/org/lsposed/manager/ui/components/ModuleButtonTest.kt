@@ -1,0 +1,88 @@
+package org.lsposed.manager.ui.components
+
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.wear.compose.material3.AppScaffold
+import androidx.lifecycle.ViewModelProvider
+import org.lsposed.manager.data.ManagerState
+import org.lsposed.manager.data.ManagerViewModel
+import org.lsposed.manager.data.ModuleEntry
+import org.lsposed.manager.ui.UiServices
+import org.lsposed.manager.ui.screens.ModulesScreen
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.lsposed.manager.ui.theme.UiAppearance
+import org.lsposed.manager.ui.theme.WearManagerTheme
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ModuleButtonTest {
+    @Test
+    fun shortTitlesHaveAnInlineBadgeAtTheLegacyBoundary() {
+        for ((api, tag) in listOf(99 to "legacy", 100 to "API 100")) {
+            val text = render(label = "Test", api = api)
+            val name = text.getValue("Test")
+            val badge = text.getValue(tag)
+            assertTrue(badge.left > name.right && badge.center.y in name.top..name.bottom)
+            assertTrue(text.getValue("1.0").top >= name.bottom)
+        }
+    }
+
+    @Test
+    fun largeUiKeepsTheRealModuleRowTitleBadgeAndSummarySeparate() {
+        val label = "A long module name for a round watch"
+        val description = "A description that scrolls past the version"
+        val text = render(scale = 1.5f, label = label, description = description)
+        val name = text.getValue(label)
+        val badge = text.getValue("API 102")
+        val subtitle = text.getValue("1.0 · $description")
+        assertTrue(listOf(name, badge, subtitle).all { !it.isEmpty })
+        assertFalse(name.overlaps(badge))
+        assertTrue(subtitle.top >= maxOf(name.bottom, badge.bottom))
+
+    }
+
+    private fun render(scale: Float = 1f, label: String, api: Int = 102, description: String = ""): Map<String, Rect> {
+        // Advance marquee animations by a bounded number of frames.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        val bounds = mutableMapOf<String, Rect>()
+        fun collect(node: SemanticsNode) {
+            node.config.getOrNull(SemanticsProperties.Text)?.forEach { bounds[it.text] = node.boundsInRoot }
+            node.children.forEach(::collect)
+        }
+        Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
+            lateinit var root: RootForTest
+            val activity = controller.setup().get()
+            val actions = ViewModelProvider(activity)[ManagerViewModel::class.java]
+            val state = ManagerState(modules = listOf(ModuleEntry("org.example.test", label, "1.0", 1, 0, true, false,
+                targetApi = api, description = description)))
+            activity.setContent {
+                root = LocalView.current as RootForTest
+                WearManagerTheme(UiAppearance(scale = scale)) {
+                    AppScaffold { ModulesScreen(state, actions, UiServices({}, {}, {}, {}, {}, {}, { _, _ -> }), {}) }
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(160))
+            collect(root.semanticsOwner.unmergedRootSemanticsNode)
+        }
+        return bounds
+    }
+}

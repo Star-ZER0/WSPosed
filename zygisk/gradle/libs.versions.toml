@@ -1,0 +1,13 @@
+[versions]
+agp = "9.5.3"
+dexlib2 = "3.0.10"
+guava = "31.1-android"
+failureaccess = "1.0.1"
+
+[libraries]
+dexlib2 = { module = "com.android.tools.smali:smali-dexlib2", version.ref = "dexlib2" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+failureaccess = { module = "com.google.guava:failureaccess", version.ref = "failureaccess" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }

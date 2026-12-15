@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+.kotlin/
+/manager/build/
+/zygisk/module/build/
+.idea/
+local.properties
+/zygisk/build/
+/zygisk/dist/
+/zygisk/manager.apk
+/.DS_Store
+/build/
+/dist/
+/manager.apk
+/zygisk/buildSrc/build/
+/zygisk/patcher/build/
+

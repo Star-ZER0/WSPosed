@@ -1,0 +1,7 @@
+id=zygisk_wearlspm
+name=WearLSPM · LSPosed Manager Override
+version=1.0
+versionCode=1
+author=WearLSPM contributors
+description=Custom parasitic manager for Zygisk LSPosed. Bundles an externally built manager APK for launcher access and automatically adapts the daemon with a cached DEX override.
+

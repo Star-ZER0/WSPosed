@@ -1,0 +1,22 @@
+#!/sbin/sh
+
+umask 022
+ui_print() { echo "$1"; }
+OUTFD=$2
+ZIPFILE=$3
+
+if [ ! -f /data/adb/magisk/util_functions.sh ]; then
+    ui_print '! Install this module with a compatible Magisk module installer.'
+    exit 1
+fi
+. /data/adb/magisk/util_functions.sh
+case "$MAGISK_VER_CODE" in
+    ''|*[!0-9]*) ui_print '! Cannot determine the Magisk version.'; exit 1 ;;
+esac
+if [ "$MAGISK_VER_CODE" -lt 20400 ]; then
+    ui_print '! Magisk 20.4 or newer is required.'
+    exit 1
+fi
+install_module
+exit $?
+
