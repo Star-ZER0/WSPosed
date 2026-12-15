@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">اس تبدیلی کو لاگو کرنے کے لیے ریبوٹ کی ضرورت ہے۔</string>
     <string name="ui_app_details">ایپ کی معلومات</string>
     <string name="ui_architecture">ABI سسٹم۔</string>
-    <string name="ui_assets">منسلکات</string>
     <string name="ui_back">واپس</string>
     <string name="ui_backup">بیک اپ</string>
     <string name="ui_backup_description">ماڈیول کی فہرست اور دائرہ کار کی فہرستوں کا بیک اپ لیں۔</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">دوبارہ اصلاح کریں۔</string>
     <string name="ui_copied">کلپ بورڈ پر کاپی ہو گیا۔</string>
     <string name="ui_crashed">کریش ہو گیا۔</string>
-    <string name="ui_dashboard">جائزہ</string>
     <string name="ui_debug">ڈیبگنگ</string>
     <string name="ui_device">ڈیوائس۔</string>
     <string name="ui_dex2oat">ڈیکس آپٹیمائزر ریپر</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Android 10 کے بعد ایپس کو اپنے لانچر آئیکنز کو چھپانے کی اجازت نہیں ہے۔ اس سسٹم کی خصوصیت کو غیر فعال کرنے کے لیے ٹوگل کو بند کریں۔</string>
     <string name="ui_force_stop">زبردستی روکیں</string>
     <string name="ui_framework">فریم ورک</string>
-    <string name="ui_game_tag">گیمز</string>
     <string name="ui_global_scope">ان لائن ہکس غیر فعال کریں</string>
     <string name="ui_global_scope_help">فہرست میں شامل ایپس کے لیے ان لائن ہکس غیر فعال کرتا ہے۔ اس سے بے ترتیب خرابیاں اور کریش ہو سکتے ہیں۔ صرف اس صورت میں استعمال کریں جب مخصوص ایپس نہ کھل سکیں۔</string>
     <string name="ui_homepage">ہوم پیج</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">نوشتہ جات</string>
     <string name="ui_manager_package">مینیجر پیکیج کا نام</string>
     <string name="ui_module_settings">ماڈیول کی ترتیبات</string>
-    <string name="ui_module_tag">ماڈیولز</string>
     <string name="ui_modules">ماڈیولز</string>
     <string name="ui_mount_failed">ماؤنٹ ناکام ہوگیا۔</string>
     <string name="ui_mounted">ماؤنٹ شدہ</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">صفحہ اسکیل</string>
     <string name="ui_palette_style">پیلیٹ اسٹائل</string>
     <string name="ui_readme">ریڈمی</string>
-    <string name="ui_reboot">ریبوٹ کریں</string>
-    <string name="ui_recommended_app">ماڈیول کی طرف سے تجویز کردہ</string>
-    <string name="ui_refreshing">ریفریش ہو رہا ہے…</string>
     <string name="ui_releases">ریلیزز</string>
     <string name="ui_repo">مخزن۔</string>
     <string name="ui_repo_channel">ماڈیول اپ ڈیٹ چینل</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Telegram چینل میں شامل ہوں</string>
     <string name="ui_theme">تھیم</string>
     <string name="ui_translate">ترجمہ میں حصہ لیں۔</string>
-    <string name="ui_translate_help">%s کا اپنی زبان میں ترجمہ کرنے میں ہماری مدد کریں۔</string>
     <string name="ui_translator_names">PGH Gaming Official</string>
     <string name="ui_translators">ترجمہ کرنے والے</string>
     <string name="ui_uninstall">ان انسٹال کریں۔</string>

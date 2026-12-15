@@ -20,6 +20,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.Xml
+import androidx.core.graphics.createBitmap
 import com.caverock.androidsvg.SVG
 import com.caverock.androidsvg.SVGParseException
 import org.xmlpull.v1.XmlPullParser
@@ -528,6 +529,7 @@ private class DocumentSvgCanvas(bitmap: Bitmap, features: SvgFeatures) : Canvas(
         return super.save()
     }
 
+    @Deprecated("Canvas save flags are deprecated", ReplaceWith("saveLayer(bounds, paint)"))
     @Suppress("DEPRECATION")
     override fun saveLayer(bounds: RectF?, paint: Paint?, saveFlags: Int): Int {
         checkBudget(layer = true)
@@ -546,6 +548,7 @@ private class DocumentSvgCanvas(bitmap: Bitmap, features: SvgFeatures) : Canvas(
         return super.clipPath(path)
     }
 
+    @Deprecated("Canvas save flags are deprecated", ReplaceWith("saveLayerAlpha(bounds, alpha)"))
     @Suppress("DEPRECATION")
     override fun saveLayerAlpha(bounds: RectF?, alpha: Int, saveFlags: Int): Int {
         checkBudget(layer = true)
@@ -580,10 +583,9 @@ internal fun decodeDocumentSvg(bytes: ByteArray): Bitmap? = try {
         throw IOException("Invalid SVG dimensions")
     }
     val scale = minOf(2f, 512f / maxOf(width, height))
-    val bitmap = Bitmap.createBitmap(
+    val bitmap = createBitmap(
         (width * scale).roundToInt().coerceAtLeast(1),
         (height * scale).roundToInt().coerceAtLeast(1),
-        Bitmap.Config.ARGB_8888,
     )
     if (viewBox == null) svg.setDocumentViewBox(0f, 0f, width, height)
     svg.setDocumentWidth("100%")

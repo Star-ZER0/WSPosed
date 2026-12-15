@@ -106,21 +106,26 @@ fun TransformingLazyColumnScope.wearGroupGap(key: Any) {
     item(key = key, contentType = "wear-group-gap") { Box(Modifier) }
 }
 
+// Plain items need both layers: transformedHeight alone would move the next item over the text.
+internal fun Modifier.scaledContent(scope: TransformingLazyColumnItemScope, spec: TransformationSpec?): Modifier {
+    if (spec == null) return fillMaxWidth()
+    return with(scope) {
+        Modifier.graphicsLayer {
+            with(spec) { applyContainerTransformation(scrollProgress) }
+        }.then(this@scaledContent).fillMaxWidth().transformedHeight(scope, spec).graphicsLayer {
+            with(spec) { applyContentTransformation(scrollProgress) }
+        }
+    }
+}
+
 /** Scale a custom or text-only item with the same height and visual spec as Wear Material items. */
 @Composable
 fun TransformingLazyColumnItemScope.WearScaledItem(
     transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier.fillMaxWidth(),
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(
-        modifier = Modifier.graphicsLayer {
-            with(transformationSpec) { applyContainerTransformation(scrollProgress) }
-        }.then(modifier.transformedHeight(this, transformationSpec)).graphicsLayer {
-            with(transformationSpec) { applyContentTransformation(scrollProgress) }
-        },
-        content = content,
-    )
+    Box(modifier.scaledContent(this, transformationSpec), content = content)
 }
 
 @Composable

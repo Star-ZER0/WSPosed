@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">إعادة التشغيل مطلوبة لتطبيق هذا التغير</string>
     <string name="ui_app_details">معلومات التطبيق</string>
     <string name="ui_architecture">نوع نظام ABI المدعوم</string>
-    <string name="ui_assets">الملحقات</string>
     <string name="ui_back">رجوع</string>
     <string name="ui_backup">نسخ احتياطي</string>
     <string name="ui_backup_description">حفظ قائمة الإضافات وقائمة إعدادات المجال</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">التحسين مجددا</string>
     <string name="ui_copied">تم النسخ إلى الحافظة</string>
     <string name="ui_crashed">إنهار التطبيق</string>
-    <string name="ui_dashboard">لمحة عامة</string>
     <string name="ui_debug">وضع التنقيح</string>
     <string name="ui_device">نوع الجهاز</string>
     <string name="ui_dex2oat">خاصية Dex Optimizer Wrapper</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">ابتداءً من اندرويد 10، لم يعد يسمح للتطبيقات بإخفاء أيقونة تشغيلها. لتعطيل هذه الميزة قم بإلغاء تفعيل هذا الخيار.</string>
     <string name="ui_force_stop">إيقاف إجباري</string>
     <string name="ui_framework">إطار العمل</string>
-    <string name="ui_game_tag">الالعاب</string>
     <string name="ui_global_scope">تعطيل الخطافات المضمنة</string>
     <string name="ui_global_scope_help">تعطيل الخطافات المضمنة للتطبيقات المدرجة. هذا قد يسبب أعطالًا عشوائية وانهيارات. استخدم فقط عند عدم القدرة على فتح تطبيقات معينة.</string>
     <string name="ui_homepage">الصفحة الرئيسية</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">السجلات</string>
     <string name="ui_manager_package">إسم حزمة المدير</string>
     <string name="ui_module_settings">خيارات الإضافة</string>
-    <string name="ui_module_tag">الإضافات</string>
     <string name="ui_modules">الإضافات</string>
     <string name="ui_mount_failed">فشل التركيب</string>
     <string name="ui_mounted">مُركّب</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">مقياس الصفحة</string>
     <string name="ui_palette_style">نمط لوحة الألوان</string>
     <string name="ui_readme">إقرأني</string>
-    <string name="ui_reboot">إعادة التشغيل</string>
-    <string name="ui_recommended_app">موصى به من الإضافة</string>
-    <string name="ui_refreshing">جارٍ التحديث…</string>
     <string name="ui_releases">الإصدارات</string>
     <string name="ui_repo">مخزن الإضافات</string>
     <string name="ui_repo_channel">قناة تحديث الإضافات</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">الانضمام إلى قناة Telegram</string>
     <string name="ui_theme">السمة</string>
     <string name="ui_translate">المشاركة في المساهمة في الترجمة</string>
-    <string name="ui_translate_help">قم بمساعدتنا في ترجمة %s إلى لغتك</string>
     <string name="ui_translator_names">mast3rz3ro (Github)\nZG089 (Github)\nmerbah3266 (Github)</string>
     <string name="ui_translators">المساهمون في هذه الترجمة</string>
     <string name="ui_uninstall">إلغاء تثبيت</string>

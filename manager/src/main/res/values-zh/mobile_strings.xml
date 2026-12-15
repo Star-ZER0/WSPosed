@@ -6,7 +6,6 @@
     <string name="ui_api_protection_restart">重新启动以应用此更改</string>
     <string name="ui_app_details">应用信息</string>
     <string name="ui_architecture">系统架构</string>
-    <string name="ui_assets">附件</string>
     <string name="ui_back">返回</string>
     <string name="ui_backup">备份</string>
     <string name="ui_backup_description">备份模块列表与作用域列表</string>
@@ -20,7 +19,6 @@
     <string name="ui_compile">重新优化</string>
     <string name="ui_copied">已复制到剪贴板</string>
     <string name="ui_crashed">崩溃</string>
-    <string name="ui_dashboard">概览</string>
     <string name="ui_debug">调试</string>
     <string name="ui_device">设备</string>
     <string name="ui_dex2oat">Dex 优化器包装器</string>
@@ -40,7 +38,6 @@
     <string name="ui_force_icons_description">在 Android 10 或更高版本，应用不再允许隐藏桌面图标。关闭该选项以关闭该系统功能</string>
     <string name="ui_force_stop">强行停止</string>
     <string name="ui_framework">框架</string>
-    <string name="ui_game_tag">游戏</string>
     <string name="ui_global_scope">禁用内联钩子</string>
     <string name="ui_global_scope_help">为列表中的应用禁用内联钩子。这可能导致随机故障和崩溃，仅在特定应用无法打开时使用</string>
     <string name="ui_homepage">项目主页</string>
@@ -53,7 +50,6 @@
     <string name="ui_logs">日志</string>
     <string name="ui_manager_package">管理器包名</string>
     <string name="ui_module_settings">模块设置</string>
-    <string name="ui_module_tag">模块</string>
     <string name="ui_modules">模块</string>
     <string name="ui_mount_failed">挂载失败</string>
     <string name="ui_mounted">已挂载</string>
@@ -64,9 +60,6 @@
     <string name="ui_page_scale">界面缩放</string>
     <string name="ui_palette_style">调色板风格</string>
     <string name="ui_readme">自述文件</string>
-    <string name="ui_reboot">重新启动</string>
-    <string name="ui_recommended_app">推荐应用</string>
-    <string name="ui_refreshing">正在刷新…</string>
     <string name="ui_releases">发布版本</string>
     <string name="ui_repo">仓库</string>
     <string name="ui_repo_channel">模块更新通道</string>
@@ -117,7 +110,6 @@
     <string name="ui_telegram">加入 Telegram 频道</string>
     <string name="ui_theme">主题</string>
     <string name="ui_translate">参与翻译</string>
-    <string name="ui_translate_help">帮助我们将 %s 翻译成你的语言</string>
     <string name="ui_translator_names">LSPosed</string>
     <string name="ui_translators">译者</string>
     <string name="ui_uninstall">卸载应用</string>

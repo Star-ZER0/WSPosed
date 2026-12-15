@@ -1,6 +1,7 @@
 package org.lsposed.manager.ui.theme
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.materialkolor.dynamiccolor.ColorSpec
 
 internal val UiScaleRange = 0.75f..1.5f
@@ -42,8 +43,16 @@ internal fun SharedPreferences.readAppearance(): UiAppearance {
 }
 
 internal fun SharedPreferences.writeAppearance(value: UiAppearance) {
-    edit().putString("language", value.language).putBoolean("dynamic", value.dynamic)
-        .putInt("seed", value.seed).putString("palette_style", value.style.name).putString("color_spec", value.spec.name)
-        .putBoolean("block_obscured_touches", value.blockObscuredTouches).putFloat("ui_scale", value.scale)
-        .remove("text_scale").remove("palette").remove("pure_black").apply()
+    edit {
+        putString("language", value.language)
+        putBoolean("dynamic", value.dynamic)
+        putInt("seed", value.seed)
+        putString("palette_style", value.style.name)
+        putString("color_spec", value.spec.name)
+        putBoolean("block_obscured_touches", value.blockObscuredTouches)
+        putFloat("ui_scale", value.scale)
+        remove("text_scale")
+        remove("palette")
+        remove("pure_black")
+    }
 }

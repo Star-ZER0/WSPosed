@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Omstart krävs för att denna ändring ska gälla</string>
     <string name="ui_app_details">Information om appen</string>
     <string name="ui_architecture">System ABI</string>
-    <string name="ui_assets">Bilagor</string>
     <string name="ui_back">Tillbaka</string>
     <string name="ui_backup">Säkerhetskopiera</string>
     <string name="ui_backup_description">Säkerhetskopiera modullista och omfattningslistor.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Återoptimera</string>
     <string name="ui_copied">Kopierat till urklipp</string>
     <string name="ui_crashed">Kraschade</string>
-    <string name="ui_dashboard">Översikt</string>
     <string name="ui_debug">Felsökning</string>
     <string name="ui_device">Enhet</string>
     <string name="ui_dex2oat">Dex-optimizer-omslutning</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Efter Android 10 får appar inte dölja sina launcher-ikoner. Stäng av reglaget för att inaktivera den här systemfunktionen.</string>
     <string name="ui_force_stop">Tvinga att avsluta</string>
     <string name="ui_framework">Ramverk</string>
-    <string name="ui_game_tag">Spel</string>
     <string name="ui_global_scope">Inaktivera inline-hooks</string>
     <string name="ui_global_scope_help">Inaktiverar inline-hooks för apparna i listan. Detta orsakar slumpmässiga fel och krascher. Använd endast när vissa appar inte kan öppnas.</string>
     <string name="ui_homepage">Hemsida</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Loggar</string>
     <string name="ui_manager_package">Hanterarens paketnamn</string>
     <string name="ui_module_settings">Modulinställningar</string>
-    <string name="ui_module_tag">Moduler</string>
     <string name="ui_modules">Moduler</string>
     <string name="ui_mount_failed">Montering misslyckades</string>
     <string name="ui_mounted">Monterad</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Sidskala</string>
     <string name="ui_palette_style">Palettstil</string>
     <string name="ui_readme">Läs mig</string>
-    <string name="ui_reboot">Starta om</string>
-    <string name="ui_recommended_app">Rekommenderas av modulen</string>
-    <string name="ui_refreshing">Uppdaterar…</string>
     <string name="ui_releases">Utgåvor</string>
     <string name="ui_repo">Förvar</string>
     <string name="ui_repo_channel">Moduluppdateringskanal</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Gå med i Telegram-kanalen</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Delta i översättning</string>
-    <string name="ui_translate_help">Hjälp oss att översätta %s till ditt språk</string>
     <string name="ui_translator_names">Anton J</string>
     <string name="ui_translators">Bidragande översättare</string>
     <string name="ui_uninstall">Avinstallera</string>

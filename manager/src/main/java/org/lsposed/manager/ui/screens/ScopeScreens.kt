@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -246,7 +247,7 @@ internal fun ScopeScreen(
                 if (app.key.packageName == "system") row()
                 if (app.key.packageName != "system") WearModuleSwipeActions(spec, listState.isScrollInProgress,
                     WearIconAction(Icons.Rounded.Info, s(R.string.ui_app_details), { actions.packageAction(app.key, PackageAction.SETTINGS) }, writable),
-                    WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_more), {
+                    secondary = WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_more), {
                         objectPackage = app.key.packageName
                         objectUser = app.key.userId
                         panel = "app"
@@ -276,7 +277,8 @@ internal fun ScopeScreen(
 @Composable
 internal fun GlobalScopeScreen(state: ManagerState, actions: ManagerActions, back: () -> Unit) {
     val s = uiStrings()
-    var query by rememberSaveable { mutableStateOf("") }
+    val queryState = rememberTextFieldState()
+    val query = queryState.text.toString()
     var system by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf(false) }
     val active = LocalScreenIsActive.current
@@ -290,7 +292,7 @@ internal fun GlobalScopeScreen(state: ManagerState, actions: ManagerActions, bac
         menuKey = "global_scope", menuOpen = panel, menuActive = active && panel,
         menuContent = { onClosing ->
             WearMenuPanel(2, { panel = false }, onClosing) { spec, enabled, _ ->
-                item("query") { WearSettingsTextFieldWidget(spec, s(R.string.ui_search_apps), query, { query = it },
+                item("query") { WearSettingsTextFieldWidget(spec, s(R.string.ui_search_apps), queryState,
                     icon = Icons.Rounded.Search, enabled = enabled, placeholder = s(R.string.ui_search_input)) }
                 item("system") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_system), system, { system = it }, enabled) }
             }

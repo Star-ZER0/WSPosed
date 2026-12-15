@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,8 +41,7 @@ import org.lsposed.manager.ui.components.WearAutoMarqueeText
 fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
     spec: TransformationSpec,
     title: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     icon: ImageVector? = null,
     iconContent: (@Composable BoxScope.() -> Unit)? = null,
     enabled: Boolean = true,
@@ -81,17 +81,16 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                         if (focused && imeOpened && !imeVisible) finishEditing()
                     }
                     BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        singleLine = !multiline,
-                        maxLines = if (multiline) 4 else 1,
+                        state = state,
+                        lineLimits = if (multiline) TextFieldLineLimits.MultiLine(maxHeightInLines = 4)
+                            else TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodySmall.copy(color = color),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = keyboardType,
                             imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { finishEditing() }),
+                        onKeyboardAction = if (multiline) null else { _ -> finishEditing() },
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
                             if (focused && !it.isFocused) editing = false
                             focused = it.isFocused
@@ -105,7 +104,7 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                         keyboard?.show()
                     }
                 } else {
-                    WearAutoMarqueeText(value.ifEmpty { placeholder }, maxLines = 2, color = color)
+                    WearAutoMarqueeText(state.text.toString().ifEmpty { placeholder }, maxLines = 2, color = color)
                 }
                 if (errorHint != null) Text(errorHint, color = color, style = MaterialTheme.typography.bodySmall)
             }

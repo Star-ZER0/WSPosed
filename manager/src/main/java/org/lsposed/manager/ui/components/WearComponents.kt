@@ -7,7 +7,6 @@ import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.VerticalAlignTop
-import androidx.compose.material.icons.rounded.Warning
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -40,6 +39,7 @@ import androidx.wear.compose.material3.ListSubHeader
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
@@ -101,6 +101,9 @@ import org.lsposed.manager.R
 class UiStrings(private val context: Context) {
     operator fun invoke(@StringRes resource: Int, vararg args: Any): String =
         if (args.isEmpty()) context.getString(resource) else context.getString(resource, *args)
+
+    fun quantity(@PluralsRes resource: Int, count: Int): String =
+        context.resources.getQuantityString(resource, count, count)
 }
 
 @Composable
@@ -341,19 +344,9 @@ class WearListScope(
         }
     }
 
-    // Plain items need both layers: transformedHeight alone would move the next item over the text.
-    private fun TransformingLazyColumnItemScope.scaledContent(): Modifier {
-        if (spec == null) return Modifier.fillMaxWidth()
-        return Modifier.graphicsLayer {
-            with(spec) { applyContainerTransformation(scrollProgress) }
-        }.fillMaxWidth().transformedHeight(this, spec).graphicsLayer {
-            with(spec) { applyContentTransformation(scrollProgress) }
-        }
-    }
-
     fun document(count: Int, block: @Composable (Int) -> Unit) {
         list.items(count) { index ->
-            Column(scaledContent().padding(horizontal = 8.dp, vertical = 3.dp)) {
+            Column(Modifier.scaledContent(this, spec).padding(horizontal = 8.dp, vertical = 3.dp)) {
                 block(index)
             }
         }
@@ -372,14 +365,14 @@ class WearListScope(
                     }
                 }
             }
-            Column(scaledContent().then(reveal), horizontalAlignment = Alignment.CenterHorizontally) { content() }
+            Column(Modifier.scaledContent(this, spec).then(reveal), horizontalAlignment = Alignment.CenterHorizontally) { content() }
         }
     }
 
     fun emptyState(icon: ImageVector, text: String, hint: String? = null) {
         list.item {
             Column(
-                scaledContent().padding(vertical = 16.dp),
+                Modifier.scaledContent(this, spec).padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.LargeIconSize))

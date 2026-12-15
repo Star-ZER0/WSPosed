@@ -229,7 +229,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
         }
         if (section == null) {
             item(key = "identity") {
-                WearScaledItem(spec, Modifier.fillMaxWidth().minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)) {
+                WearScaledItem(spec, Modifier.minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         PackageIcon(module.packageName, local?.applicationInfo, size = 52.dp, catalog = true)
                         Text(

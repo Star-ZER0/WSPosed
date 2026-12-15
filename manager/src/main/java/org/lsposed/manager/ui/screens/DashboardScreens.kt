@@ -55,7 +55,7 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
                     emphasis = WearChipEmphasis.ERROR, icon = Icons.Rounded.ErrorOutline)
                 issues.any { it.first != R.string.ui_setting_api_protection } -> WearChip(spec, s(R.string.ui_status_partial), secondaryLabel = s(R.string.ui_partial_summary),
                     emphasis = WearChipEmphasis.MEDIUM, icon = Icons.Rounded.ErrorOutline)
-                else -> WearChip(spec, s(R.string.ui_status_ok), secondaryLabel = s(R.string.ui_active_count, status.enabledModuleCount),
+                else -> WearChip(spec, s(R.string.ui_status_ok), secondaryLabel = s.quantity(R.plurals.ui_active_count, status.enabledModuleCount),
                     emphasis = WearChipEmphasis.HIGH, icon = Icons.Rounded.CheckCircleOutline,
                     headlineBadges = listOf("${s(R.string.ui_api)} ${status.apiVersion}"))
             }

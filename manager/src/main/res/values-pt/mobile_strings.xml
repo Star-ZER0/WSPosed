@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">É necessário reiniciar para aplicar a alteração</string>
     <string name="ui_app_details">Informações da aplicação</string>
     <string name="ui_architecture">ABI do sistema</string>
-    <string name="ui_assets">Ficheiros</string>
     <string name="ui_back">Retroceder</string>
     <string name="ui_backup">Fazer backup</string>
     <string name="ui_backup_description">Faz uma cópia de segurança da lista de módulos e das listas de âmbitos.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Reotimizar</string>
     <string name="ui_copied">Copiado para a área de transferência</string>
     <string name="ui_crashed">Falhou</string>
-    <string name="ui_dashboard">Resumo</string>
     <string name="ui_debug">Depuração</string>
     <string name="ui_device">Dispositivo</string>
     <string name="ui_dex2oat">Encapsulamento do otimizador Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Após o Android 10, as aplicações não podem ocultar os ícones do lançador. Desative esta opção para desativar esta funcionalidade do sistema</string>
     <string name="ui_force_stop">Forçar paragem</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Jogos</string>
     <string name="ui_global_scope">Desativar hooks inline</string>
     <string name="ui_global_scope_help">Desativa os hooks inline das aplicações listadas. Isto causará falhas aleatórias e encerramentos inesperados. Utilize apenas quando não for possível abrir aplicações específicas.</string>
     <string name="ui_homepage">Página inicial</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Registos</string>
     <string name="ui_manager_package">Nome do pacote do gestor</string>
     <string name="ui_module_settings">Definições do módulo</string>
-    <string name="ui_module_tag">Módulos</string>
     <string name="ui_modules">Módulos</string>
     <string name="ui_mount_failed">Falha na montagem</string>
     <string name="ui_mounted">Montado</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Escala da página</string>
     <string name="ui_palette_style">Estilo da paleta</string>
     <string name="ui_readme">Leia-me</string>
-    <string name="ui_reboot">Reiniciar</string>
-    <string name="ui_recommended_app">Recomendado pelo módulo</string>
-    <string name="ui_refreshing">A atualizar…</string>
     <string name="ui_releases">Versões</string>
     <string name="ui_repo">Repositório</string>
     <string name="ui_repo_channel">Canal de atualizações de módulos</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Aderir ao canal do Telegram</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Participe das traduções</string>
-    <string name="ui_translate_help">Ajude a traduzir o %s para português 🇵🇹🇧🇷</string>
     <string name="ui_translator_names">VD171, Dan, Hitalo, Luiz Renato, PedriR19</string>
     <string name="ui_translators">Tradutores</string>
     <string name="ui_uninstall">Desinstalar</string>

@@ -12,8 +12,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.FilledTonalIconButton
@@ -83,9 +85,9 @@ internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (Sea
     }
     fun updateHistory(values: List<String>) {
         history = values
-        preferences.edit().putString(area, JSONArray(values).toString()).apply()
+        preferences.edit { putString(area, JSONArray(values).toString()) }
     }
-    var query by rememberSaveable { mutableStateOf(request.query) }
+    val query = rememberTextFieldState(request.query)
     var advanced by rememberSaveable { mutableStateOf(false) }
     var repositorySort by rememberSaveable { mutableStateOf(request.repositorySort) }
     var system by rememberSaveable { mutableStateOf(request.system) }
@@ -110,23 +112,23 @@ internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (Sea
             centered {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
+                        state = query, lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { submit(query) }),
+                        onKeyboardAction = { submit(query.text.toString()) },
                         modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.Height)
                             .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
                             .padding(12.dp).semantics { contentDescription = title },
-                        decorationBox = { field ->
+                        decorator = { field ->
                             Box(contentAlignment = Alignment.CenterStart) {
-                                if (query.isEmpty()) Text(s(R.string.ui_search_input), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                if (query.text.isEmpty()) Text(s(R.string.ui_search_input), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 field()
                             }
                         },
                     )
-                    FilledTonalIconButton(onClick = { submit(query) }, enabled = query.isNotBlank(), modifier = Modifier.size(ButtonDefaults.Height)) {
+                    FilledTonalIconButton(onClick = { submit(query.text.toString()) }, enabled = query.text.isNotBlank(), modifier = Modifier.size(ButtonDefaults.Height)) {
                         Icon(Icons.Rounded.Search, contentDescription = title)
                     }
                 }

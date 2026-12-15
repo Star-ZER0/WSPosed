@@ -3,6 +3,7 @@ package org.lsposed.manager.protocol
 import android.content.pm.PackageInfo
 import android.os.BadParcelableException
 import android.os.Parcel
+import androidx.core.util.size
 
 internal data class ModuleRecord(
     val packageName: String,
@@ -37,7 +38,7 @@ internal data class ModuleRecord(
             val recommendedScope = createStringArrayList().orEmpty().toSet()
             ModuleRecord(
                 packageName, path, uid, minimumApi, targetApi, staticScope, autoHotReload,
-                buildSet { for (index in 0 until users.size()) if (users.valueAt(index)) add(users.keyAt(index)) },
+                buildSet { for (index in 0 until users.size) if (users.valueAt(index)) add(users.keyAt(index)) },
                 readablePreferences, info, recommendedScope,
             )
         }

@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Uudelleenkäynnistys vaaditaan tämän muutoksen käyttöönottamiseksi</string>
     <string name="ui_app_details">Sovelluksen tiedot</string>
     <string name="ui_architecture">Järjestelmän ABI</string>
-    <string name="ui_assets">Liitteet</string>
     <string name="ui_back">Takaisin</string>
     <string name="ui_backup">Varmuuskopio</string>
     <string name="ui_backup_description">Varmuuskopioi moduuliluettelo ja käyttöalueluettelot.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Uudelleenoptimoi</string>
     <string name="ui_copied">Kopioitu leikepöydälle</string>
     <string name="ui_crashed">Kaatunut</string>
-    <string name="ui_dashboard">Yleiskatsaus</string>
     <string name="ui_debug">Vianetsintä</string>
     <string name="ui_device">Laite</string>
     <string name="ui_dex2oat">Dex-optimoijan kääre</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Android 10:n jälkeen sovellukset eivät saa piilottaa käynnistyskuvakkeitaan. Kytke kytkin pois päältä, jos haluat poistaa tämän järjestelmäominaisuuden käytöstä.</string>
     <string name="ui_force_stop">Pakota lopetus</string>
     <string name="ui_framework">Kehys</string>
-    <string name="ui_game_tag">Pelit</string>
     <string name="ui_global_scope">Poista inline-hookit käytöstä</string>
     <string name="ui_global_scope_help">Poistaa inline-hookit käytöstä luettelossa olevilta sovelluksilta. Tämä aiheuttaa satunnaisia toimintahäiriöitä ja kaatumisia. Käytä vain, jos tietyt sovellukset eivät avaudu.</string>
     <string name="ui_homepage">Kotisivu</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Lokit</string>
     <string name="ui_manager_package">Hallintaohjelman paketin nimi</string>
     <string name="ui_module_settings">Moduulin asetukset</string>
-    <string name="ui_module_tag">Moduulit</string>
     <string name="ui_modules">Moduulit</string>
     <string name="ui_mount_failed">Liittäminen epäonnistui</string>
     <string name="ui_mounted">Liitetty</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Sivun skaala</string>
     <string name="ui_palette_style">Paletin tyyli</string>
     <string name="ui_readme">Lue minut</string>
-    <string name="ui_reboot">Käynnistä uudelleen</string>
-    <string name="ui_recommended_app">Moduulin suosittelema</string>
-    <string name="ui_refreshing">Päivitetään…</string>
     <string name="ui_releases">Julkaisut</string>
     <string name="ui_repo">Versiovarasto</string>
     <string name="ui_repo_channel">Moduulin päivityskanava</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Liity Telegram-kanavalle</string>
     <string name="ui_theme">Teema</string>
     <string name="ui_translate">Osallistu käännökseen</string>
-    <string name="ui_translate_help">Auta meitä kääntämään %s kielellesi</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Käännökseen osallistuneet</string>
     <string name="ui_uninstall">Poista</string>

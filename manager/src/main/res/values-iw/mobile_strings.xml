@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">הפעלה מחדש דרושה בכדי שהשינויים יכנסו לתוקף</string>
     <string name="ui_app_details">מידע על האפליקציה</string>
     <string name="ui_architecture">מערכת ABI</string>
-    <string name="ui_assets">קבצים</string>
     <string name="ui_back">חזרה</string>
     <string name="ui_backup">גיבוי</string>
     <string name="ui_backup_description">גיבוי רשימת מודולים ורשימות היקף.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">מטב מחדש</string>
     <string name="ui_copied">הועתק ללוח</string>
     <string name="ui_crashed">התרסק</string>
-    <string name="ui_dashboard">סקירה כללית</string>
     <string name="ui_debug">ניפוי באגים</string>
     <string name="ui_device">מכשיר</string>
     <string name="ui_dex2oat">עטיפה של Dex Optimizer</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">לאחר Android 10, אפליקציות אינן מורשות להסתיר את סמלי המשגר שלהן. בטל את הלחצן הדו-מצבי כדי להפוך תכונת מערכת זו ללא זמינה.</string>
     <string name="ui_force_stop">אלץ עצירה</string>
     <string name="ui_framework">תשתית</string>
-    <string name="ui_game_tag">משחקים</string>
     <string name="ui_global_scope">השבתת hooks מוטמעים</string>
     <string name="ui_global_scope_help">משבית hooks מוטמעים עבור האפליקציות ברשימה. הדבר יגרום לתקלות ולקריסות אקראיות. השתמש בכך רק כאשר לא ניתן לפתוח אפליקציות מסוימות.</string>
     <string name="ui_homepage">דף בית</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">לוגים</string>
     <string name="ui_manager_package">שם חבילת מנהל</string>
     <string name="ui_module_settings">הגדרות מודול</string>
-    <string name="ui_module_tag">מודולים</string>
     <string name="ui_modules">מודולים</string>
     <string name="ui_mount_failed">החיבור נכשל</string>
     <string name="ui_mounted">מחובר</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">קנה מידה של העמוד</string>
     <string name="ui_palette_style">סגנון לוח הצבעים</string>
     <string name="ui_readme">קרא אותי</string>
-    <string name="ui_reboot">הפעל מחדש</string>
-    <string name="ui_recommended_app">מומלץ על ידי המודול</string>
-    <string name="ui_refreshing">מרענן…</string>
     <string name="ui_releases">גרסאות</string>
     <string name="ui_repo">מאגר מידע</string>
     <string name="ui_repo_channel">ערוץ עדכון מודולים</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">הצטרף לערוץ Telegram</string>
     <string name="ui_theme">ערכת נושא</string>
     <string name="ui_translate">השתתף בתרגום</string>
-    <string name="ui_translate_help">עזור לנו לתרגם את %s לשפה שלך</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">תורמים לתרגום</string>
     <string name="ui_uninstall">הסר התקנה</string>

@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Herlaai word vereis vir hierdie verandering om van toepassing te wees</string>
     <string name="ui_app_details">Programinligting</string>
     <string name="ui_architecture">Stelsel ABI</string>
-    <string name="ui_assets">Bates</string>
     <string name="ui_back">Terug</string>
     <string name="ui_backup">Rugsteun</string>
     <string name="ui_backup_description">Rugsteun die modulelys en omvanglyste.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Heroptimaliseer</string>
     <string name="ui_copied">Gekopieer na die knipbord</string>
     <string name="ui_crashed">Het neergestort</string>
-    <string name="ui_dashboard">Oorsig</string>
     <string name="ui_debug">Ontfouting</string>
     <string name="ui_device">Toestel</string>
     <string name="ui_dex2oat">Dex-optimaliseerder-omhulsel</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Ná Android 10 word programme nie toegelaat om hul lanseerder-ikone te versteek nie. Skakel die skakelaar af om hierdie stelselkenmerk te deaktiveer.</string>
     <string name="ui_force_stop">Dwing stop</string>
     <string name="ui_framework">Raamwerk</string>
-    <string name="ui_game_tag">Speletjies</string>
     <string name="ui_global_scope">Deaktiveer inline-hooks</string>
     <string name="ui_global_scope_help">Deaktiveer inline-hooks vir die programme in die lys. Dit sal willekeurige foute en ineenstortings veroorsaak. Gebruik dit slegs wanneer spesifieke programme nie oopgemaak kan word nie.</string>
     <string name="ui_homepage">Tuisblad</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Logboeke</string>
     <string name="ui_manager_package">Bestuurderpakketnaam</string>
     <string name="ui_module_settings">Module-instellings</string>
-    <string name="ui_module_tag">Modules</string>
     <string name="ui_modules">Modules</string>
     <string name="ui_mount_failed">Montering het misluk</string>
     <string name="ui_mounted">Gemonteer</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Bladsyskalering</string>
     <string name="ui_palette_style">Paletstyl</string>
     <string name="ui_readme">Leesmy</string>
-    <string name="ui_reboot">Herlaai</string>
-    <string name="ui_recommended_app">Aanbeveel deur module</string>
-    <string name="ui_refreshing">Verfris tans…</string>
     <string name="ui_releases">Vrystellings</string>
     <string name="ui_repo">Bewaarplek</string>
     <string name="ui_repo_channel">Opdateringskanaal vir modules</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Sluit aan by die Telegram-kanaal</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Neem deel aan vertaling</string>
-    <string name="ui_translate_help">Help ons om %s in jou taal te vertaal</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Vertaalbydraers</string>
     <string name="ui_uninstall">Deïnstalleer</string>

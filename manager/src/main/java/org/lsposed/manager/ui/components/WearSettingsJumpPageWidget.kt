@@ -26,6 +26,7 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
     spec: TransformationSpec,
     title: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     description: String? = null,
@@ -36,7 +37,6 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
     colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
     secondaryLabelContent: (@Composable RowScope.() -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
     transformSurface: Boolean = transformed,
     contentPadding: PaddingValues = if (largeIcon) ButtonDefaults.ButtonWithLargeIconContentPadding else ButtonDefaults.ContentPadding,
 ) {

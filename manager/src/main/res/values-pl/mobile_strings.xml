@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Restart jest wymagany, aby ta zmiana została zastosowana</string>
     <string name="ui_app_details">Informacje o aplikacji</string>
     <string name="ui_architecture">ABI systemu</string>
-    <string name="ui_assets">Załączniki</string>
     <string name="ui_back">Wstecz</string>
     <string name="ui_backup">Kopia zapasowa</string>
     <string name="ui_backup_description">Kopia zapasowa listy modułów i zakresów.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Ponownie zoptymalizuj</string>
     <string name="ui_copied">Skopiowane do schowka</string>
     <string name="ui_crashed">Awaria</string>
-    <string name="ui_dashboard">Przegląd</string>
     <string name="ui_debug">Debugowanie</string>
     <string name="ui_device">Urządzenie</string>
     <string name="ui_dex2oat">Opakowanie optymalizatora Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Od Androida 10 aplikacje nie mogą ukrywać swoich ikon launchera. Wyłącz przełącznik, aby zablokować tę funkcję systemową.</string>
     <string name="ui_force_stop">Wymuś zatrzymanie</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Gry</string>
     <string name="ui_global_scope">Wyłącz hooki inline</string>
     <string name="ui_global_scope_help">Wyłącza hooki inline dla aplikacji z listy. Spowoduje to losowe usterki i awarie. Używaj tylko wtedy, gdy nie można otworzyć określonych aplikacji.</string>
     <string name="ui_homepage">Strona główna</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Logi</string>
     <string name="ui_manager_package">Nazwa pakietu menedżera</string>
     <string name="ui_module_settings">Ustawienia modułu</string>
-    <string name="ui_module_tag">Moduły</string>
     <string name="ui_modules">Moduły</string>
     <string name="ui_mount_failed">Montowanie nie powiodło się</string>
     <string name="ui_mounted">Zamontowany</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Skala interfejsu</string>
     <string name="ui_palette_style">Styl palety</string>
     <string name="ui_readme">Przeczytaj mnie</string>
-    <string name="ui_reboot">Restart</string>
-    <string name="ui_recommended_app">Zalecane przez moduł</string>
-    <string name="ui_refreshing">Odświeżanie…</string>
     <string name="ui_releases">Wersje</string>
     <string name="ui_repo">Repozytorium</string>
     <string name="ui_repo_channel">Kanał aktualizacji modułów</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Dołącz do kanału Telegram</string>
     <string name="ui_theme">Motyw</string>
     <string name="ui_translate">Weź udział w tłumaczeniu</string>
-    <string name="ui_translate_help">Pomóż nam przetłumaczyć %s na Twój język</string>
     <string name="ui_translator_names">Adiker</string>
     <string name="ui_translators">Tłumacze</string>
     <string name="ui_uninstall">Odinstaluj</string>

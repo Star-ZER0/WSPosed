@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Neustart erforderlich, um diese Änderung zu übernehmen</string>
     <string name="ui_app_details">App-Info</string>
     <string name="ui_architecture">System ABI</string>
-    <string name="ui_assets">Ressourcen</string>
     <string name="ui_back">Zurück</string>
     <string name="ui_backup">Sichern</string>
     <string name="ui_backup_description">Modul- und Scope-Listen sichern.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Erneut optimieren</string>
     <string name="ui_copied">In die Zwischenablage kopiert</string>
     <string name="ui_crashed">Abgestürzt</string>
-    <string name="ui_dashboard">Übersicht</string>
     <string name="ui_debug">Debugging</string>
     <string name="ui_device">Gerät</string>
     <string name="ui_dex2oat">Dex-Optimizer-Wrapper</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Ab Android 10 dürfen Apps ihre Launcher-Symbole nicht ausblenden. Schalten Sie diesen Schalter aus, um diese Systemfunktion zu deaktivieren.</string>
     <string name="ui_force_stop">Beenden erzwingen</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Spiele</string>
     <string name="ui_global_scope">Inline-Hooks deaktivieren</string>
     <string name="ui_global_scope_help">Deaktiviert Inline-Hooks für die aufgelisteten Apps. Dies führt zu zufälligen Fehlfunktionen und Abstürzen. Nur verwenden, wenn sich bestimmte Apps nicht öffnen lassen.</string>
     <string name="ui_homepage">Webseite</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Protokolle</string>
     <string name="ui_manager_package">Name des Managerpakets</string>
     <string name="ui_module_settings">Moduleinstellungen</string>
-    <string name="ui_module_tag">Module</string>
     <string name="ui_modules">Module</string>
     <string name="ui_mount_failed">Mounten fehlgeschlagen</string>
     <string name="ui_mounted">Eingehängt</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Seitenskalierung</string>
     <string name="ui_palette_style">Palettenstil</string>
     <string name="ui_readme">Liesmich</string>
-    <string name="ui_reboot">Neustart</string>
-    <string name="ui_recommended_app">Vom Modul empfohlen</string>
-    <string name="ui_refreshing">Wird aktualisiert…</string>
     <string name="ui_releases">Veröffentlichungen</string>
     <string name="ui_repo">Modularchiv</string>
     <string name="ui_repo_channel">Modul-Update-Kanal</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Telegram-Kanal beitreten</string>
     <string name="ui_theme">Design</string>
     <string name="ui_translate">Beim Übersetzen mitmachen</string>
-    <string name="ui_translate_help">Helfen Sie uns, %s in Ihre Sprache zu übersetzen</string>
     <string name="ui_translator_names">mshinni80,\nJJ108</string>
     <string name="ui_translators">Übersetzer</string>
     <string name="ui_uninstall">Deinstallieren</string>

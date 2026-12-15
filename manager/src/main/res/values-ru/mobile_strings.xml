@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Для применения требуется перезагрузка</string>
     <string name="ui_app_details">Сведения о приложении</string>
     <string name="ui_architecture">Архитектура системы (ABI)</string>
-    <string name="ui_assets">Вложения</string>
     <string name="ui_back">Назад</string>
     <string name="ui_backup">Создать резервную копию</string>
     <string name="ui_backup_description">Сохранить список модулей и списки областей действия.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Повторная оптимизация</string>
     <string name="ui_copied">Скопировано в буфер обмена</string>
     <string name="ui_crashed">Сбой</string>
-    <string name="ui_dashboard">Обзор</string>
     <string name="ui_debug">Отладка</string>
     <string name="ui_device">Устройство</string>
     <string name="ui_dex2oat">Оптимизатор Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Начиная с Android 10 приложения не могут скрывать свои значки. Выключите переключатель, чтобы отключить эту системную функцию.</string>
     <string name="ui_force_stop">Остановить</string>
     <string name="ui_framework">Фреймворк</string>
-    <string name="ui_game_tag">Игры</string>
     <string name="ui_global_scope">Отключить инлайн-хуки</string>
     <string name="ui_global_scope_help">Отключает инлайн-хуки для перечисленных приложений. Это приведёт к случайным неполадкам и сбоям. Используйте эту функцию, только если не удаётся открыть определённые приложения.</string>
     <string name="ui_homepage">Домашняя страница</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Логи</string>
     <string name="ui_manager_package">Имя пакета менеджера</string>
     <string name="ui_module_settings">Настройки модуля</string>
-    <string name="ui_module_tag">Модули</string>
     <string name="ui_modules">Модули</string>
     <string name="ui_mount_failed">Ошибка монтирования</string>
     <string name="ui_mounted">Смонтировано</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Масштаб страниц</string>
     <string name="ui_palette_style">Стиль палитры</string>
     <string name="ui_readme">Описание</string>
-    <string name="ui_reboot">Перезагрузить</string>
-    <string name="ui_recommended_app">Рекомендовано модулем</string>
-    <string name="ui_refreshing">Обновление…</string>
     <string name="ui_releases">Версии</string>
     <string name="ui_repo">Репозиторий</string>
     <string name="ui_repo_channel">Канал обновления модулей</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Присоединяйтесь к Telegram-каналу</string>
     <string name="ui_theme">Тема</string>
     <string name="ui_translate">Принять участие в переводе</string>
-    <string name="ui_translate_help">Помогите нам перевести %s на ваш язык</string>
     <string name="ui_translator_names">Ichigo</string>
     <string name="ui_translators">Авторы перевода</string>
     <string name="ui_uninstall">Удалить</string>

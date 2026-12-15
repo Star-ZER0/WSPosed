@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Za primjenu ove promjene potrebno je ponovno pokretanje</string>
     <string name="ui_app_details">Informacije o aplikaciji</string>
     <string name="ui_architecture">ABI sustava</string>
-    <string name="ui_assets">Imovina</string>
     <string name="ui_back">Natrag</string>
     <string name="ui_backup">Sigurnosna kopija</string>
     <string name="ui_backup_description">Lista sigurnosnih kopija modula i opširne liste.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Ponovno optimiziraj</string>
     <string name="ui_copied">Kopirano u međuspremnik</string>
     <string name="ui_crashed">Srušio se</string>
-    <string name="ui_dashboard">Pregled</string>
     <string name="ui_debug">Otklanjanje pogrešaka</string>
     <string name="ui_device">Uređaj</string>
     <string name="ui_dex2oat">Omotač Dex optimizatora</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Nakon Androida 10 aplikacijama nije dopušteno skrivanje ikona pokretača. Isključite prekidač da biste onemogućili ovu značajku sustava.</string>
     <string name="ui_force_stop">Prisilno zaustavi</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Igre</string>
     <string name="ui_global_scope">Onemogući umetnute hookove</string>
     <string name="ui_global_scope_help">Onemogućuje umetnute hookove za navedene aplikacije. To će uzrokovati nasumične kvarove i rušenja. Upotrijebite samo kada ne možete otvoriti određene aplikacije.</string>
     <string name="ui_homepage">Početna stranica</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Zapisi</string>
     <string name="ui_manager_package">Naziv paketa upravitelja</string>
     <string name="ui_module_settings">Postavke modula</string>
-    <string name="ui_module_tag">Moduli</string>
     <string name="ui_modules">Moduli</string>
     <string name="ui_mount_failed">Postavljanje nije uspjelo</string>
     <string name="ui_mounted">Montirano</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Mjerilo stranice</string>
     <string name="ui_palette_style">Stil palete</string>
     <string name="ui_readme">Pročitaj me</string>
-    <string name="ui_reboot">Ponovno podizanje sustava</string>
-    <string name="ui_recommended_app">Preporučio modul</string>
-    <string name="ui_refreshing">Osvježavanje…</string>
     <string name="ui_releases">Izdanja</string>
     <string name="ui_repo">Spremište modula</string>
     <string name="ui_repo_channel">Kanal ažuriranja modula</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Pridružite se Telegram kanalu</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Sudjelujte u prevođenju</string>
-    <string name="ui_translate_help">Pomozite nam prevesti %s na vaš jezik</string>
     <string name="ui_translator_names">https://github.com/cube2412</string>
     <string name="ui_translators">Suradnici prijevoda</string>
     <string name="ui_uninstall">Deinstaliraj</string>

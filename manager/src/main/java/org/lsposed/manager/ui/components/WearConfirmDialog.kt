@@ -30,7 +30,7 @@ import androidx.wear.compose.material3.Text
 
 /** The caller owns visibility; closing always precedes the single confirmed submission. */
 @Composable
-internal fun rememberWearConfirmDialog(
+internal fun WearConfirmDialog(
     title: String,
     message: String,
     subject: String? = null,

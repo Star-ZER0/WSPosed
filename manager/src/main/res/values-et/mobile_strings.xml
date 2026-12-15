@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Selle muudatuse rakendamiseks on vajalik taaskäivitamine</string>
     <string name="ui_app_details">Rakenduse teave</string>
     <string name="ui_architecture">Süsteemi ABI</string>
-    <string name="ui_assets">Manused</string>
     <string name="ui_back">Tagasi</string>
     <string name="ui_backup">Varukoopia</string>
     <string name="ui_backup_description">Varundage moodulite loend ja ulatusloendid.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Optimeeri uuesti</string>
     <string name="ui_copied">Kopeeritud lõikelauale</string>
     <string name="ui_crashed">Kokku jooksnud</string>
-    <string name="ui_dashboard">Ülevaade</string>
     <string name="ui_debug">Silumine</string>
     <string name="ui_device">Seade</string>
     <string name="ui_dex2oat">Dexi optimeerija ümbris</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Alates Android 10-st ei tohi rakendused oma käivitaja ikoone peita. Selle süsteemifunktsiooni väljalülitamiseks lülitage lüliti välja.</string>
     <string name="ui_force_stop">Sundpeata</string>
     <string name="ui_framework">Raamistik</string>
-    <string name="ui_game_tag">Mängud</string>
     <string name="ui_global_scope">Keela reasiseseid hooke</string>
     <string name="ui_global_scope_help">Keelab loetletud rakendustes reasiseseid hooke. See põhjustab juhuslikke tõrkeid ja kokkujooksmisi. Kasutage ainult siis, kui teatud rakendusi ei õnnestu avada.</string>
     <string name="ui_homepage">Koduleht</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Logid</string>
     <string name="ui_manager_package">Halduri paketi nimi</string>
     <string name="ui_module_settings">Mooduli seaded</string>
-    <string name="ui_module_tag">Moodulid</string>
     <string name="ui_modules">Moodulid</string>
     <string name="ui_mount_failed">Ühendamine ebaõnnestus</string>
     <string name="ui_mounted">Ühendatud</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Lehe mõõtkava</string>
     <string name="ui_palette_style">Paleti stiil</string>
     <string name="ui_readme">Readme</string>
-    <string name="ui_reboot">Taaskäivita</string>
-    <string name="ui_recommended_app">Mooduli soovitatud</string>
-    <string name="ui_refreshing">Värskendamine…</string>
     <string name="ui_releases">Väljaanded</string>
     <string name="ui_repo">Hoidla</string>
     <string name="ui_repo_channel">Mooduli uuenduskanal</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Liituge Telegrami kanaliga</string>
     <string name="ui_theme">Teema</string>
     <string name="ui_translate">Osalege tõlkimises</string>
-    <string name="ui_translate_help">Aidake meil tõlkida %s oma keelde</string>
     <string name="ui_translator_names">Subaru Pan</string>
     <string name="ui_translators">Tõlke kaastöötajad</string>
     <string name="ui_uninstall">Eemalda</string>

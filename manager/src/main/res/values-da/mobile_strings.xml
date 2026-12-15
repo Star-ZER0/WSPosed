@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Genstart er påkrævet for at denne ændring kan anvendes</string>
     <string name="ui_app_details">Oplysninger om appen</string>
     <string name="ui_architecture">System ABI</string>
-    <string name="ui_assets">Bilag</string>
     <string name="ui_back">Tilbage</string>
     <string name="ui_backup">Sikkerhedskopi</string>
     <string name="ui_backup_description">Sikkerhedskopier modulliste og lister over anvendelsesområder.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Genoptimér</string>
     <string name="ui_copied">Kopieret til udklipsholderen</string>
     <string name="ui_crashed">Nedstyrtet</string>
-    <string name="ui_dashboard">Oversigt</string>
     <string name="ui_debug">Fejlfinding</string>
     <string name="ui_device">Enhed</string>
     <string name="ui_dex2oat">Dex-optimizer-indpakning</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Efter Android 10 må apps ikke skjule deres launcher-ikoner. Slå kontakten fra for at deaktivere denne systemfunktion.</string>
     <string name="ui_force_stop">Tving til at standse</string>
     <string name="ui_framework">Rammeværk</string>
-    <string name="ui_game_tag">Spil</string>
     <string name="ui_global_scope">Deaktiver inline-hooks</string>
     <string name="ui_global_scope_help">Deaktiverer inline-hooks for de viste apps. Dette vil forårsage tilfældige fejlfunktioner og nedbrud. Brug det kun, når du ikke kan åbne bestemte apps.</string>
     <string name="ui_homepage">Hjemmeside</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Logfiler</string>
     <string name="ui_manager_package">Navn på manager-pakke</string>
     <string name="ui_module_settings">Modulindstillinger</string>
-    <string name="ui_module_tag">Moduler</string>
     <string name="ui_modules">Moduler</string>
     <string name="ui_mount_failed">Montering mislykkedes</string>
     <string name="ui_mounted">Monteret</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Sideskalering</string>
     <string name="ui_palette_style">Paletstil</string>
     <string name="ui_readme">Læs mig</string>
-    <string name="ui_reboot">Genstart</string>
-    <string name="ui_recommended_app">Anbefalet af modul</string>
-    <string name="ui_refreshing">Opdaterer…</string>
     <string name="ui_releases">Udgivelser</string>
     <string name="ui_repo">Lager</string>
     <string name="ui_repo_channel">Modulopdateringskanal</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Deltag i Telegram-kanalen</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Deltag i oversættelse</string>
-    <string name="ui_translate_help">Hjælp os med at oversætte %s til dit sprog</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Oversættelsesbidragsydere</string>
     <string name="ui_uninstall">Afinstaller</string>

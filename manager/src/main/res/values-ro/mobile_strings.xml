@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Repornirea este necesară pentru ca această schimbare să se aplice</string>
     <string name="ui_app_details">Informații aplicație</string>
     <string name="ui_architecture">ABI de sistem</string>
-    <string name="ui_assets">Fișiere</string>
     <string name="ui_back">Înapoi</string>
     <string name="ui_backup">Copie de rezervă</string>
     <string name="ui_backup_description">Face o copie de rezervă a listei modulelor și a listelor de domenii de aplicare.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Re-optimizare</string>
     <string name="ui_copied">Copiat în clipboard</string>
     <string name="ui_crashed">Blocat</string>
-    <string name="ui_dashboard">Prezentare generală</string>
     <string name="ui_debug">Depanare</string>
     <string name="ui_device">Dispozitiv</string>
     <string name="ui_dex2oat">Înfășurătorul optimizatorului Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">După Android 10, aplicațiile nu mai au voie să își ascundă pictogramele din lansator. Dezactivați comutatorul pentru a dezactiva această funcție de sistem.</string>
     <string name="ui_force_stop">Oprește forțat</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Jocuri</string>
     <string name="ui_global_scope">Dezactivează hook-urile inline</string>
     <string name="ui_global_scope_help">Dezactivează hook-urile inline pentru aplicațiile din listă. Acest lucru va cauza defecțiuni și blocări aleatorii. Utilizați-l numai când nu puteți deschide anumite aplicații.</string>
     <string name="ui_homepage">Pagină principală</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Jurnale</string>
     <string name="ui_manager_package">Numele pachetului managerului</string>
     <string name="ui_module_settings">Setări modul</string>
-    <string name="ui_module_tag">Module</string>
     <string name="ui_modules">Module</string>
     <string name="ui_mount_failed">Montarea a eșuat</string>
     <string name="ui_mounted">Montat</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Scala interfeței</string>
     <string name="ui_palette_style">Stilul paletei</string>
     <string name="ui_readme">Citește-mă</string>
-    <string name="ui_reboot">Repornește</string>
-    <string name="ui_recommended_app">Recomandat de modul</string>
-    <string name="ui_refreshing">Se reîmprospătează…</string>
     <string name="ui_releases">Lansări</string>
     <string name="ui_repo">Depozit</string>
     <string name="ui_repo_channel">Canal de actualizare a modulelor</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Alătură-te canalului Telegram</string>
     <string name="ui_theme">Temă</string>
     <string name="ui_translate">Participați la traducere</string>
-    <string name="ui_translate_help">Ajutați-ne să traducem %s în limba dvs.</string>
     <string name="ui_translator_names">Chele Ion, Igor Sorocean, br l12</string>
     <string name="ui_translators">Contribuitori la traducere</string>
     <string name="ui_uninstall">Dezinstalează</string>

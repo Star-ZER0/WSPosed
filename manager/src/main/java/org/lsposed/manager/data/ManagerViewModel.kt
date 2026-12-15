@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -413,7 +414,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         when (action) {
             PackageAction.LAUNCH -> current.launchPackage(app)
             PackageAction.SETTINGS -> current.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}")), app.userId,
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${app.packageName}".toUri()), app.userId,
             )
             PackageAction.FORCE_STOP -> current.forceStop(app)
             PackageAction.COMPILE -> check(current.compile(app.packageName)) { "编译失败，请查看框架日志" }

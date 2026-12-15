@@ -204,7 +204,7 @@ class LogsScreenTest {
                 assertEquals(activity.getString(R.string.ui_clear_log_consequence), confirmation?.text)
                 assertEquals(activity.getString(R.string.ui_normal_log), confirmation?.subject)
                 assertTrue(confirmation!!.destructive)
-                confirmation!!.action()
+                confirmation.action()
                 assertEquals(listOf("save", "clear:false"), requests)
                 state = state.copy(logVerbose = true)
             }

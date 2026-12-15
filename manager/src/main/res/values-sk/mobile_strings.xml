@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Na uplatnenie tejto zmeny je potrebný reštart</string>
     <string name="ui_app_details">Informácie o aplikácii</string>
     <string name="ui_architecture">ABI systému</string>
-    <string name="ui_assets">Prílohy</string>
     <string name="ui_back">Späť</string>
     <string name="ui_backup">Zálohovať</string>
     <string name="ui_backup_description">Zálohovať zoznam modulov a zoznamy rozsahov.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Znovu optimalizovať</string>
     <string name="ui_copied">Skopírované do schránky</string>
     <string name="ui_crashed">Havarované</string>
-    <string name="ui_dashboard">Prehľad</string>
     <string name="ui_debug">Ladenie</string>
     <string name="ui_device">Zariadenie</string>
     <string name="ui_dex2oat">Obal optimalizátora Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Po systéme Android 10 aplikácie nemôžu skrývať ikony spúšťača. Vypnutím prepínača túto systémovú funkciu zakážete.</string>
     <string name="ui_force_stop">Vynútiť zastavenie</string>
     <string name="ui_framework">Rámec</string>
-    <string name="ui_game_tag">Hry</string>
     <string name="ui_global_scope">Zakázať inline hooky</string>
     <string name="ui_global_scope_help">Zakáže inline hooky pre uvedené aplikácie. Spôsobí to náhodné poruchy a pády. Použite len vtedy, keď sa konkrétne aplikácie nedajú otvoriť.</string>
     <string name="ui_homepage">Domovská stránka</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Protokoly</string>
     <string name="ui_manager_package">Názov balíka správcu</string>
     <string name="ui_module_settings">Nastavenia modulu</string>
-    <string name="ui_module_tag">Moduly</string>
     <string name="ui_modules">Moduly</string>
     <string name="ui_mount_failed">Pripojenie zlyhalo</string>
     <string name="ui_mounted">Pripojené</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Mierka stránky</string>
     <string name="ui_palette_style">Štýl palety</string>
     <string name="ui_readme">Čítaj ma</string>
-    <string name="ui_reboot">Reštart</string>
-    <string name="ui_recommended_app">Odporúčané modulom</string>
-    <string name="ui_refreshing">Obnovuje sa…</string>
     <string name="ui_releases">Vydania</string>
     <string name="ui_repo">Úložisko</string>
     <string name="ui_repo_channel">Aktualizačný kanál modulov</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Pripojte sa ku kanálu Telegram</string>
     <string name="ui_theme">Téma</string>
     <string name="ui_translate">Zúčastnite sa prekladu</string>
-    <string name="ui_translate_help">Pomôžte nám preložiť %s do vášho jazyka</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Spolupracovníci na preklade</string>
     <string name="ui_uninstall">Odinštalovať</string>

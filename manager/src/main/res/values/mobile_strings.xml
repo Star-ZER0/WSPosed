@@ -6,7 +6,6 @@
     <string name="ui_api_protection_restart">Reboot is required for this change to apply</string>
     <string name="ui_app_details">App info</string>
     <string name="ui_architecture">System ABI</string>
-    <string name="ui_assets">Assets</string>
     <string name="ui_back">Back</string>
     <string name="ui_backup">Backup</string>
     <string name="ui_backup_description">Backup module list and scope lists.</string>
@@ -20,7 +19,6 @@
     <string name="ui_compile">Re-optimize</string>
     <string name="ui_copied">Copied to clipboard</string>
     <string name="ui_crashed">Crashed</string>
-    <string name="ui_dashboard">Overview</string>
     <string name="ui_debug">Debugging</string>
     <string name="ui_device">Device</string>
     <string name="ui_dex2oat">Dex Optimizer Wrapper</string>
@@ -40,7 +38,6 @@
     <string name="ui_force_icons_description">After Android 10, apps are not allowed to hide their launcher icons. Turn off the toggle to disable this system feature.</string>
     <string name="ui_force_stop">Force stop</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Games</string>
     <string name="ui_global_scope">Disable inline hooks</string>
     <string name="ui_global_scope_help">Disable inline hooks for the listed apps. This may cause random malfunctions and crashes. Use only when unable to open specific apps.</string>
     <string name="ui_homepage">Homepage</string>
@@ -53,7 +50,6 @@
     <string name="ui_logs">Logs</string>
     <string name="ui_manager_package">Manager package</string>
     <string name="ui_module_settings">Module settings</string>
-    <string name="ui_module_tag">Modules</string>
     <string name="ui_modules">Modules</string>
     <string name="ui_mount_failed">Mount failed</string>
     <string name="ui_mounted">Mounted</string>
@@ -64,9 +60,6 @@
     <string name="ui_page_scale">Page scale</string>
     <string name="ui_palette_style">Palette style</string>
     <string name="ui_readme">Readme</string>
-    <string name="ui_reboot">Reboot</string>
-    <string name="ui_recommended_app">Module recommended</string>
-    <string name="ui_refreshing">Refreshing…</string>
     <string name="ui_releases">Releases</string>
     <string name="ui_repo">Repository</string>
     <string name="ui_repo_channel">Module update channel</string>
@@ -117,7 +110,6 @@
     <string name="ui_telegram">Join Telegram channel</string>
     <string name="ui_theme">Theme</string>
     <string name="ui_translate">Participate in translation</string>
-    <string name="ui_translate_help">Help us translate %s into your language</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Translation contributors</string>
     <string name="ui_uninstall">Uninstall</string>

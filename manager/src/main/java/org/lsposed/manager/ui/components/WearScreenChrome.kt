@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.wear.compose.foundation.LocalReduceMotion
@@ -221,6 +222,14 @@ fun WearHorizontalPageIndicator(state: PagerState) {
     }
 }
 
+private data class ScrollMetrics(
+    val position: Float,
+    val sizeFraction: Float,
+    val itemCount: Int,
+    val viewport: IntSize,
+    val reverseLayout: Boolean,
+)
+
 /** Visible item fractions follow the AndroidX TransformingLazyColumn indicator adapter. */
 @Composable
 fun WearScrollIndicator(state: TransformingLazyColumnState) {
@@ -253,16 +262,20 @@ fun WearScrollIndicator(state: TransformingLazyColumnState) {
                         remaining <= 0f -> 0f
                         else -> (start / remaining).coerceIn(0f, 1f)
                     }
-                    position to ((end - start) / info.totalItemsCount.coerceAtLeast(1)).coerceIn(0.3f, 0.7f)
+                    ScrollMetrics(
+                        position,
+                        ((end - start) / info.totalItemsCount.coerceAtLeast(1)).coerceIn(0.3f, 0.7f),
+                        info.totalItemsCount, info.viewportSize, info.reverseLayout,
+                    )
                 }
             }
         }
         val currentMetrics = metrics ?: return
         // Like the M3 adapter, keep the thumb size stable while scrolling through items of
         // different heights. Recalculate after a data or viewport change, not at every edge.
-        val sizeFraction = remember(state, state.layoutInfo.totalItemsCount, state.layoutInfo.viewportSize, density) { currentMetrics.second }
-        val reverseLayout = state.layoutInfo.reverseLayout
-        val position by animateFloatAsState(currentMetrics.first, ScrollIndicatorDefaults.PositionAnimationSpec, label = "squareScrollPosition")
+        val sizeFraction = remember(state, currentMetrics.itemCount, currentMetrics.viewport, density) { currentMetrics.sizeFraction }
+        val reverseLayout = currentMetrics.reverseLayout
+        val position by animateFloatAsState(currentMetrics.position, ScrollIndicatorDefaults.PositionAnimationSpec, label = "squareScrollPosition")
         val fraction by animateFloatAsState(sizeFraction, ScrollIndicatorDefaults.PositionAnimationSpec, label = "squareScrollSize")
         Canvas(Modifier.padding(end = WearChromeEdgePadding).size(strokeWidth, 50.dp + strokeWidth).clearAndSetSemantics {}) {
             val stroke = strokeWidth.toPx()

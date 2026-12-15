@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Для застосування цієї зміни потрібне перезавантаження</string>
     <string name="ui_app_details">Інформація про додаток</string>
     <string name="ui_architecture">Архітектура системи (ABI)</string>
-    <string name="ui_assets">Вкладення</string>
     <string name="ui_back">Назад</string>
     <string name="ui_backup">Створити резервну копію</string>
     <string name="ui_backup_description">Зберегти список модулів та списки областей дії</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Повторна оптимізація</string>
     <string name="ui_copied">Скопійовано до буфера обміну</string>
     <string name="ui_crashed">Збій</string>
-    <string name="ui_dashboard">Огляд</string>
     <string name="ui_debug">Налагодження</string>
     <string name="ui_device">Пристрій</string>
     <string name="ui_dex2oat">Обгортка Dex Optimizer</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Починаючи з Android 10, додаткам не дозволяється приховувати свої значки запуску. Вимкніть перемикач, щоб вимкнути цю системну функцію.</string>
     <string name="ui_force_stop">Примусово зупинити</string>
     <string name="ui_framework">Фреймворк</string>
-    <string name="ui_game_tag">Ігри</string>
     <string name="ui_global_scope">Вимкнути інлайн-хуки</string>
     <string name="ui_global_scope_help">Вимикає інлайн-хуки для зазначених додатків. Це призведе до випадкових несправностей і збоїв. Використовуйте, лише якщо не вдається відкрити певні додатки.</string>
     <string name="ui_homepage">Домашня сторінка</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Журнали</string>
     <string name="ui_manager_package">Ім\'я пакета менеджера</string>
     <string name="ui_module_settings">Налаштування модуля</string>
-    <string name="ui_module_tag">Модулі</string>
     <string name="ui_modules">Модулі</string>
     <string name="ui_mount_failed">Не вдалося змонтувати</string>
     <string name="ui_mounted">Змонтовано</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Масштаб сторінок</string>
     <string name="ui_palette_style">Стиль палітри</string>
     <string name="ui_readme">Опис</string>
-    <string name="ui_reboot">Перезавантажити</string>
-    <string name="ui_recommended_app">Рекомендовано модулем</string>
-    <string name="ui_refreshing">Оновлення…</string>
     <string name="ui_releases">Релізи</string>
     <string name="ui_repo">Репозиторій</string>
     <string name="ui_repo_channel">Канал оновлення модулів</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Приєднатися до каналу Telegram</string>
     <string name="ui_theme">Тема</string>
     <string name="ui_translate">Допомогти з перекладом</string>
-    <string name="ui_translate_help">Допоможіть нам перекласти %s українською мовою</string>
     <string name="ui_translator_names">AlexPechkin</string>
     <string name="ui_translators">Автори перекладу</string>
     <string name="ui_uninstall">Видалити</string>

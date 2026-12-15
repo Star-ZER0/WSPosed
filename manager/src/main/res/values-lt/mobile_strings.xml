@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Kad šis pakeitimas būtų pritaikytas, reikia perkrauti įrenginį</string>
     <string name="ui_app_details">Programos informacija</string>
     <string name="ui_architecture">Sistemos ABI</string>
-    <string name="ui_assets">Failai</string>
     <string name="ui_back">Atgal</string>
     <string name="ui_backup">Atsarginė kopija</string>
     <string name="ui_backup_description">Atsarginės kopijos modulių ir taikymo sričių sąrašai.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Iš naujo optimizuoti</string>
     <string name="ui_copied">Nukopijuota į iškarpinę</string>
     <string name="ui_crashed">Sugedo</string>
-    <string name="ui_dashboard">Apžvalga</string>
     <string name="ui_debug">Derinimas</string>
     <string name="ui_device">Įrenginys</string>
     <string name="ui_dex2oat">Dex optimizatoriaus apvalkalas</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Po Android 10 programėlėms neleidžiama slėpti paleidiklio piktogramų. Norėdami išjungti šią sistemos funkciją, išjunkite perjungiklį.</string>
     <string name="ui_force_stop">Priverstinai sustabdyti</string>
     <string name="ui_framework">Karkasas</string>
-    <string name="ui_game_tag">Žaidimai</string>
     <string name="ui_global_scope">Išjungti įterptinius hokus</string>
     <string name="ui_global_scope_help">Išjungia įterptinius hokus išvardytose programose. Tai sukels atsitiktinių sutrikimų ir strigčių. Naudokite tik tada, kai nepavyksta atidaryti konkrečių programų.</string>
     <string name="ui_homepage">Pagrindinis puslapis</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Žurnalai</string>
     <string name="ui_manager_package">Tvarkytuvo paketo pavadinimas</string>
     <string name="ui_module_settings">Modulio nustatymai</string>
-    <string name="ui_module_tag">Moduliai</string>
     <string name="ui_modules">Moduliai</string>
     <string name="ui_mount_failed">Montavimas nepavyko</string>
     <string name="ui_mounted">Prijungtas</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Sąsajos mastelis</string>
     <string name="ui_palette_style">Paletės stilius</string>
     <string name="ui_readme">Readme</string>
-    <string name="ui_reboot">Perkraukite</string>
-    <string name="ui_recommended_app">Modulio rekomenduota</string>
-    <string name="ui_refreshing">Atnaujinama…</string>
     <string name="ui_releases">Leidiniai</string>
     <string name="ui_repo">Saugykla</string>
     <string name="ui_repo_channel">Modulių atnaujinimų kanalas</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Prisijungti prie Telegram kanalo</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Dalyvaukite vertimo procese</string>
-    <string name="ui_translate_help">Padėkite mums išversti %s į savo kalbą</string>
     <string name="ui_translator_names">Ace Miller, im sorry</string>
     <string name="ui_translators">Vertimo bendradarbiai</string>
     <string name="ui_uninstall">Pašalinti</string>

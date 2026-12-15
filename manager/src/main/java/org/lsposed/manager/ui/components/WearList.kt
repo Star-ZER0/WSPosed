@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
@@ -134,7 +135,9 @@ fun WearList(
     val pagerHint = LocalWearPagerHint.current
     val pageHint = animatedWearHintAmount(hint?.visible == true && hintPageActive && !LocalWearPanelHosted.current)
     val hintAmount = pagerHint ?: pageHint
-    val screenTimeText: (@Composable () -> Unit)? = timeText?.let { title -> { Box(Modifier.offset(y = WearOperationsHintSpace * hintAmount.value)) { title() } } }
+    val screenTimeText: (@Composable () -> Unit)? = timeText?.let { title ->
+        { Box(Modifier.offset { IntOffset(0, (WearOperationsHintSpace * hintAmount.value).roundToPx()) }) { title() } }
+    }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val flingBehavior = ScrollableDefaults.flingBehavior()

@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">A módosítás alkalmazásához újraindítás szükséges</string>
     <string name="ui_app_details">Alkalmazásadatok</string>
     <string name="ui_architecture">Rendszer-ABI</string>
-    <string name="ui_assets">Mellékletek</string>
     <string name="ui_back">Vissza</string>
     <string name="ui_backup">Biztonsági mentés</string>
     <string name="ui_backup_description">A modullista és a hatókörlisták biztonsági mentése.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Újraoptimalizálás</string>
     <string name="ui_copied">A vágólapra másolva</string>
     <string name="ui_crashed">Összeomlott</string>
-    <string name="ui_dashboard">Áttekintés</string>
     <string name="ui_debug">Hibakeresés</string>
     <string name="ui_device">Eszköz</string>
     <string name="ui_dex2oat">Dex-optimalizáló burkoló</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Az Android 10 után az alkalmazások nem rejthetik el az indítóikonjaikat. Kapcsolja ki a kapcsolót ennek a rendszerfunkciónak a letiltásához.</string>
     <string name="ui_force_stop">Kényszerített leállítás</string>
     <string name="ui_framework">Keretrendszer</string>
-    <string name="ui_game_tag">Játékok</string>
     <string name="ui_global_scope">Beágyazott hookok letiltása</string>
     <string name="ui_global_scope_help">Letiltja a beágyazott hookokat a felsorolt alkalmazásoknál. Ez véletlenszerű hibás működést és összeomlásokat okoz. Csak akkor használja, ha bizonyos alkalmazásokat nem tud megnyitni.</string>
     <string name="ui_homepage">Honlap</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Naplók</string>
     <string name="ui_manager_package">Menedzser csomagnév</string>
     <string name="ui_module_settings">Modul beállítások</string>
-    <string name="ui_module_tag">Modulok</string>
     <string name="ui_modules">Modulok</string>
     <string name="ui_mount_failed">A csatolás sikertelen</string>
     <string name="ui_mounted">Csatolva</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Oldalméret</string>
     <string name="ui_palette_style">Palettastílus</string>
     <string name="ui_readme">Olvassa el</string>
-    <string name="ui_reboot">Újraindítás</string>
-    <string name="ui_recommended_app">Modul által ajánlott</string>
-    <string name="ui_refreshing">Frissítés…</string>
     <string name="ui_releases">Kiadások</string>
     <string name="ui_repo">Tároló</string>
     <string name="ui_repo_channel">Modulfrissítési csatorna</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Csatlakozás a Telegram-csatornához</string>
     <string name="ui_theme">Téma</string>
     <string name="ui_translate">Részvétel a fordításban</string>
-    <string name="ui_translate_help">Segítsen nekünk lefordítani a(z) %s-t az Ön nyelvére</string>
     <string name="ui_translator_names">عبدو المكحل, Balázs Juhász, Krisztián Molnár</string>
     <string name="ui_translators">A fordításban közreműködők</string>
     <string name="ui_uninstall">Eltávolítás</string>

@@ -280,6 +280,22 @@ class Batch5ScreensTest {
     }
 
     @Test
+    fun searchImeUsesEditedQueryAndKeepsFilters() {
+        Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            val request = SearchInput(Destination("modules"), query = "old", user = 10, system = true)
+            val results = mutableListOf<SearchResults>()
+            activity.setContent { WearManagerTheme { AppScaffold { SearchScreen(request, {}, results::add) } } }
+            val field = compose.onNode(hasSetTextAction())
+            field.performTextReplacement("   ")
+            field.performImeAction()
+            field.performTextReplacement("  new query  ")
+            field.performImeAction()
+            compose.runOnIdle { assertEquals(listOf(SearchResults(request.copy(query = "new query"))), results) }
+        }
+    }
+
+    @Test
     @Config(qualifiers = "w192dp-h192dp-notround-watch-mdpi")
     fun aboutReportUsesMultilineDescriptionCallbackAndNeverOpensIssues() {
         Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->

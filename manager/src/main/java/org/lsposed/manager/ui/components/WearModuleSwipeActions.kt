@@ -62,8 +62,8 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     transformationSpec: TransformationSpec,
     scrolling: Boolean,
     primary: WearIconAction,
-    secondary: WearIconAction? = null,
     modifier: Modifier = Modifier,
+    secondary: WearIconAction? = null,
     content: @Composable () -> Unit,
 ) {
     val state = rememberRevealState()

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Group
@@ -52,7 +53,7 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
         requireNotNull(resources.getDrawable(R.drawable.ic_launcher, theme)).toBitmap(px, px).asImageBitmap()
     }
     var report by rememberSaveable { mutableStateOf(false) }
-    var description by rememberSaveable { mutableStateOf("") }
+    val description = rememberTextFieldState()
     androidx.compose.foundation.layout.Box(Modifier.imePadding()) {
         WearList(pageTitle = s(R.string.ui_about), onBack = back) { spec ->
             item("icon") { WearScaledItem(spec) {
@@ -74,10 +75,10 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
             item("telegram") { WearActionButton(spec, Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/LSPosed") }) }
             item("report") { WearActionButton(spec, Icons.Rounded.BugReport, s(R.string.ui_report), { report = !report }) }
             if (report) {
-                item("description") { WearSettingsTextFieldWidget(spec, s(R.string.ui_problem_description), description, { description = it },
+                item("description") { WearSettingsTextFieldWidget(spec, s(R.string.ui_problem_description), description,
                     multiline = true, placeholder = s(R.string.ui_problem_description_hint)) }
-                item("submit-report") { WearActionButton(spec, Icons.AutoMirrored.Rounded.Send, s(R.string.ui_send_report), { onReport(description.trim()) },
-                    secondaryText = s(R.string.ui_report_logs_help), enabled = reportEnabled && description.isNotBlank()) }
+                item("submit-report") { WearActionButton(spec, Icons.AutoMirrored.Rounded.Send, s(R.string.ui_send_report), { onReport(description.text.toString().trim()) },
+                    secondaryText = s(R.string.ui_report_logs_help), enabled = reportEnabled && description.text.isNotBlank()) }
             }
         }
     }

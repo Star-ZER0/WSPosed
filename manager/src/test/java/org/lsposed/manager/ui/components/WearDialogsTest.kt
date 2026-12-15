@@ -1,5 +1,6 @@
 package org.lsposed.manager.ui.components
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -31,6 +32,12 @@ import org.robolectric.annotation.GraphicsMode
 class WearDialogsTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    private fun pressDialogBack() = compose.runOnIdle {
+        val dialog = ShadowDialog.getLatestDialog()
+        dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+        dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+    }
+
     @Test
     fun confirmDismissesBeforeOneSubmissionAndBackSwipeCancelNeverSubmit() = confirmation("round")
 
@@ -46,7 +53,7 @@ class WearDialogsTest {
             var writable by mutableStateOf(false)
             var submitted = 0
             activity.setContent { WearManagerTheme { AppScaffold {
-                key(generation) { rememberWearConfirmDialog("Uninstall", "App data may be lost.", "Module · User 10", true,
+                key(generation) { WearConfirmDialog("Uninstall", "App data may be lost.", "Module · User 10", true,
                     visible = visible, confirmEnabled = writable, onDismissRequest = { visible = false }, onConfirm = {
                         assertFalse(visible)
                         submitted++
@@ -64,7 +71,7 @@ class WearDialogsTest {
             // The library's default DismissButton carries its localized cancellation label.
             compose.onNodeWithContentDescription("Cancel").performClick()
             compose.runOnIdle { assertFalse(visible); assertEquals(1, submitted); visible = true; generation++ }
-            compose.runOnIdle { ShadowDialog.getLatestDialog().onBackPressed() }
+            pressDialogBack()
             compose.runOnIdle { assertFalse(visible); assertEquals(1, submitted); visible = true; generation++ }
             compose.onAllNodes(isRoot()).onLast().performTouchInput { swipeRight() }
             compose.waitForIdle()
@@ -100,7 +107,7 @@ class WearDialogsTest {
             capture("notice-$shape-footer")
             action.performClick()
             compose.runOnIdle { assertEquals(1, copies); visible = true }
-            compose.runOnIdle { ShadowDialog.getLatestDialog().onBackPressed() }
+            pressDialogBack()
             compose.runOnIdle { assertFalse(visible); assertEquals(1, copies) }
         }
     }

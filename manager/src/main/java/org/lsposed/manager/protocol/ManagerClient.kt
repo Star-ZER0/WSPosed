@@ -1,5 +1,6 @@
 package org.lsposed.manager.protocol
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -263,6 +264,8 @@ internal class ManagerClient(binder: IBinder) : AutoCloseable {
         startActivity(intent, app.userId)
     }
 
+    // The remote service launches the target without a source Activity or task token.
+    @SuppressLint("WearRecents")
     fun startActivity(intent: Intent, userId: Int) {
         requireVerified()
         val result = transport.call(Transactions.START_ACTIVITY, write = {

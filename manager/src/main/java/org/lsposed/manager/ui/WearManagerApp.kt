@@ -6,7 +6,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.core.net.toUri
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -69,7 +69,7 @@ import org.lsposed.manager.data.ManagerActions
 import org.lsposed.manager.data.ManagerState
 import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.ui.components.WearNoticeDialog
-import org.lsposed.manager.ui.components.rememberWearConfirmDialog
+import org.lsposed.manager.ui.components.WearConfirmDialog
 import org.lsposed.manager.ui.components.uiStrings
 import org.lsposed.manager.ui.screens.AboutScreen
 import org.lsposed.manager.ui.screens.DashboardScreen
@@ -201,7 +201,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
         }
         val services = UiServices(
             openLink = { url ->
-                val uri = Uri.parse(url)
+                val uri = url.toUri()
                 if (uri.scheme in setOf("https", "http")) {
                     try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     catch (_: ActivityNotFoundException) { unavailableLink = url }
@@ -369,7 +369,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
         WearToastHost(toast)
         val pending = confirmation
         key(pending) {
-            rememberWearConfirmDialog(
+            WearConfirmDialog(
                 title = pending?.title.orEmpty(), message = pending?.text.orEmpty(), subject = pending?.subject,
                 destructive = pending?.destructive == true,
                 visible = pending != null && !ambient,

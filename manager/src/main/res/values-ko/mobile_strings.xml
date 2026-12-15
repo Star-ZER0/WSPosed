@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">이 변경 사항을 적용하려면 재부팅이 필요합니다</string>
     <string name="ui_app_details">앱 정보</string>
     <string name="ui_architecture">시스템 ABI</string>
-    <string name="ui_assets">에셋</string>
     <string name="ui_back">뒤로</string>
     <string name="ui_backup">백업</string>
     <string name="ui_backup_description">모듈 목록과 범위 목록을 백업합니다.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">재최적화</string>
     <string name="ui_copied">클립보드에 복사됨</string>
     <string name="ui_crashed">충돌함</string>
-    <string name="ui_dashboard">개요</string>
     <string name="ui_debug">디버깅</string>
     <string name="ui_device">기기</string>
     <string name="ui_dex2oat">Dex 최적화기 래퍼</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Android 10 이후에는 앱이 런처 아이콘을 숨길 수 없습니다. 이 시스템 기능을 끄려면 토글을 비활성화하세요.</string>
     <string name="ui_force_stop">강제 종료</string>
     <string name="ui_framework">프레임워크</string>
-    <string name="ui_game_tag">게임</string>
     <string name="ui_global_scope">인라인 훅 비활성화</string>
     <string name="ui_global_scope_help">목록에 있는 앱에서 인라인 훅을 비활성화합니다. 무작위 오작동과 충돌이 발생할 수 있습니다. 특정 앱을 열 수 없을 때만 사용하세요.</string>
     <string name="ui_homepage">홈페이지</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">로그</string>
     <string name="ui_manager_package">관리자 패키지 이름</string>
     <string name="ui_module_settings">모듈 설정</string>
-    <string name="ui_module_tag">모듈</string>
     <string name="ui_modules">모듈</string>
     <string name="ui_mount_failed">마운트 실패</string>
     <string name="ui_mounted">마운트됨</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">페이지 배율</string>
     <string name="ui_palette_style">팔레트 스타일</string>
     <string name="ui_readme">README</string>
-    <string name="ui_reboot">재부팅</string>
-    <string name="ui_recommended_app">모듈 권장</string>
-    <string name="ui_refreshing">새로고침 중…</string>
     <string name="ui_releases">릴리스</string>
     <string name="ui_repo">저장소</string>
     <string name="ui_repo_channel">모듈 업데이트 채널</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Telegram 채널 가입</string>
     <string name="ui_theme">테마</string>
     <string name="ui_translate">번역 참여</string>
-    <string name="ui_translate_help">%s를 여러분의 언어로 번역하는 데 도움을 주세요</string>
     <string name="ui_translator_names">naijun0403, green1052</string>
     <string name="ui_translators">번역 기여자</string>
     <string name="ui_uninstall">제거</string>

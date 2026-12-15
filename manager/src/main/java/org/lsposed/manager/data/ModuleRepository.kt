@@ -3,6 +3,7 @@ package org.lsposed.manager.data
 import android.content.Context
 import android.text.Html
 import android.util.Log
+import androidx.core.content.edit
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
@@ -73,8 +74,11 @@ class ModuleRepository internal constructor(context: Context, private val client
     fun updateNetworkSettings(settings: RepositoryNetworkSettings) {
         synchronized(networkLock) {
             if (networkSettings() == settings) return
-            preferences.edit().putString(PREF_CDN, settings.cdn.name)
-                .putBoolean(PREF_DOH, settings.dnsOverHttps).putString("channel", settings.channel).apply()
+            preferences.edit {
+                putString(PREF_CDN, settings.cdn.name)
+                putBoolean(PREF_DOH, settings.dnsOverHttps)
+                putString("channel", settings.channel)
+            }
             // Already-running transfers keep their client; the next request uses the new settings.
             transport = null
         }

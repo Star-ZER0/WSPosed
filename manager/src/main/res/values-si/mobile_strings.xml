@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">මෙම වෙනස යෙදීම සඳහා පුනරාරම්භ කිරීම අවශ්‍ය වේ</string>
     <string name="ui_app_details">යෙදුම් තොරතුරු</string>
     <string name="ui_architecture">පද්ධති ABI</string>
-    <string name="ui_assets">සම්පත්</string>
     <string name="ui_back">ආපසු</string>
     <string name="ui_backup">උපස්ථ</string>
     <string name="ui_backup_description">මොඩියුල ලැයිස්තුව සහ විෂය පථ ලැයිස්තු උපස්ථ කරන්න.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">නැවත ප්‍රශස්ත කරන්න</string>
     <string name="ui_copied">පසුරු පුවරුවට පිටපත් කර ඇත</string>
     <string name="ui_crashed">කඩා වැටී ඇත</string>
-    <string name="ui_dashboard">දළ විශ්ලේෂණය</string>
     <string name="ui_debug">දෝෂ නිරාකරණය</string>
     <string name="ui_device">උපාංගය</string>
     <string name="ui_dex2oat">ඩෙක්ස් ඔප්ටිමයිසේර් ව්‍රප්පර්</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Android 10 ට පසුව, යෙදුම් වලට ඔවුන්ගේ දියත් කිරීමේ අයිකන සැඟවීමට ඉඩ නොදේ. මෙම පද්ධති විශේෂාංගය අක්‍රිය කිරීමට ටොගලය අක්‍රිය කරන්න.</string>
     <string name="ui_force_stop">බලෙන් නවත්වන්න</string>
     <string name="ui_framework">රාමුව</string>
-    <string name="ui_game_tag">ක්රීඩා</string>
     <string name="ui_global_scope">ඉන්ලයින් hook අක්‍රිය කරන්න</string>
     <string name="ui_global_scope_help">ලැයිස්තුගත යෙදුම් සඳහා ඉන්ලයින් hook අක්‍රිය කරයි. මෙය අහඹු දෝෂ හා කඩාවැටීම් ඇති කරයි. නිශ්චිත යෙදුම් විවෘත කළ නොහැකි විට පමණක් භාවිත කරන්න.</string>
     <string name="ui_homepage">මුල් පිටුව</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">ලොග්</string>
     <string name="ui_manager_package">කළමනාකරු පැකේජයේ නම</string>
     <string name="ui_module_settings">මොඩියුල සැකසුම්</string>
-    <string name="ui_module_tag">මොඩියුල</string>
     <string name="ui_modules">මොඩියුල</string>
     <string name="ui_mount_failed">සවි කිරීම අසාර්ථක විය</string>
     <string name="ui_mounted">සවිකර ඇත</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">පිටු පරිමාණය</string>
     <string name="ui_palette_style">වර්ණ පුවරු විලාසය</string>
     <string name="ui_readme">README</string>
-    <string name="ui_reboot">පුනරාරම්භ කරන්න</string>
-    <string name="ui_recommended_app">මොඩියුලය නිර්දේශ කරයි</string>
-    <string name="ui_refreshing">නැවුම් කරමින්…</string>
     <string name="ui_releases">නිකුතුම්</string>
     <string name="ui_repo">ගබඩාව</string>
     <string name="ui_repo_channel">මොඩියුල යාවත්කාලීන නාලිකාව</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Telegram නාලිකාවට එක්වන්න</string>
     <string name="ui_theme">තේමාව</string>
     <string name="ui_translate">පරිවර්තනයට සහභාගී වන්න</string>
-    <string name="ui_translate_help">%s ඔබේ භාෂාවට පරිවර්තනය කිරීමට අපට උදව් කරන්න</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">පරිවර්තන දායකයින්</string>
     <string name="ui_uninstall">අස්ථාපනය කරන්න</string>

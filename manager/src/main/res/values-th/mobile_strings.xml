@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">จำเป็นต้องรีบูตเพื่อให้การเปลี่ยนแปลงนี้มีผล</string>
     <string name="ui_app_details">ข้อมูลแอป</string>
     <string name="ui_architecture">ระบบ ABI</string>
-    <string name="ui_assets">ไฟล์แนบ</string>
     <string name="ui_back">กลับ</string>
     <string name="ui_backup">สำรอง</string>
     <string name="ui_backup_description">สำรองรายการโมดูลและรายการขอบเขต</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">เพิ่มประสิทธิภาพอีกครั้ง</string>
     <string name="ui_copied">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
     <string name="ui_crashed">หยุดทำงาน</string>
-    <string name="ui_dashboard">ภาพรวม</string>
     <string name="ui_debug">การแก้ไขข้อบกพร่อง</string>
     <string name="ui_device">อุปกรณ์</string>
     <string name="ui_dex2oat">ตัวห่อหุ้ม Dex Optimizer</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">หลังจาก Android 10 แอปจะไม่ได้รับอนุญาตให้ซ่อนไอคอนตัวเรียกใช้งาน ปิดสวิตช์เพื่อปิดใช้งานคุณลักษณะของระบบนี้</string>
     <string name="ui_force_stop">บังคับหยุด</string>
     <string name="ui_framework">เฟรมเวิร์ก</string>
-    <string name="ui_game_tag">เกม</string>
     <string name="ui_global_scope">ปิดใช้งาน Hook แบบอินไลน์</string>
     <string name="ui_global_scope_help">ปิดใช้งาน Hook แบบอินไลน์สำหรับแอปในรายการ การดำเนินการนี้อาจทำให้เกิดความผิดปกติและแอปหยุดทำงานแบบสุ่ม ใช้เฉพาะเมื่อไม่สามารถเปิดแอปบางตัวได้</string>
     <string name="ui_homepage">หน้าแรก</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">บันทึก</string>
     <string name="ui_manager_package">ชื่อแพ็คเกจผู้จัดการ</string>
     <string name="ui_module_settings">การตั้งค่าโมดูล</string>
-    <string name="ui_module_tag">โมดูล</string>
     <string name="ui_modules">โมดูล</string>
     <string name="ui_mount_failed">เมานต์ล้มเหลว</string>
     <string name="ui_mounted">เมานต์แล้ว</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">ขนาดการแสดงผล</string>
     <string name="ui_palette_style">รูปแบบจานสี</string>
     <string name="ui_readme">README</string>
-    <string name="ui_reboot">รีบูต</string>
-    <string name="ui_recommended_app">แนะนำโดยโมดูล</string>
-    <string name="ui_refreshing">กำลังรีเฟรช…</string>
     <string name="ui_releases">เวอร์ชัน</string>
     <string name="ui_repo">คลังโมดูล</string>
     <string name="ui_repo_channel">ช่องทางการอัปเดตโมดูล</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">เข้าร่วมช่อง Telegram</string>
     <string name="ui_theme">ธีม</string>
     <string name="ui_translate">มีส่วนร่วมในการแปล</string>
-    <string name="ui_translate_help">ช่วยเราแปล %s เป็นภาษาของคุณ</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">ผู้ร่วมแปล</string>
     <string name="ui_uninstall">ถอนการติดตั้ง</string>

@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Cal reiniciar perquè s\'apliqui aquest canvi</string>
     <string name="ui_app_details">Informació de l\'aplicació</string>
     <string name="ui_architecture">ABI del sistema</string>
-    <string name="ui_assets">Fitxers</string>
     <string name="ui_back">Enrere</string>
     <string name="ui_backup">Còpia de seguretat</string>
     <string name="ui_backup_description">Còpia de seguretat de la llista de mòduls i de les llistes d\'àmbits.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Torna a optimitzar</string>
     <string name="ui_copied">S\'ha copiat al porta-retalls</string>
     <string name="ui_crashed">Estavellat</string>
-    <string name="ui_dashboard">Visió general</string>
     <string name="ui_debug">Depuració</string>
     <string name="ui_device">Dispositiu</string>
     <string name="ui_dex2oat">Embolcall de Dex Optimizer</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Després d\'Android 10, les aplicacions no poden amagar les icones del llançador. Desactiva el commutador per desactivar aquesta funció del sistema.</string>
     <string name="ui_force_stop">Força l\'aturada</string>
     <string name="ui_framework">Marc</string>
-    <string name="ui_game_tag">Jocs</string>
     <string name="ui_global_scope">Desactiva els hooks en línia</string>
     <string name="ui_global_scope_help">Desactiva els hooks en línia de les aplicacions de la llista. Això provocarà errors i bloquejos aleatoris. Utilitzeu-ho només quan no pugueu obrir aplicacions concretes.</string>
     <string name="ui_homepage">Pàgina d\'inici</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Registres</string>
     <string name="ui_manager_package">Nom del paquet del gestor</string>
     <string name="ui_module_settings">Configuració del mòdul</string>
-    <string name="ui_module_tag">Mòduls</string>
     <string name="ui_modules">Mòduls</string>
     <string name="ui_mount_failed">El muntatge ha fallat</string>
     <string name="ui_mounted">Muntat</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Escala de la interfície</string>
     <string name="ui_palette_style">Estil de paleta</string>
     <string name="ui_readme">Llegeix-me</string>
-    <string name="ui_reboot">Reinicia</string>
-    <string name="ui_recommended_app">Recomanat per un mòdul</string>
-    <string name="ui_refreshing">S\'està actualitzant…</string>
     <string name="ui_releases">Versions</string>
     <string name="ui_repo">Repositori</string>
     <string name="ui_repo_channel">Canal d\'actualització de mòduls</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Uneix-te al canal de Telegram</string>
     <string name="ui_theme">Tema</string>
     <string name="ui_translate">Participar en la traducció</string>
-    <string name="ui_translate_help">Ajuda\'ns a traduir %s al teu idioma</string>
     <string name="ui_translator_names">Frederic Blay, Ghost Face, Yannick Kamin</string>
     <string name="ui_translators">Col·laboradors de traducció</string>
     <string name="ui_uninstall">Desinstal·la</string>

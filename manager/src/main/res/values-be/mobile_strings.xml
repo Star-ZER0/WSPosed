@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Каб гэта змяненне ўступіла ў сілу, патрабуецца перазагрузка</string>
     <string name="ui_app_details">Інфармацыя пра праграму</string>
     <string name="ui_architecture">Сістэмны ABI</string>
-    <string name="ui_assets">Файлы</string>
     <string name="ui_back">Назад</string>
     <string name="ui_backup">Рэзервовае капіраванне</string>
     <string name="ui_backup_description">Спіс модуляў рэзервовага капіравання і спісы абласцей дзеяння.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Паўторная аптымізацыя</string>
     <string name="ui_copied">Скапіявана ў буфер абмену</string>
     <string name="ui_crashed">Збой</string>
-    <string name="ui_dashboard">Агляд</string>
     <string name="ui_debug">Адладка</string>
     <string name="ui_device">Прылада</string>
     <string name="ui_dex2oat">Абалонка аптымізатара Dex</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Пасля Android 10 праграмам не дазваляецца хаваць значкі праграмы запуску. Выключыце пераключальнік, каб адключыць гэту сістэмную функцыю.</string>
     <string name="ui_force_stop">Прымусова спыніць</string>
     <string name="ui_framework">Фрэймворк</string>
-    <string name="ui_game_tag">Гульні</string>
     <string name="ui_global_scope">Адключыць убудаваныя перахопнікі</string>
     <string name="ui_global_scope_help">Адключае ўбудаваныя перахопнікі для пералічаных праграм. Гэта прывядзе да выпадковых непаладак і збояў. Выкарыстоўвайце толькі тады, калі немагчыма адкрыць пэўныя праграмы.</string>
     <string name="ui_homepage">Галоўная старонка</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Журналы</string>
     <string name="ui_manager_package">Назва пакета менеджара</string>
     <string name="ui_module_settings">Налады модуля</string>
-    <string name="ui_module_tag">Модулі</string>
     <string name="ui_modules">Модулі</string>
     <string name="ui_mount_failed">Памылка мантавання</string>
     <string name="ui_mounted">Сманціравана</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Маштаб старонкі</string>
     <string name="ui_palette_style">Стыль палітры</string>
     <string name="ui_readme">Readme</string>
-    <string name="ui_reboot">Перазагрузіць</string>
-    <string name="ui_recommended_app">Рэкамендавана модулем</string>
-    <string name="ui_refreshing">Абнаўленне…</string>
     <string name="ui_releases">Выпускі</string>
     <string name="ui_repo">Рэпазітар</string>
     <string name="ui_repo_channel">Канал абнаўленняў модуляў</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Далучыцца да канала Telegram</string>
     <string name="ui_theme">Тэма</string>
     <string name="ui_translate">Удзел у перакладзе</string>
-    <string name="ui_translate_help">Дапамажыце нам перакласці %s на вашу мову</string>
     <string name="ui_translator_names"></string>
     <string name="ui_translators">Удзельнікі перакладу</string>
     <string name="ui_uninstall">Выдаліць</string>

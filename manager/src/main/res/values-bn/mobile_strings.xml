@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">এই পরিবর্তনটি প্রয়োগ করার জন্য রিবুট প্রয়োজন</string>
     <string name="ui_app_details">অ্যাপের তথ্য</string>
     <string name="ui_architecture">সিস্টেম ABI</string>
-    <string name="ui_assets">সম্পদ</string>
     <string name="ui_back">ফিরুন</string>
     <string name="ui_backup">ব্যাকআপ</string>
     <string name="ui_backup_description">মডিউল তালিকা এবং স্কোপ তালিকার ব্যাকআপ নিন।</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">পুনরায় অপ্টিমাইজ করুন</string>
     <string name="ui_copied">ক্লিপবোর্ডে কপি করা হয়েছে</string>
     <string name="ui_crashed">ক্র্যাশ হয়েছে</string>
-    <string name="ui_dashboard">এক নজরে</string>
     <string name="ui_debug">ডিবাগিং</string>
     <string name="ui_device">যন্ত্র</string>
     <string name="ui_dex2oat">ডেক্স অপ্টিমাইজার মোড়ক</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Android 10-এর পরে, অ্যাপগুলিকে তাদের লঞ্চার আইকন লুকানোর অনুমতি দেওয়া হয় না। এই সিস্টেম বৈশিষ্ট্যটি নিষ্ক্রিয় করতে টগলটি বন্ধ করুন।</string>
     <string name="ui_force_stop">জোরপূর্বক বন্ধ করুন</string>
     <string name="ui_framework">ফ্রেমওয়ার্ক</string>
-    <string name="ui_game_tag">গেমস</string>
     <string name="ui_global_scope">ইনলাইন হুক নিষ্ক্রিয় করুন</string>
     <string name="ui_global_scope_help">তালিকাভুক্ত অ্যাপগুলির জন্য ইনলাইন হুক নিষ্ক্রিয় করে। এটি এলোমেলো ত্রুটি ও ক্র্যাশ ঘটাবে। কেবল নির্দিষ্ট অ্যাপ খুলতে না পারলে ব্যবহার করুন।</string>
     <string name="ui_homepage">হোমপেজ</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">লগ</string>
     <string name="ui_manager_package">ম্যানেজার প্যাকেজের নাম</string>
     <string name="ui_module_settings">মডিউল সেটিংস</string>
-    <string name="ui_module_tag">মডিউল</string>
     <string name="ui_modules">মডিউল</string>
     <string name="ui_mount_failed">মাউন্ট ব্যর্থ হয়েছে</string>
     <string name="ui_mounted">মাউন্ট করা হয়েছে</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">পৃষ্ঠা স্কেল</string>
     <string name="ui_palette_style">প্যালেট স্টাইল</string>
     <string name="ui_readme">রিডমি</string>
-    <string name="ui_reboot">রিবুট করুন</string>
-    <string name="ui_recommended_app">মডিউল প্রস্তাবিত</string>
-    <string name="ui_refreshing">রিফ্রেশ করা হচ্ছে…</string>
     <string name="ui_releases">রিলিজ</string>
     <string name="ui_repo">ভান্ডার</string>
     <string name="ui_repo_channel">মডিউল আপডেট চ্যানেল</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Telegram চ্যানেলে যোগ দিন</string>
     <string name="ui_theme">থিম</string>
     <string name="ui_translate">অনুবাদে অংশগ্রহণ করুন</string>
-    <string name="ui_translate_help">আপনার ভাষায় %s অনুবাদ করতে আমাদের সাহায্য করুন</string>
     <string name="ui_translator_names">bdtipsntricks</string>
     <string name="ui_translators">অনুবাদ অবদানকারী</string>
     <string name="ui_uninstall">আনইনস্টল করুন</string>

@@ -5,7 +5,6 @@
     <string name="ui_api_protection_restart">Cần khởi động lại để thay đổi này có hiệu lực.</string>
     <string name="ui_app_details">Thông tin ứng dụng</string>
     <string name="ui_architecture">ABI hệ thống</string>
-    <string name="ui_assets">Nội dung</string>
     <string name="ui_back">Quay lại</string>
     <string name="ui_backup">Sao lưu</string>
     <string name="ui_backup_description">Sao lưu danh sách mô-đun và danh sách phạm vi.</string>
@@ -19,7 +18,6 @@
     <string name="ui_compile">Tối ưu hóa lại</string>
     <string name="ui_copied">Đã sao chép vào bảng nhớ tạm</string>
     <string name="ui_crashed">Bị lỗi</string>
-    <string name="ui_dashboard">Tổng quan</string>
     <string name="ui_debug">Gỡ lỗi</string>
     <string name="ui_device">Thiết bị</string>
     <string name="ui_dex2oat">Trình bao bọc Dex Optimizer</string>
@@ -39,7 +37,6 @@
     <string name="ui_force_icons_description">Sau Android 10, các ứng dụng không được phép ẩn biểu tượng trình khởi chạy của chúng. Tắt tùy chọn này để tắt tính năng hệ thống này.</string>
     <string name="ui_force_stop">Buộc dừng</string>
     <string name="ui_framework">Framework</string>
-    <string name="ui_game_tag">Trò chơi</string>
     <string name="ui_global_scope">Tắt các hook nội tuyến</string>
     <string name="ui_global_scope_help">Tắt các hook nội tuyến cho các ứng dụng được liệt kê. Thao tác này sẽ gây ra trục trặc và lỗi ngẫu nhiên. Chỉ sử dụng khi không thể mở các ứng dụng cụ thể.</string>
     <string name="ui_homepage">Trang chủ</string>
@@ -52,7 +49,6 @@
     <string name="ui_logs">Nhật ký</string>
     <string name="ui_manager_package">Tên gói trình quản lý</string>
     <string name="ui_module_settings">Cài đặt mô-đun</string>
-    <string name="ui_module_tag">Mô-đun</string>
     <string name="ui_modules">Mô-đun</string>
     <string name="ui_mount_failed">Gắn kết thất bại</string>
     <string name="ui_mounted">Đã gắn kết</string>
@@ -63,9 +59,6 @@
     <string name="ui_page_scale">Tỷ lệ trang</string>
     <string name="ui_palette_style">Kiểu bảng màu</string>
     <string name="ui_readme">Đọc tôi</string>
-    <string name="ui_reboot">Khởi động lại</string>
-    <string name="ui_recommended_app">Được mô-đun khuyến nghị</string>
-    <string name="ui_refreshing">Đang làm mới…</string>
     <string name="ui_releases">Phát hành</string>
     <string name="ui_repo">Kho</string>
     <string name="ui_repo_channel">Kênh cập nhật mô-đun</string>
@@ -116,7 +109,6 @@
     <string name="ui_telegram">Tham gia kênh Telegram</string>
     <string name="ui_theme">Chủ đề</string>
     <string name="ui_translate">Tham gia vào dịch thuật</string>
-    <string name="ui_translate_help">Giúp chúng tôi dịch %s sang ngôn ngữ của bạn.</string>
     <string name="ui_translator_names">The Primal Pea</string>
     <string name="ui_translators">Người đóng góp dịch thuật</string>
     <string name="ui_uninstall">Gỡ cài đặt</string>

@@ -34,6 +34,9 @@ android {
         versionName = "0.1.0"
     }
 
+    // The in-app language picker needs every translation available offline.
+    bundle.language.enableSplit = false
+
     buildTypes {
         release {
             isMinifyEnabled = true

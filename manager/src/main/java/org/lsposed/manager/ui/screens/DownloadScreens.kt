@@ -22,7 +22,7 @@ import androidx.wear.compose.material3.ScreenScaffold
 import org.lsposed.manager.ui.components.WearTimeText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.foundation.lazy.items
@@ -93,7 +93,7 @@ internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, onB
             }
             item {
                 WearInfoCard(spec) {
-                    WearInfoRow(Icons.Rounded.InsertDriveFile, s(R.string.ui_download_file), task.name)
+                    WearInfoRow(Icons.AutoMirrored.Rounded.InsertDriveFile, s(R.string.ui_download_file), task.name)
                 }
             }
         }
