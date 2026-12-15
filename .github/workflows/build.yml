@@ -26,20 +26,10 @@ jobs:
       (!github.event.deleted && (github.ref_type == 'branch' || github.event.created))
     uses: ./.github/workflows/manager.yml
     with:
-      build_type: &build_type ${{ inputs.build_type || (github.ref_type == 'tag' && 'release' || 'debug') }}
+      package_module: true
+      build_type: ${{ inputs.build_type || (github.ref_type == 'tag' && 'release' || 'debug') }}
     secrets:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-
-  zygisk:
-    name: Build Zygisk
-    needs: manager
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/zygisk.yml
-    with:
-      build_type: *build_type
-      manager_run_id: ${{ github.run_id }}

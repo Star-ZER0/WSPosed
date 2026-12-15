@@ -44,7 +44,7 @@
 
 | 工作流 | 构建内容 |
 | --- | --- |
-| [Build Manager and Module](.github/workflows/build.yml) | 先运行 Build Manager，再用本次生成的 APK 运行 Build Zygisk。推送分支时自动构建 Debug，创建 `v` 开头的标签时自动构建 Release。 |
+| [Build Manager and Module](.github/workflows/build.yml) | 在同一台运行器上并行构建 Manager 和模块引擎，打包并校验内嵌 APK。推送分支时自动构建 Debug，创建 `v` 开头的标签时自动构建 Release。 |
 | [Build Manager](.github/workflows/manager.yml) | 仅构建并上传 `manager-debug.apk` 或 `manager-release.apk`。 |
 | [Build Zygisk](.github/workflows/zygisk.yml) | 默认打包已有的 Manager APK 并校验内容，也可生成不含 APK 的模板 ZIP。 |
 
