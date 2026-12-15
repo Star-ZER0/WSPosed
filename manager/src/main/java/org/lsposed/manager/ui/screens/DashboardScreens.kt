@@ -72,7 +72,7 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
         LazySegmentedColumn(issues, { it.first }) { (title, message) ->
             WearChip(spec, s(title), secondaryLabel = s(if (title == R.string.ui_setting_api_protection) R.string.ui_api_protection_restart else R.string.ui_view_details),
                 icon = Icons.Rounded.Warning, emphasis = WearChipEmphasis.ERROR,
-                onClick = if (title == R.string.ui_setting_api_protection) null else ({ services?.notice(s(title), s(message)) }))
+                onClick = if (title == R.string.ui_setting_api_protection) null else ({ services?.notice(s(title), s.html(message)) }))
         }
         item("versions-title") { WearSectionHeader(spec, s(R.string.ui_version_info)) }
         item("device") { WearChip(spec, s(R.string.ui_device), secondaryLabel = Build.MODEL, icon = Icons.Rounded.Watch) }

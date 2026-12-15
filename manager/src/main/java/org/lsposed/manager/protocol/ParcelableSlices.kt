@@ -1,5 +1,8 @@
 package org.lsposed.manager.protocol
 
+import org.lsposed.manager.R
+import org.lsposed.manager.data.InputError
+import org.lsposed.manager.data.FrameworkError
 import android.os.BadParcelableException
 import android.os.Parcel
 
@@ -11,7 +14,7 @@ internal object ParcelableSlices {
         if (parcel.readInt() == 0) return emptyList() // typed-object presence
         val total = parcel.readInt()
         if (total == -1) return emptyList()
-        require(total in 0..MAX_ITEMS) { "框架返回的列表大小无效：$total" }
+        if (total !in 0..MAX_ITEMS) throw InputError(R.string.ui_invalid_list, total)
         val result = ArrayList<T>(minOf(total, 256))
         fun chunk(source: Parcel) {
             val size = source.readInt()
@@ -27,7 +30,7 @@ internal object ParcelableSlices {
             val reply = Parcel.obtain()
             try {
                 // The server retains an iterator. No interface token, offset, or exception header.
-                check(retriever.transact(1, request, reply, 0)) { "框架未返回完整列表，请刷新重试" }
+                if (!retriever.transact(1, request, reply, 0)) throw FrameworkError(R.string.ui_partial_list)
                 chunk(reply)
             } finally {
                 request.recycle()

@@ -53,6 +53,7 @@ import org.json.JSONObject
 class ModuleRepository internal constructor(context: Context, private val clientBuilder: () -> OkHttpClient.Builder) {
     constructor(context: Context) : this(context, { OkHttpClient.Builder() })
 
+    private val rateLimitText = Regex(context.getString(org.lsposed.manager.R.string.rate_limit_pattern), RegexOption.IGNORE_CASE)
     private val preferences = context.applicationContext.getSharedPreferences("repository-network", Context.MODE_PRIVATE)
     private val repositoryDir = File(context.applicationContext.filesDir, "module-repository")
     private val downloadsDir = File(context.applicationContext.cacheDir, "downloads")
@@ -403,7 +404,7 @@ class ModuleRepository internal constructor(context: Context, private val client
             ""
         }
         val limited = status == 429 || response.header("X-RateLimit-Remaining") == "0" ||
-            RATE_LIMIT_TEXT.containsMatchIn(text)
+            rateLimitText.containsMatchIn(text)
         val retry = response.header("Retry-After")?.filter { it >= ' ' }?.take(80)
         val explanation = if (limited) {
             "rate limit reached; retry later" + (retry?.let { " (Retry-After: $it)" } ?: "")
@@ -706,7 +707,6 @@ class ModuleRepository internal constructor(context: Context, private val client
         val DETAIL_FILE = Regex("module-[0-9a-f]{64}\\.json")
         val HTML_HIDDEN = Regex("<(script|style)\\b[^>]*>.*?</\\1\\s*>",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-        val RATE_LIMIT_TEXT = Regex("rate[ -]?limit|too many requests|限流|请求过于频繁", RegexOption.IGNORE_CASE)
         // Multiple repository instances share the same persistent cache.
         val cacheMutex = Mutex()
     }

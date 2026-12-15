@@ -1,5 +1,7 @@
 package org.lsposed.manager.protocol
 
+import org.lsposed.manager.R
+import org.lsposed.manager.data.FrameworkError
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
@@ -43,7 +45,7 @@ internal class ManagerClient(binder: IBinder) : AutoCloseable {
     }
 
     private fun requireVerified() {
-        check(verified) { "请先确认受支持的框架版本，管理写入已停用" }
+        if (!verified) throw FrameworkError(R.string.ui_unsupported_protocol)
     }
 
     private fun integer(code: Int): Int = transport.call(code) { readInt() }
@@ -73,7 +75,7 @@ internal class ManagerClient(binder: IBinder) : AutoCloseable {
             SettingKey.DISABLE_SAFE_MODE -> Transactions.SET_SAFE_MODE_DISABLED
         }
         transport.call(code, write = { writeBooleanCompat(enabled) }) {
-            if (code == Transactions.SET_DEX_OBFUSCATION) check(readBooleanCompat()) { "API 调用保护设置失败" }
+            if (code == Transactions.SET_DEX_OBFUSCATION && !readBooleanCompat()) throw FrameworkError(R.string.ui_protection_failed)
         }
     }
 
@@ -258,7 +260,7 @@ internal class ManagerClient(binder: IBinder) : AutoCloseable {
         val standard = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName)
         val match = queryActivities(settings, app.userId).firstOrNull()
             ?: queryActivities(standard, app.userId).firstOrNull()
-            ?: error("该应用没有可打开的设置或启动界面")
+            ?: throw FrameworkError(R.string.ui_launch_unavailable)
         val activity = requireNotNull(match.activityInfo)
         val intent = Intent(Intent.ACTION_MAIN).setComponent(ComponentName(activity.packageName, activity.name))
         startActivity(intent, app.userId)
@@ -271,7 +273,7 @@ internal class ManagerClient(binder: IBinder) : AutoCloseable {
         val result = transport.call(Transactions.START_ACTIVITY, write = {
             writeInt(1); intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).writeToParcel(this, 0); writeInt(userId)
         }) { readInt() }
-        check(result >= 0) { "系统无法打开该界面（$result）" }
+        if (result < 0) throw FrameworkError(R.string.ui_start_failed, result)
     }
 
     fun reboot() {

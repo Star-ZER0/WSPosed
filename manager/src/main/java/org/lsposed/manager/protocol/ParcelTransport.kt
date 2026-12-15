@@ -1,9 +1,11 @@
 package org.lsposed.manager.protocol
 
+import org.lsposed.manager.R
+import org.lsposed.manager.data.InputError
+import org.lsposed.manager.data.FrameworkRemoteError
 import android.os.IBinder
 import android.os.BadParcelableException
 import android.os.Parcel
-import android.os.RemoteException
 import org.lsposed.manager.data.AppKey
 
 /** Blocking Binder transport. Call only from an IO dispatcher. Both parcels always recycle. */
@@ -19,7 +21,7 @@ internal class ParcelTransport(private val binder: IBinder) {
             data.writeInterfaceToken(Transactions.DESCRIPTOR)
             data.write()
             if (!binder.transact(code, data, reply, 0)) {
-                throw RemoteException("框架不支持管理接口 $code，请检查框架版本")
+                throw FrameworkRemoteError(R.string.ui_unsupported_call, code)
             }
             reply.readException()
             return reply.read()
@@ -35,7 +37,7 @@ internal class ParcelTransport(private val binder: IBinder) {
             data.writeInterfaceToken(Transactions.DESCRIPTOR)
             data.write()
             if (!binder.transact(code, data, null, IBinder.FLAG_ONEWAY)) {
-                throw RemoteException("框架不支持管理接口 $code")
+                throw FrameworkRemoteError(R.string.ui_unsupported_call, code)
             }
         } finally {
             data.recycle()
@@ -50,9 +52,9 @@ internal fun Parcel.writeBooleanCompat(value: Boolean) = writeInt(if (value) 1 e
 internal fun Parcel.readAppKeys(): List<AppKey> {
     val count = readInt()
     if (count < 0) return emptyList()
-    require(count <= 100_000) { "框架返回的应用列表过大" }
+    if (count > 100_000) throw InputError(R.string.ui_large_list)
     return List(count) {
-        require(readInt() != 0) { "框架返回了空的应用项" }
+        if (readInt() == 0) throw InputError(R.string.ui_null_app)
         readStableObject { AppKey(requireNotNull(readString()), readInt()) }
     }
 }

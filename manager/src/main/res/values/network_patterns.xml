@@ -1,0 +1,3 @@
+<resources>
+    <string name="rate_limit_pattern" translatable="false">rate[ -]?limit|too many requests|限流|请求过于频繁</string>
+</resources>

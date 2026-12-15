@@ -61,7 +61,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 operateNow(showBusy = false) {
                     try {
                         check(requireWritable().updateScope(edit.packageName, edit.additions, edit.removals)) {
-                            "框架未能保存作用域"
+                            context.managerString(R.string.ui_scope_save_failed)
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -101,8 +101,8 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (error: Exception) {
-                                mutableState.update { it.copy(loading = false, error = error.message ?: "无法读取框架状态") }
-                                effectChannel.send(ManagerEffect.Feedback(error.message ?: "无法读取框架状态"))
+                                mutableState.update { it.copy(loading = false, error = error.managerMessage(context) ?: context.managerString(R.string.ui_read_framework)) }
+                                effectChannel.send(ManagerEffect.Feedback(error.managerMessage(context) ?: context.managerString(R.string.ui_read_framework)))
                             }
                         }
                     }
@@ -139,7 +139,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    effectChannel.send(ManagerEffect.Feedback(error.message ?: error.javaClass.simpleName))
+                    effectChannel.send(ManagerEffect.Feedback(error.managerMessage(context) ?: error.javaClass.simpleName))
                 } finally {
                     mutableState.update { it.copy(busy = false, loading = false) }
                 }
@@ -147,11 +147,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun requireClient(): ManagerClient = requireNotNull(client) { context.getString(R.string.ui_not_installed_summary) }
+    private fun requireClient(): ManagerClient = requireNotNull(client) { context.managerString(R.string.ui_not_installed_summary) }
 
     private fun requireWritable(): ManagerClient {
         val current = requireClient()
-        check(current.status().supported) { "此框架版本尚未验证管理协议，已停用写入操作" }
+        check(current.status().supported) { context.managerString(R.string.ui_unsupported_protocol) }
         return current
     }
 
@@ -165,7 +165,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 it.copy(
                     loading = false, modules = emptyList(), apps = emptyList(), users = emptyList(),
                     settings = FrameworkSettings(), inlineHookExclusions = emptySet(),
-                    error = "框架 ${status.versionName}（${status.versionCode}）的协议尚未验证；当前支持 7921、7954 和 7971，API 102",
+                    error = context.managerString(R.string.ui_unsupported_version, status.versionName, status.versionCode),
                 )
             }
             return
@@ -186,9 +186,9 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     override fun setModuleEnabled(module: ModuleEntry, enabled: Boolean) = operation {
-        check(requireWritable().setModuleEnabled(module.key, enabled)) { "框架拒绝了模块状态更新" }
+        check(requireWritable().setModuleEnabled(module.key, enabled)) { context.managerString(R.string.ui_state_rejected) }
         reload()
-        effectChannel.send(ManagerEffect.Feedback("已${if (enabled) "启用" else "停用"} ${module.label}，重启目标应用后生效"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(if (enabled) R.string.ui_module_on else R.string.ui_module_off, module.label)))
     }
 
     override fun saveScope(module: ModuleEntry, scope: Set<AppKey>) {
@@ -224,7 +224,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            mutableState.update { it.copy(logFailure = error.message ?: error.javaClass.simpleName) }
+            mutableState.update { it.copy(logFailure = error.managerMessage(context) ?: error.javaClass.simpleName) }
         } finally {
             mutableState.update { it.copy(logLoading = false) }
         }
@@ -247,7 +247,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }.orEmpty()
 
     override fun clearLogs(verbose: Boolean) = operation {
-        check(requireWritable().clearLogs(verbose)) { "清空日志失败" }
+        check(requireWritable().clearLogs(verbose)) { context.managerString(R.string.ui_clear_failed) }
         mutableState.update { it.copy(logText = "", logVerbose = verbose, logLoaded = true, logFailure = null) }
     }
 
@@ -257,29 +257,29 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
 
     override fun sendBugReport(description: String) = operation {
         val current = mutableState.value
-        val logs = if (current.frameworkAvailable) readLog(current.logVerbose) else context.getString(R.string.ui_report_logs_unavailable)
+        val logs = if (current.frameworkAvailable) readLog(current.logVerbose) else context.managerString(R.string.ui_report_logs_unavailable)
         val body = buildString {
             appendLine(description)
             appendLine()
-            appendLine("${context.getString(R.string.ui_manager_version)}: ${BuildConfig.VERSION_NAME}")
-            appendLine("${context.getString(R.string.ui_device)}: ${Build.MODEL}")
-            appendLine("${context.getString(R.string.ui_android_version)}: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            current.status?.let { appendLine("${context.getString(R.string.ui_framework_version)}: ${it.versionName} (${it.versionCode})") }
+            appendLine("${context.managerString(R.string.ui_manager_version)}: ${BuildConfig.VERSION_NAME}")
+            appendLine("${context.managerString(R.string.ui_device)}: ${Build.MODEL}")
+            appendLine("${context.managerString(R.string.ui_android_version)}: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            current.status?.let { appendLine("${context.managerString(R.string.ui_framework_version)}: ${it.versionName} (${it.versionCode})") }
             appendLine()
-            appendLine(context.getString(if (current.logVerbose) R.string.ui_verbose_log else R.string.ui_normal_log))
+            appendLine(context.managerString(if (current.logVerbose) R.string.ui_verbose_log else R.string.ui_normal_log))
             append(logs)
         }
         effectChannel.send(ManagerEffect.Launch(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.ui_report_subject))
+            putExtra(Intent.EXTRA_SUBJECT, context.managerString(R.string.ui_report_subject))
             putExtra(Intent.EXTRA_TEXT, body)
-        }, context.getString(R.string.ui_report))))
+        }, context.managerString(R.string.ui_report))))
     }
 
     override fun dumpHookDebugInfo() = operation {
         val path = requireWritable().exportDiagnostics()
-        check(!path.isNullOrBlank()) { context.getString(R.string.ui_dump_failed) }
-        effectChannel.send(ManagerEffect.Feedback(context.getString(R.string.ui_dump_done, path)))
+        check(!path.isNullOrBlank()) { context.managerString(R.string.ui_dump_failed) }
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_dump_done, path)))
     }
 
     private fun exportGenerated(prefix: String, extension: String, mime: String, create: (File) -> Unit) = operation {
@@ -297,24 +297,24 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     override fun saveExport(uri: Uri) = operation {
-        val file = requireNotNull(pendingExport) { "没有待导出的文件，请重新生成" }
-        val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "无法写入所选位置" }
+        val file = requireNotNull(pendingExport) { context.managerString(R.string.ui_no_export) }
+        val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { context.managerString(R.string.ui_export_write) }
         output.use { destination -> file.inputStream().use { BoundedStreams.copy(it, destination, MAX_EXPORT_BYTES) } }
         pendingExport = null
         file.delete()
-        effectChannel.send(ManagerEffect.Feedback("文件已导出"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_exported)))
     }
 
     override fun exportBackup(uri: Uri, module: ModuleEntry?) = operation {
-        val fd = requireNotNull(context.contentResolver.openFileDescriptor(uri, "wt")) { "无法写入备份文件" }
+        val fd = requireNotNull(context.contentResolver.openFileDescriptor(uri, "wt")) { context.managerString(R.string.ui_backup_write) }
         fd.use { requireWritable().backup(it, module?.key) }
-        effectChannel.send(ManagerEffect.Feedback("备份已保存（兼容新版 LSPosed 格式 v3）"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_backup_saved)))
     }
 
     override fun restoreBackup(uri: Uri, module: ModuleEntry?) = operation {
         val data = requireNotNull(context.contentResolver.openInputStream(uri)).use { BackupCodec.expand(it) }
         val json = JSONObject(data.toString(Charsets.UTF_8))
-        require(json.getInt("version") in 1..3 && json.has("modules")) { "不支持的 LSPosed 备份格式" }
+        require(json.getInt("version") in 1..3 && json.has("modules")) { context.managerString(R.string.ui_backup_invalid) }
         val temporary = exportFile("restore", "json")
         try {
             temporary.writeBytes(data)
@@ -325,7 +325,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             temporary.delete()
         }
         reload()
-        effectChannel.send(ManagerEffect.Feedback("配置已还原，重启目标应用后生效"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_restored)))
     }
 
     override fun refreshRepository(forceRefresh: Boolean) {
@@ -334,13 +334,13 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             mutableState.update { it.copy(repositoryLoading = true, repositoryFailure = null) }
             try {
                 val modules = repository.modules(forceRefresh) { error ->
-                    mutableState.update { it.copy(repositoryFailure = error.message) }
+                    mutableState.update { it.copy(repositoryFailure = error.managerMessage(context)) }
                 }
                 mutableState.update { it.copy(repository = modules, repositoryLoaded = true) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update { it.copy(repositoryFailure = error.message ?: "仓库加载失败") }
+                mutableState.update { it.copy(repositoryFailure = error.managerMessage(context) ?: context.managerString(R.string.ui_repo_failed)) }
             } finally {
                 mutableState.update { it.copy(repositoryLoading = false) }
                 networkMutex.unlock()
@@ -364,7 +364,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 val module = repository.details(packageName, forceRefresh = true) { error ->
                     mutableState.update {
                         it.copy(repositoryDetails = it.repositoryDetails +
-                            (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.message)))
+                            (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.managerMessage(context))))
                     }
                 }
                 mutableState.update {
@@ -376,7 +376,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             } catch (error: Exception) {
                 mutableState.update {
                     it.copy(repositoryDetails = it.repositoryDetails +
-                        (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.message ?: "模块详情加载失败")))
+                        (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.managerMessage(context) ?: context.managerString(R.string.ui_repo_failed))))
                 }
             } finally {
                 mutableState.update {
@@ -388,7 +388,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     override fun installAsset(asset: RepoAsset) = operation {
-        require(asset.name.endsWith(".apk", ignoreCase = true)) { "请选择 APK 安装包" }
+        require(asset.name.endsWith(".apk", ignoreCase = true)) { context.managerString(R.string.ui_select_apk) }
         mutableState.update { it.copy(downloading = asset) }
         try {
             val file = repository.download(asset)
@@ -402,14 +402,14 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     downloads = (listOf(asset) + it.downloads).distinctBy { entry -> entry.url }.take(30),
                 )
             }
-            effectChannel.send(ManagerEffect.Feedback("已提交系统安装器，请完成确认"))
+            effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_confirm_install)))
         } finally {
             mutableState.update { it.copy(downloading = null) }
         }
     }
 
     override fun packageAction(app: AppKey, action: PackageAction) = operation {
-        check(app.packageName != "system") { "系统框架作用域条目不支持应用操作" }
+        check(app.packageName != "system") { context.managerString(R.string.ui_system_scope_action) }
         val current = requireWritable()
         when (action) {
             PackageAction.LAUNCH -> current.launchPackage(app)
@@ -417,39 +417,39 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${app.packageName}".toUri()), app.userId,
             )
             PackageAction.FORCE_STOP -> current.forceStop(app)
-            PackageAction.COMPILE -> check(current.compile(app.packageName)) { "编译失败，请查看框架日志" }
+            PackageAction.COMPILE -> check(current.compile(app.packageName)) { context.managerString(R.string.ui_compile_error) }
             PackageAction.UNINSTALL -> {
-                check(app.packageName != "android" && app.packageName != context.packageName) { "不能卸载系统框架或当前管理器" }
-                check(current.uninstall(app)) { "卸载失败" }
+                check(app.packageName != "android" && app.packageName != context.packageName) { context.managerString(R.string.ui_protected_uninstall) }
+                check(current.uninstall(app)) { context.managerString(R.string.ui_uninstall_failed) }
                 reload()
             }
         }
-        effectChannel.send(ManagerEffect.Feedback("操作已完成"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_success)))
     }
 
     override fun installForUser(module: ModuleEntry, userId: Int) = installForUser(module.key, userId)
 
     override fun installForUser(app: AppKey, userId: Int) = operation {
-        check(requireWritable().installExisting(AppKey(app.packageName, userId)) == 1) { "无法为该用户安装应用" }
+        check(requireWritable().installExisting(AppKey(app.packageName, userId)) == 1) { context.managerString(R.string.ui_install_failed) }
         reload()
     }
 
     override fun setInlineHooksDisabled(packageName: String, disabled: Boolean) = operation {
-        check(requireWritable().setInlineHooksDisabled(packageName, disabled)) { "inline hook 兼容设置未能保存" }
+        check(requireWritable().setInlineHooksDisabled(packageName, disabled)) { context.managerString(R.string.ui_inline_save) }
         val exclusions = requireClient().inlineHookExclusions().toSet()
         mutableState.update { it.copy(inlineHookExclusions = exclusions) }
-        effectChannel.send(ManagerEffect.Feedback("已保存，重启目标应用后生效"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_saved_restart)))
     }
 
     override fun resetScopeRequestBlock(module: ModuleEntry) = operation {
         requireWritable().resetScopeRequestBlock(module.key)
-        effectChannel.send(ManagerEffect.Feedback("已允许模块再次请求作用域"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_scope_allowed)))
     }
 
     override fun disableAllModules() = operation {
         val count = requireWritable().disableAllModules()
         reload()
-        effectChannel.send(ManagerEffect.Feedback("已停用全部模块（$count 条配置），重启目标应用后生效"))
+        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_disabled_all, count)))
     }
 
     private fun exportFile(prefix: String, extension: String): File {

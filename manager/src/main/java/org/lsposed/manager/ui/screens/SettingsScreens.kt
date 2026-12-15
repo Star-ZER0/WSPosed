@@ -190,10 +190,10 @@ internal fun SettingsDetailScreen(
                 }, enabled = writable, secondaryLabel = s(description), icon = icon)
             }
             if (page == "language") {
-                val contributors = s(R.string.ui_translator_names)
+                val contributors = s.html(R.string.ui_translator_names)
                 WearChoicePage(spec, languageTags, { it }, appearance.language,
                     label = { languageName(it, s(R.string.ui_system_default)) }, leadingContent = {
-                        if (contributors.isNotBlank()) {
+                        if (contributors.isNotBlank() && contributors !in setOf("null", "невалидно")) {
                             item("translators-title") { WearSectionHeader(spec, s(R.string.ui_translators)) }
                             item("translators") { WearInfoCard(spec) { Text(contributors, style = MaterialTheme.typography.bodySmall) } }
                         }

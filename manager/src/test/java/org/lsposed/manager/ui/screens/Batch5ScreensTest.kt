@@ -265,7 +265,8 @@ class Batch5ScreensTest {
             fun checkNotice(title: Int, help: Int) {
                 val label = activity.getString(title)
                 click(label)
-                val message = compose.onNodeWithText("$label\n${activity.getString(help)}")
+                val body = android.text.Html.fromHtml(activity.getString(help), android.text.Html.FROM_HTML_MODE_COMPACT)
+                val message = compose.onNodeWithText("$label\n$body")
                 message.assertExists()
                 if (title == R.string.ui_system_prop_error) capture("notice-$shape-system-property")
                 compose.mainClock.advanceTimeBy(4000)

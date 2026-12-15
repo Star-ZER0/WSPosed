@@ -101,6 +101,9 @@ import org.lsposed.manager.R
 class UiStrings(private val context: Context) {
     operator fun invoke(@StringRes resource: Int, vararg args: Any): String =
         if (args.isEmpty()) context.getString(resource) else context.getString(resource, *args)
+    fun html(@StringRes resource: Int): String =
+        androidx.core.text.HtmlCompat.fromHtml(context.getString(resource), androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
+
 
     fun quantity(@PluralsRes resource: Int, count: Int): String =
         context.resources.getQuantityString(resource, count, count)

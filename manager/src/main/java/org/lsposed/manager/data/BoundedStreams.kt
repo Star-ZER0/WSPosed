@@ -1,5 +1,6 @@
 package org.lsposed.manager.data
 
+import org.lsposed.manager.R
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -27,7 +28,7 @@ internal object BoundedStreams {
             val count = input.read(buffer)
             if (count < 0) return total
             if (count == 0) continue
-            require(count <= maxBytes - total) { "文件超过允许大小（${maxBytes / 1024 / 1024} MiB）" }
+            if (count > maxBytes - total) throw InputError(R.string.ui_size_limit, maxBytes / 1024 / 1024)
             output.write(buffer, 0, count)
             total += count
         }

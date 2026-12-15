@@ -1,5 +1,6 @@
 package org.lsposed.manager.data
 
+import org.lsposed.manager.R
 import android.app.PendingIntent
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
@@ -23,7 +24,7 @@ internal class ApkInstaller(
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     fun install(file: File) {
-        require(file.extension.equals("apk", true)) { "请选择 APK 文件" }
+        require(file.extension.equals("apk", true)) { context.managerString(R.string.ui_select_apk) }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setSize(file.length())
@@ -39,12 +40,12 @@ internal class ApkInstaller(
                     @Suppress("DEPRECATION")
                     val confirmation = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                     if (confirmation != null) launch(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    else finish(false, "系统未提供安装确认界面")
+                    else finish(false, context.managerString(R.string.ui_no_confirmation))
                 } else {
                     finish(
                         status == PackageInstaller.STATUS_SUCCESS,
-                        if (status == PackageInstaller.STATUS_SUCCESS) "安装完成"
-                        else intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "安装失败（$status）",
+                        if (status == PackageInstaller.STATUS_SUCCESS) context.managerString(R.string.ui_success)
+                        else intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: context.managerString(R.string.ui_install_status, status),
                     )
                 }
             }
