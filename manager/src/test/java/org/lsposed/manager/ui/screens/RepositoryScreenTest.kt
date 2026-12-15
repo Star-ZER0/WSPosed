@@ -13,7 +13,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToIndex
@@ -101,7 +100,7 @@ class RepositoryScreenTest {
             }
             compose.onNodeWithText(module.name).assertIsDisplayed()
             capture("repo-$shape-identity")
-            compose.onNodeWithText(activity.getString(R.string.ui_repo_http_status, "429")).assertDoesNotExist()
+            compose.onNodeWithText(activity.getString(R.string.ui_repository_error, "mirror: HTTP 429")).assertDoesNotExist()
             compose.onNodeWithText("No modules available").assertDoesNotExist()
             val list = compose.onNode(hasScrollToIndexAction())
             fun tab(label: Int) {
@@ -160,6 +159,7 @@ class RepositoryScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w227dp-h227dp-round-watch-mdpi")
     fun indexAndPackageFailuresKeepTheirOwnDataReasonsAndRetryTargets() {
         Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
             val activity = controller.setup().get()
@@ -184,22 +184,22 @@ class RepositoryScreenTest {
                 }
             }
             compose.onNodeWithText(module.name).assertExists()
-            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).assertDoesNotExist()
+            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).assertExists()
             val list = compose.onNode(hasScrollToIndexAction())
-            list.performScrollToNode(hasText(activity.getString(R.string.ui_repo_http_status, "429")))
+            list.performScrollToNode(hasText(activity.getString(R.string.ui_repository_error, "mirror: HTTP 429")))
             capture("repo-index-refresh-failure")
-            compose.onNodeWithContentDescription(activity.getString(R.string.ui_try_again)).performClick()
+            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).performClick()
             compose.runOnIdle { details = true }
             compose.onNodeWithText(module.name).assertExists()
-            list.performScrollToNode(hasText(activity.getString(R.string.ui_repo_http_status, "503")))
-            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).assertDoesNotExist()
+            list.performScrollToNode(hasText(activity.getString(R.string.ui_repository_error, "origin: HTTP 503")))
+            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).assertExists()
             capture("repo-detail-refresh-failure")
-            compose.onNodeWithText(activity.getString(R.string.ui_try_again)).performClick()
+            compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).performClick()
             compose.runOnIdle {
                 assertEquals(listOf("index", module.packageName), calls)
                 state = state.copy(repositoryDetails = mapOf(module.packageName to RepoDetailState(failure = "HTTP 404")))
             }
-            list.performScrollToNode(hasText(activity.getString(R.string.ui_repo_http_status, "404")))
+            list.performScrollToNode(hasText(activity.getString(R.string.ui_repository_error, "HTTP 404")))
             compose.onNodeWithText(activity.getString(R.string.ui_repo_failed)).assertExists()
             compose.onNodeWithText(activity.getString(R.string.ui_repository_empty)).assertDoesNotExist()
             capture("repo-detail-initial-failure")

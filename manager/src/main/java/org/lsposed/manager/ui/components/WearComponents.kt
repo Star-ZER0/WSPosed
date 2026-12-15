@@ -231,7 +231,7 @@ fun WearListScreen(
         val timeHeight = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() }
         val direction = LocalLayoutDirection.current
         if (isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { WearLoadingIndicator() }
         } else {
             val list: @Composable () -> Unit = {
                 TransformingLazyColumn(
@@ -262,7 +262,7 @@ fun WearListScreen(
                         Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding() + 8.dp)
                             .size(48.dp).shadow(6.dp, CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(6.dp),
-                    ) { CircularProgressIndicator(Modifier.fillMaxSize()) }
+                    ) { WearLoadingIndicator(Modifier.fillMaxSize()) }
                 }
             } else {
                 list()
@@ -397,8 +397,8 @@ class WearListScope(
         }
     }
 
-    fun failureState(reason: String, title: String) {
-        list.item { WearLoadFailureContent(spec ?: rememberWearTransformationSpec(), reason, title) }
+    fun retry(title: String, reason: String, enabled: Boolean, onClick: () -> Unit) {
+        list.item { WearRetryButton(spec ?: rememberWearTransformationSpec(), title, reason, enabled, onClick) }
     }
 
     fun chip(label: String, value: String, icon: ImageVector) {

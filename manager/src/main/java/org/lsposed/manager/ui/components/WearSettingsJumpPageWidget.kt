@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,4 +75,19 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
         return
     }
     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding), button)
+}
+
+@Composable
+internal fun TransformingLazyColumnItemScope.WearRetryButton(
+    spec: TransformationSpec, title: String, reason: String, enabled: Boolean, onClick: () -> Unit,
+) {
+    WearSettingsJumpPageWidget(
+        spec, title, onClick, icon = Icons.Rounded.Refresh, enabled = enabled, description = reason,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            secondaryContentColor = MaterialTheme.colorScheme.onErrorContainer,
+            iconColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    )
 }

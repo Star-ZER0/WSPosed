@@ -34,7 +34,7 @@ import org.lsposed.manager.ui.components.WearIconAction
 import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoCard
 import org.lsposed.manager.ui.components.WearList
-import org.lsposed.manager.ui.components.WearLoadFailureContent
+import org.lsposed.manager.ui.components.WearRetryButton
 import org.lsposed.manager.ui.components.WearScaledItem
 import org.lsposed.manager.ui.components.WearSectionHeader
 import org.lsposed.manager.ui.components.rememberWearDocument
@@ -116,15 +116,12 @@ internal fun RepositoryScreen(state: ManagerState, actions: ManagerActions, navi
         onOpenPanel = if (search == null) ({ panel = "menu" }) else null,
         isLoading = state.repository.isEmpty() && (state.repositoryLoading || (!state.repositoryLoaded && !failed)),
         isRefreshing = state.repositoryLoading && state.repository.isNotEmpty(),
-        onConfirm = if (failed) ({ actions.refreshRepository() }) else null,
-        confirmLabel = s(R.string.ui_try_again),
-        confirmIcon = Icons.Rounded.Refresh,
-        confirmEnabled = !state.repositoryLoading,
     ) {
         if (search != null) action(query, Icons.Rounded.Search) { navigate(search) }
         if (failed) {
-            if (state.repository.isEmpty()) failureState(repositoryFailureReason(state.repositoryFailure, s), s(R.string.ui_repo_failed))
-            if (state.repository.isNotEmpty()) note(repositoryFailureReason(state.repositoryFailure, s))
+            retry(s(R.string.ui_repo_failed), repositoryFailureReason(state.repositoryFailure, s), !state.repositoryLoading) {
+                actions.refreshRepository()
+            }
         }
         if (modules.isEmpty() && state.repositoryLoaded && !state.repositoryLoading && !failed) {
             if (query.isBlank()) {
@@ -218,13 +215,9 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
         isRefreshing = loading && module != null,
         listState = listState,
         backToTop = true,
-        onConfirm = if (failure != null) reload else null,
-        confirmIcon = Icons.Rounded.Refresh,
-        confirmLabel = s(R.string.ui_try_again),
-        confirmEnabled = !loading,
     ) { spec ->
         if (module == null) {
-            if (failure != null) item { WearLoadFailureContent(spec, repositoryFailureReason(failure, s), s(R.string.ui_repo_failed)) }
+            if (failure != null) item { WearRetryButton(spec, s(R.string.ui_repo_failed), repositoryFailureReason(failure, s), !loading, reload) }
             return@WearList
         }
         if (section == null) {
@@ -350,7 +343,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             }
         }
         if (failure != null) item(key = "refresh_failure") {
-            WearScaledItem(spec) { Text(repositoryFailureReason(failure, s), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            WearRetryButton(spec, s(R.string.ui_repo_failed), repositoryFailureReason(failure, s), !loading, reload)
         }
     }
 }
@@ -365,6 +358,5 @@ internal fun UiStrings.channelLabel(value: String): String = this(when (value.lo
 })
 
 private fun repositoryFailureReason(failure: String?, strings: UiStrings): String {
-    val status = Regex("HTTP ([0-9]{3})").find(failure.orEmpty())?.groupValues?.get(1)
-    return status?.let { strings(R.string.ui_repo_http_status, it) } ?: strings(R.string.ui_repository_error)
+    return strings(R.string.ui_repository_error, failure?.takeIf { it.isNotBlank() } ?: strings(R.string.ui_unknown))
 }

@@ -69,8 +69,10 @@
     <string name="ui_downloaded">已提交安装</string>
     <string name="ui_no_downloads">暂无下载记录</string>
     <string name="ui_no_readme">未提供自述文件</string>
+    <string name="ui_repo_failed">加载失败</string>
     <string name="ui_view_details">查看详情</string>
     <string name="ui_search_history">搜索历史</string>
+    <string name="ui_repository_error">仓库暂时无法访问（%1$s）</string>
     <string name="ui_search_logs">搜索日志</string>
     <string name="ui_log_view">显示</string>
     <string name="ui_search_input">输入搜索内容</string>
@@ -134,8 +136,4 @@
     <string name="ui_unsupported_call">框架不支持管理接口 %1$s，请检查框架版本</string>
     <string name="ui_large_list">框架返回的应用列表过大</string>
     <string name="ui_null_app">框架返回了空的应用项</string>
-    <string name="ui_repo_failed">无法加载仓库</string>
-    <string name="ui_try_again">重试</string>
-    <string name="ui_repository_error">仓库暂时无法访问</string>
-    <string name="ui_repo_http_status">仓库暂时无法访问（HTTP %1$s）</string>
 </resources>

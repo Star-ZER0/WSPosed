@@ -72,8 +72,10 @@
     <string name="ui_downloaded">Sent to installer</string>
     <string name="ui_no_downloads">No downloads this session</string>
     <string name="ui_no_readme">No readme available</string>
+    <string name="ui_repo_failed">Loading failed</string>
     <string name="ui_view_details">View details</string>
     <string name="ui_search_history">Search history</string>
+    <string name="ui_repository_error">The repository couldn’t be reached (%1$s).</string>
     <string name="ui_search_logs">Search logs</string>
     <string name="ui_log_view">Display</string>
     <string name="ui_search_input">Enter a search term</string>
@@ -137,8 +139,4 @@
     <string name="ui_unsupported_call">Unsupported management interface %1$s. Check the framework version.</string>
     <string name="ui_large_list">The framework returned too many apps</string>
     <string name="ui_null_app">The framework returned an empty app entry</string>
-    <string name="ui_repo_failed">Repository unavailable</string>
-    <string name="ui_try_again">Retry</string>
-    <string name="ui_repository_error">The repository couldn’t be reached.</string>
-    <string name="ui_repo_http_status">The repository couldn’t be reached (HTTP %1$s).</string>
 </resources>
