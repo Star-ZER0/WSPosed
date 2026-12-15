@@ -2,7 +2,6 @@ package org.lsposed.manager.ui.screens
 
 import android.os.Build
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Apps
@@ -30,7 +29,6 @@ import org.lsposed.manager.ui.components.WearChipEmphasis
 import org.lsposed.manager.ui.components.WearDescriptionText
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearSectionHeader
-import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.components.uiStrings
 
 @Composable
@@ -97,8 +95,5 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
         }
         item("package") { WearChip(spec, s(R.string.ui_manager_package), secondaryLabel = BuildConfig.APPLICATION_ID, icon = Icons.Rounded.Apps) }
         item("architecture") { WearChip(spec, s(R.string.ui_architecture), secondaryLabel = Build.SUPPORTED_ABIS.first(), icon = Icons.Rounded.Memory) }
-        if (state.frameworkAvailable) item("logs") {
-            WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(Destination("logs")) }, icon = Icons.Filled.Description)
-        }
     }
 }

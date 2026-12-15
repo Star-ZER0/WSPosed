@@ -64,6 +64,25 @@ class Batch5ScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w227dp-h227dp-round-watch-mdpi")
+    fun logsOpenFromSettingsAboveAbout() {
+        Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            var target: Destination? = null
+            activity.setContent { WearManagerTheme { AppScaffold {
+                SettingsScreen(UiAppearance(), ready) { target = it }
+            } } }
+            scroll(activity.getString(R.string.ui_about))
+            val logs = compose.onNodeWithText(activity.getString(R.string.ui_logs))
+            val about = compose.onNodeWithText(activity.getString(R.string.ui_about))
+            assertTrue(logs.fetchSemanticsNode().boundsInRoot.top < about.fetchSemanticsNode().boundsInRoot.top)
+            capture("settings-logs")
+            logs.performClick()
+            compose.runOnIdle { assertEquals("logs", target?.page) }
+        }
+    }
+
+    @Test
     fun categoriesNavigateToBackupAndReturnWithoutFlatteningAndRespectFrameworkGate() {
         Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
             val activity = controller.setup().get()

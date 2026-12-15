@@ -102,6 +102,9 @@ internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navig
         if (state.frameworkAvailable) item("debug") {
             WearSettingsJumpPageWidget(spec, s(R.string.ui_debug), { navigate(Destination("preferences", tag = "debug")) }, icon = Icons.Filled.BugReport)
         }
+        if (state.frameworkAvailable) item("logs") {
+            WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(Destination("logs")) }, icon = Icons.Filled.Description)
+        }
         item("about") { WearSettingsJumpPageWidget(spec, s(R.string.ui_about), { navigate(Destination("about")) }, icon = Icons.Filled.Info) }
     }
 }
