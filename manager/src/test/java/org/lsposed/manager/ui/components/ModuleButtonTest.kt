@@ -35,14 +35,15 @@ import java.time.Duration
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ModuleButtonTest {
     @Test
-    fun shortTitlesHaveAnInlineBadgeAtTheLegacyBoundary() {
-        for ((api, tag) in listOf(99 to "legacy", 100 to "API 100")) {
-            val text = render(label = "Test", api = api)
-            val name = text.getValue("Test")
-            val badge = text.getValue(tag)
-            assertTrue(badge.left > name.right && badge.center.y in name.top..name.bottom)
-            assertTrue(text.getValue("1.0").top >= name.bottom)
-        }
+    fun legacyWarningUsesThirdLineAndModernApiStaysInline() {
+        val modern = render(label = "Test", api = 100)
+        val name = modern.getValue("Test")
+        val badge = modern.getValue("API 100")
+        assertTrue(badge.left > name.right && badge.center.y in name.top..name.bottom)
+        val legacy = render(label = "Test", api = 99)
+        val warning = legacy.entries.single { it.key.contains("deprecated feature") }.value
+        assertTrue(legacy.getValue("1.0").top >= legacy.getValue("Test").bottom)
+        assertTrue(!warning.isEmpty && warning.top >= legacy.getValue("1.0").bottom)
     }
 
     @Test

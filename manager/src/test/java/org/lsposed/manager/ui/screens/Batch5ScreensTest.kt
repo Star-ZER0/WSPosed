@@ -45,6 +45,25 @@ class Batch5ScreensTest {
     private val services = UiServices({}, {}, {}, {}, {}, {}, { _, _ -> })
 
     @Test
+    @Config(qualifiers = "zh-rCN-w227dp-h227dp-round-watch-mdpi")
+    fun enabledLegacyModulePrecedesAlphabeticallyEarlierDisabledModule() {
+        Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            val actions = ViewModelProvider(activity)[ManagerViewModel::class.java]
+            val state = ready.copy(modules = listOf(
+                ModuleEntry("example.alpha", "Alpha", "1.0", 1, 0, false, false, targetApi = 102),
+                ModuleEntry("example.zeta", "Zeta", "2.0", 2, 0, true, true, targetApi = 99),
+            ))
+            activity.setContent { WearManagerTheme { AppScaffold { ModulesScreen(state, actions, services, {}) } } }
+            val first = compose.onNodeWithText("Zeta").fetchSemanticsNode()
+            val second = compose.onNodeWithText("Alpha").fetchSemanticsNode()
+            assertTrue(first.boundsInRoot.top < second.boundsInRoot.top)
+            compose.onNodeWithText(activity.getString(R.string.ui_legacy_warning)).assertExists()
+            capture("modules-legacy")
+        }
+    }
+
+    @Test
     fun categoriesNavigateToBackupAndReturnWithoutFlatteningAndRespectFrameworkGate() {
         Robolectric.buildActivity(ComponentActivity::class.java).use { controller ->
             val activity = controller.setup().get()

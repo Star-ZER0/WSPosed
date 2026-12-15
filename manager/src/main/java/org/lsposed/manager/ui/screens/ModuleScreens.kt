@@ -1,5 +1,15 @@
 package org.lsposed.manager.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.ui.graphics.Color
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import org.lsposed.manager.data.ModuleEntry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +79,7 @@ internal fun ModulesScreen(
     val users = (state.users.map { it.id } + state.modules.map { it.userId }).distinct().sorted()
     val modules = state.modules.filter {
         user == it.userId && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
-    }.sortedBy { it.label.lowercase() }
+    }.sortedWith(compareByDescending<ModuleEntry> { it.enabled }.thenBy { it.label.lowercase() })
     val target = state.modules.find { it.packageName == selectedPackage && it.userId == selectedUser }
     val listState = rememberTransformingLazyColumnState()
     val active = LocalScreenIsActive.current
@@ -127,6 +137,11 @@ internal fun ModulesScreen(
                         { actions.packageAction(entry.key, PackageAction.LAUNCH) }, state.canManage) else null,
                 ) {
                     val version = entry.versionName.ifBlank { entry.packageName }
+                    val legacy = entry.targetApi < 100
+                    val description = listOf(
+                        if (users.size > 1) "$version · ${s(R.string.ui_user, entry.userId)}" else version,
+                        entry.description.trim(),
+                    ).filter(String::isNotBlank).joinToString(" · ")
                     WearSettingsJumpPageWidget(
                         spec, entry.label, { navigate(Destination("scope", entry.packageName, entry.userId)) },
                         largeIcon = true, transformed = false, transformSurface = false,
@@ -135,16 +150,31 @@ internal fun ModulesScreen(
                         titleContent = {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                                 WearAutoMarqueeText(entry.label, Modifier.weight(1f, fill = false))
-                                WearBadge(if (entry.targetApi < 100) "legacy" else "${s(R.string.ui_api)} ${entry.targetApi}")
+                                if (!legacy) WearBadge("${s(R.string.ui_api)} ${entry.targetApi}")
                             }
                         },
-                        description = listOf(
-                            if (users.size > 1) "$version · ${s(R.string.ui_user, entry.userId)}" else version,
-                            entry.description.trim(),
-                        ).filter(String::isNotBlank).joinToString(" · "),
+                        secondaryLabelContent = {
+                            Column {
+                                WearAutoMarqueeText(description, maxLines = if (legacy) 1 else 2)
+                                if (legacy) LegacyWarning(s(R.string.ui_legacy_warning))
+                            }
+                        },
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LegacyWarning(text: String) {
+    val ink = Color(0xFF341900)
+    Row(
+        Modifier.padding(top = 2.dp).background(Color(0xFFFFAD55), MaterialTheme.shapes.extraSmall)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.ErrorOutline, contentDescription = null, modifier = Modifier.size(14.dp), tint = ink)
+        WearAutoMarqueeText(text, Modifier.weight(1f), color = ink, style = MaterialTheme.typography.bodyExtraSmall)
     }
 }
