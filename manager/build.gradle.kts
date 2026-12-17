@@ -86,7 +86,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.material.color.utilities)
     implementation(libs.androidx.wear.compose.foundation)
-    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.androidx.wear.compose.navigation3)
     implementation(libs.androidx.wear.compose.ui.tooling)

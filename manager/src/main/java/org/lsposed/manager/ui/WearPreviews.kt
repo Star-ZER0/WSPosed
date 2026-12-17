@@ -13,7 +13,6 @@ import org.lsposed.manager.data.PackageAction
 import org.lsposed.manager.data.RepoAsset
 import org.lsposed.manager.data.RepositoryNetworkSettings
 import org.lsposed.manager.data.SettingKey
-import org.lsposed.manager.ui.components.WearOperationsHost
 import org.lsposed.manager.ui.screens.DashboardScreen
 import org.lsposed.manager.ui.theme.WearManagerTheme
 
@@ -22,7 +21,7 @@ import org.lsposed.manager.ui.theme.WearManagerTheme
 @Composable
 private fun OfflineDashboardPreview() {
     WearManagerTheme {
-        AppScaffold { WearOperationsHost { DashboardScreen(ManagerState(), PreviewActions, null) {} } }
+        AppScaffold { DashboardScreen(ManagerState(), PreviewActions, null) {} }
     }
 }
 

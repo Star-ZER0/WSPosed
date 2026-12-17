@@ -1,6 +1,9 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -81,135 +84,111 @@ internal fun Modifier.wearRefreshGesture(
     val crownTarget = threshold * 3
     val crown = remember { CrownPull() }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(enabled, listState, onClosePanel != null) {
+
+    fun resetInput() {
         crown.timeout?.cancel()
         crown.accumulated = 0f
         crown.committed = false
         displacement.floatValue = 0f
         pullProgress.floatValue = 0f
+    }
+
+    suspend fun AwaitPointerEventScope.trackPanelPull(down: PointerInputChange) {
+        if (!active) return
+        val startedAtTop = listState.isAtWearListStart(topTolerance)
+        val startedAtEnd = !listState.canScrollForward
+        val heldPull = heldPanelPull()
+        val slop = viewConfiguration.touchSlop
+
+        suspend fun AwaitPointerEventScope.nextPointer(): PointerInputChange? =
+            awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull()?.takeIf { active && it.id == down.id }
+
+        var pointer: PointerInputChange
+        var delta: Offset
+        do {
+            pointer = nextPointer() ?: return
+            if (!pointer.pressed) return
+            delta = pointer.position - down.position
+        } while (abs(delta.x) <= slop && abs(delta.y) <= slop)
+        if (pointer.isConsumed || abs(delta.x) >= abs(delta.y)) return
+
+        val pullingDown = if (heldPull != 0f) heldPull > 0f else delta.y > 0f
+        val canPull = if (pullingDown) {
+            downAction != null && startedAtTop && listState.isAtWearListStart(topTolerance)
+        } else {
+            upAction != null && startedAtEnd && !listState.canScrollForward
+        }
+        if (!canPull) return
+
+        val sign = if (pullingDown) 1f else -1f
+        var pull = (sign * pullStart()).coerceAtLeast(0f)
+        var dy = delta.y
+        var crossed = false
+        while (pointer.pressed) {
+            pull = (pull + sign * dy).coerceAtLeast(0f)
+            if (pull >= threshold && !crossed) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            crossed = pull >= threshold
+            displacement.floatValue = sign * pull
+            pullProgress.floatValue = sign * pull / threshold
+            pointer.consume()
+            pointer = nextPointer() ?: return
+            dy = pointer.position.y - pointer.previousPosition.y
+        }
+        if (!crossed) return
+        if (pullingDown) downAction?.invoke() else upAction?.invoke()
+    }
+
+    LaunchedEffect(enabled, listState, onClosePanel != null, closePanelOnPullDown, threshold) {
+        resetInput()
         pullEnd()
     }
     DisposableEffect(crown) {
         onDispose { crown.timeout?.cancel() }
     }
     return this.onPreRotaryScrollEvent { event ->
-        // Consume the remaining crown burst so it cannot interrupt a committed transition.
         if (crown.committed && active) return@onPreRotaryScrollEvent true
         val closing = closePanel != null
         val action = closePanel ?: panel
         val atBoundary = if (closing) !listState.canScrollForward else listState.isAtWearListStart(topTolerance)
         val delta = if (closing) event.verticalScrollPixels else -event.verticalScrollPixels
         val sign = if (closing && !closePanelOnPullDown) -1f else 1f
+        if (action == null || !active || !atBoundary || delta <= 0f) {
+            resetInput()
+            pullEnd()
+            return@onPreRotaryScrollEvent false
+        }
         crown.timeout?.cancel()
-        if (action == null || !active || !atBoundary || delta <= 0f) crown.accumulated = 0f
-        if (action != null && active && atBoundary && delta > 0f) {
-            if (crown.accumulated == 0f) {
-                pullStart()
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            }
-            crown.accumulated += delta
-            if (crown.accumulated >= crownTarget) {
-                crown.committed = true
+        if (crown.accumulated == 0f) {
+            pullStart()
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+        crown.accumulated += delta
+        if (crown.accumulated >= crownTarget) {
+            crown.committed = true
+            crown.accumulated = 0f
+            displacement.floatValue = 0f
+            pullProgress.floatValue = 0f
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            pullEnd()
+            action()
+        } else {
+            pullProgress.floatValue = sign * crown.accumulated / crownTarget
+            displacement.floatValue = pullProgress.floatValue * threshold
+            crown.timeout = scope.launch {
+                delay(180)
                 crown.accumulated = 0f
                 displacement.floatValue = 0f
                 pullProgress.floatValue = 0f
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 pullEnd()
-                action()
-            } else {
-                pullProgress.floatValue = sign * crown.accumulated / crownTarget
-                displacement.floatValue = pullProgress.floatValue * threshold
-                crown.timeout = scope.launch {
-                    delay(180)
-                    crown.accumulated = 0f
-                    displacement.floatValue = 0f
-                    pullProgress.floatValue = 0f
-                    pullEnd()
-                }
             }
-        } else {
-            displacement.floatValue = 0f
-            pullProgress.floatValue = 0f
-            pullEnd()
         }
-        // An owned boundary event must not also start a snap animation in the covered list.
-        action != null && active && atBoundary && delta > 0f
-    }.pointerInput(listState, threshold, topTolerance) {
+        true
+    }.pointerInput(listState, threshold, topTolerance, enabled, closePanelOnPullDown, onClosePanel != null) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            crown.timeout?.cancel()
-            crown.accumulated = 0f
-            crown.committed = false
-            displacement.floatValue = 0f
-            pullProgress.floatValue = 0f
-            var pullDown = 0f
-            var pullUp = 0f
-            var crossed = false
-            var canceled = !active
-            var dragging = false
-            var canPullDown = false
-            var canPullUp = false
-            val slop = viewConfiguration.touchSlop
-            // Only a gesture that starts at a boundary pulls past it, so a fling that scrolls back
-            // to the top does not open the panel with the rest of its travel.
-            val startedAtTop = listState.isAtWearListStart(topTolerance)
-            val startedAtEnd = !listState.canScrollForward
-            val resumingPanel = heldPanelPull()
+            resetInput()
             try {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!pointer.pressed) {
-                        if (!canceled && active) {
-                            if (pullDown >= threshold) {
-                                downAction?.invoke()
-                            } else if (pullUp >= threshold) {
-                                upAction?.invoke()
-                            }
-                        }
-                        break
-                    }
-                    if (event.changes.count { it.pressed } != 1 || !active) canceled = true
-                    val total = pointer.position - down.position
-                    var dy = pointer.position.y - pointer.previousPosition.y
-                    if (!dragging && !canceled) {
-                        if (abs(total.x) <= slop && abs(total.y) <= slop) continue
-                        // A settling panel can be caught from either direction. An ordinary
-                        // boundary pull still starts only towards its own action.
-                        canPullDown = downAction != null && startedAtTop && listState.isAtWearListStart(topTolerance)
-                        canPullUp = upAction != null && startedAtEnd && !listState.canScrollForward
-                        val direction = if (resumingPanel != 0f) resumingPanel else total.y
-                        val canPull = if (direction > 0f) canPullDown else canPullUp
-                        if (pointer.isConsumed || abs(total.x) >= abs(total.y) || !canPull) {
-                            canceled = true
-                        } else {
-                            dragging = true
-                            dy = total.y
-                            // Resume a settling reveal at its current position before following
-                            // this finger, including when it immediately reverses direction.
-                            val initialPull = pullStart()
-                            pullDown = initialPull.coerceAtLeast(0f)
-                            pullUp = (-initialPull).coerceAtLeast(0f)
-                        }
-                    }
-                    if (canceled) {
-                        displacement.floatValue = 0f
-                        pullProgress.floatValue = 0f
-                        pullEnd()
-                        continue
-                    }
-                    // The panel owns this drag. A pending list snap can move the boundary
-                    // after the drag starts, but must not reset the pull under the finger.
-                    if (canPullDown) pullDown = (pullDown + dy).coerceAtLeast(0f)
-                    if (canPullUp) pullUp = (pullUp - dy).coerceAtLeast(0f)
-                    val pull = maxOf(pullDown, pullUp)
-                    if (pull >= threshold && !crossed) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    crossed = pull >= threshold
-                    val sign = if (pullDown > 0f) 1f else -1f
-                    pullProgress.floatValue = sign * pull / threshold
-                    displacement.floatValue = sign * pull
-                    if (dragging) pointer.consume()
-                }
+                trackPanelPull(down)
             } finally {
                 displacement.floatValue = 0f
                 pullProgress.floatValue = 0f

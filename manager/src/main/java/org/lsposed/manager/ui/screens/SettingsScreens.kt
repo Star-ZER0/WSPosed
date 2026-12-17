@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -133,6 +134,8 @@ internal fun SettingsDetailScreen(
         menuKey = listOf("settings", panel), menuOpen = panel.isNotEmpty(), menuActive = active && panel.isNotEmpty(),
         menuContent = { onClosing ->
             val choicePanel = panel
+            val currentNetwork by rememberUpdatedState(network)
+            val currentActions by rememberUpdatedState(actions)
             val choices = when (choicePanel) {
                 "channel" -> listOf("stable", "beta", "nightly")
                 "cdn" -> cdns.map { it.name }
@@ -152,8 +155,8 @@ internal fun SettingsDetailScreen(
                 }, enabled = enabled) { value ->
                     submit(true) {
                         when (choicePanel) {
-                            "channel" -> actions.setRepositoryNetwork(network.copy(channel = value))
-                            "cdn" -> actions.setRepositoryNetwork(network.copy(cdn = RepositoryCdn.valueOf(value)))
+                            "channel" -> currentActions.setRepositoryNetwork(currentNetwork.copy(channel = value))
+                            "cdn" -> currentActions.setRepositoryNetwork(currentNetwork.copy(cdn = RepositoryCdn.valueOf(value)))
                         }
                     }
                 }
@@ -279,29 +282,34 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
     var panel by rememberSaveable { mutableStateOf("") }
     var pendingScale by rememberSaveable(appearance.scale) { mutableFloatStateOf(appearance.scale) }
     val active = LocalScreenIsActive.current
+    val supportsDynamicColor = Build.VERSION.SDK_INT >= 31
     val expansion by animateFloatAsState(
-        targetValue = if (appearance.dynamic) 0f else 1f,
+        targetValue = if (supportsDynamicColor && appearance.dynamic) 0f else 1f,
         animationSpec = if (LocalReduceMotion.current) snap() else tween(240), label = "manual-accent",
     )
     WearOperationsHost(
         menuKey = listOf("theme", panel), menuOpen = panel.isNotEmpty(), menuActive = active && panel.isNotEmpty(),
         menuContent = { onClosing ->
             val choicePanel = panel
+            val currentAppearance by rememberUpdatedState(appearance)
+            val applyAppearance by rememberUpdatedState(onAppearance)
             val choices = if (choicePanel == "palette") PaletteStyle.entries.map { it.name } else ColorSpec.SpecVersion.entries.map { it.name }
             WearMenuPanel(choices.size, { panel = "" }, onClosing) { spec, enabled, submit ->
                 WearChoicePage(spec, choices, { it }, if (choicePanel == "palette") appearance.style.name else appearance.spec.name,
                     label = { if (choicePanel == "palette") PaletteStyle.valueOf(it).label else ColorSpec.SpecVersion.valueOf(it).label },
                     enabled = enabled) { value ->
                     submit(true) {
-                        onAppearance(if (choicePanel == "palette") appearance.copy(style = PaletteStyle.valueOf(value))
-                            else appearance.copy(spec = ColorSpec.SpecVersion.valueOf(value)))
+                        when (choicePanel) {
+                            "palette" -> applyAppearance(currentAppearance.copy(style = PaletteStyle.valueOf(value)))
+                            "spec" -> applyAppearance(currentAppearance.copy(spec = ColorSpec.SpecVersion.valueOf(value)))
+                        }
                     }
                 }
             }
         },
     ) {
         WearList(pageTitle = s(R.string.ui_theme), onBack = back) { spec ->
-            item("dynamic") { WearSettingsSwitchWidget(spec, s(R.string.ui_dynamic_color), appearance.dynamic,
+            if (supportsDynamicColor) item("dynamic") { WearSettingsSwitchWidget(spec, s(R.string.ui_dynamic_color), appearance.dynamic,
                 { onAppearance(appearance.copy(dynamic = it)) }, secondaryLabel = s(R.string.ui_dynamic_color_description), icon = Icons.Filled.Palette) }
             item("palette") { WearSettingsJumpPageWidget(spec, s(R.string.ui_palette_style), { panel = "palette" },
                 icon = Icons.Filled.AutoAwesome, description = appearance.style.label) }

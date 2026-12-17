@@ -1,5 +1,6 @@
 package org.lsposed.manager.ui.components
 
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +55,7 @@ internal fun WearMenuPanel(
             val action = pending
             pending = null
             onClose()
-            if (active) action?.invoke()
+            if (active && !isBusy) action?.invoke()
         },
         onPanelClosing = {
             if (!closing) onClosing()
@@ -83,11 +84,16 @@ internal fun WearCommandPanel(
     onParent: (() -> Unit)? = null,
     isBusy: Boolean = false,
 ) {
+    val currentCommands by rememberUpdatedState(commands)
     WearMenuPanel(commands.size, onClose, onClosing, onParent, isBusy) { spec, enabled, submit ->
         items(commands, key = { it.id }) { command ->
             WearSettingsJumpPageWidget(
                 spec, command.label,
-                onClick = { submit(command.closeBeforeAction, command.onClick) },
+                onClick = {
+                    submit(command.closeBeforeAction) {
+                        currentCommands.firstOrNull { it.id == command.id && it.enabled }?.onClick?.invoke()
+                    }
+                },
                 icon = command.icon,
                 enabled = enabled && command.enabled,
                 description = command.description,

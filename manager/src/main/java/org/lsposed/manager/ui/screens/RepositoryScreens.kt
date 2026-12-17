@@ -1,5 +1,7 @@
 package org.lsposed.manager.ui.screens
 
+import org.lsposed.manager.ui.components.WearItemSpacing
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
@@ -15,19 +17,15 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Tag
 
-import androidx.compose.foundation.rememberScrollState
 import androidx.core.text.HtmlCompat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.wear.compose.foundation.LocalReduceMotion
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.CardDefaults
 import androidx.compose.material.icons.rounded.Share
-import kotlinx.coroutines.launch
-import org.lsposed.manager.ui.components.PackageIcon
+import org.lsposed.manager.ui.components.CatalogAppIcon
+import org.lsposed.manager.ui.components.rememberCatalogApps
 import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearEmptyState
 import org.lsposed.manager.ui.components.WearIconAction
@@ -37,8 +35,8 @@ import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearRetryButton
 import org.lsposed.manager.ui.components.WearScaledItem
 import org.lsposed.manager.ui.components.WearSectionHeader
-import org.lsposed.manager.ui.components.rememberWearDocument
-import org.lsposed.manager.ui.components.wearDocument
+import org.lsposed.manager.ui.components.rememberWearDocumentContent
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavKey
 import androidx.compose.ui.Modifier
@@ -48,9 +46,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import org.lsposed.manager.ui.components.SegmentedColumn
 import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
-import org.lsposed.manager.ui.components.WearPanel
+import androidx.wear.compose.foundation.LocalScreenIsActive
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import org.lsposed.manager.ui.components.LazySegmentedColumn
+import org.lsposed.manager.ui.components.WearChoicePage
+import org.lsposed.manager.ui.components.WearCommandPanel
+import org.lsposed.manager.ui.components.WearMenuCommand
+import org.lsposed.manager.ui.components.WearMenuPanel
+import org.lsposed.manager.ui.components.WearOperationsHost
+import org.lsposed.manager.ui.components.WearOperationsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,8 +72,6 @@ import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.data.RepoModule
 import org.lsposed.manager.ui.Destination
 import org.lsposed.manager.ui.UiServices
-import org.lsposed.manager.ui.components.WearListScope
-import org.lsposed.manager.ui.components.WearListScreen
 import org.lsposed.manager.ui.components.UiStrings
 import org.lsposed.manager.ui.components.readableBytes
 import org.lsposed.manager.ui.components.uiStrings
@@ -81,14 +86,22 @@ private fun RepoModule.displaySummary(installed: ModuleEntry?): String? {
     return description.takeIf(::usable) ?: installed?.description?.takeIf(::usable)
 }
 
-internal fun WearListScope.repositorySortChoices(s: UiStrings, sort: RepositorySort, onSelect: (RepositorySort) -> Unit) {
-    RepositorySort.entries.forEach { option ->
-        choice(s(option.label), sort == option) { onSelect(option) }
-    }
+internal fun TransformingLazyColumnScope.repositorySortChoices(
+    spec: TransformationSpec, s: UiStrings, sort: RepositorySort,
+    enabled: Boolean = true, onSelect: (RepositorySort) -> Unit,
+) {
+    WearChoicePage(spec, RepositorySort.entries, { it.name }, sort,
+        label = { s(it.label) }, enabled = enabled, onChoose = onSelect)
 }
 
 @Composable
-internal fun RepositoryScreen(state: ManagerState, actions: ManagerActions, navigate: (NavKey) -> Unit, search: SearchInput? = null) {
+internal fun RepositoryScreen(
+    state: ManagerState,
+    actions: ManagerActions,
+    navigate: (NavKey) -> Unit,
+    search: SearchInput? = null,
+    presentation: WearOperationsState? = null,
+) {
     val s = uiStrings()
     val query = search?.query.orEmpty()
     val channel = state.repositoryNetwork.channel
@@ -104,68 +117,75 @@ internal fun RepositoryScreen(state: ManagerState, actions: ManagerActions, navi
             RepositorySort.STARS -> filtered.sortedByDescending { it.stars }
         }
     }
+    val icons = state.rememberCatalogApps()
     val installed = remember(state.modules) { state.modules.associateBy { it.packageName } }
     LaunchedEffect(state.repositoryNetwork) {
         if (state.repository.isEmpty() && !state.repositoryLoading && state.repositoryFailure == null) {
             actions.refreshRepository(forceRefresh = false)
         }
     }
-    val failed = state.repositoryFailure != null
-    WearListScreen(
-        s(if (search == null) R.string.ui_repository else R.string.ui_search_repository),
-        onOpenPanel = if (search == null) ({ panel = "menu" }) else null,
-        isLoading = state.repository.isEmpty() && (state.repositoryLoading || (!state.repositoryLoaded && !failed)),
-        isRefreshing = state.repositoryLoading && state.repository.isNotEmpty(),
-    ) {
-        if (search != null) action(query, Icons.Rounded.Search) { navigate(search) }
-        if (failed) {
-            retry(s(R.string.ui_repo_failed), repositoryFailureReason(state.repositoryFailure, s), !state.repositoryLoading) {
-                actions.refreshRepository()
+    val failure = state.repositoryFailure
+    val loading = state.repositoryLoading
+    val commands = listOf(
+        WearMenuCommand("search", s(R.string.ui_search_repository), Icons.Filled.Search, {
+            navigate(SearchInput(Destination("repository"), repositorySort = sort))
+        }),
+        WearMenuCommand("sort", s(R.string.ui_sort), Icons.Filled.FilterList, { panel = "sort" }, closeBeforeAction = false),
+        WearMenuCommand("downloads", s(R.string.ui_downloads), Icons.Filled.Download, { navigate(DownloadsRoute) }),
+        WearMenuCommand("refresh", s(R.string.ui_refresh), Icons.Rounded.Refresh, { actions.refreshRepository() }, !loading),
+    )
+    WearOperationsHost(
+        menuKey = panel.ifEmpty { "menu" },
+        menuOpen = panel.isNotEmpty(),
+        menuActive = LocalScreenIsActive.current && panel.isNotEmpty(),
+        presentation = presentation,
+        showHint = presentation == null && search == null,
+        menuContent = { onClosing ->
+            if (panel != "sort") WearCommandPanel(commands, { panel = "" }, onClosing)
+            if (panel == "sort") WearMenuPanel(RepositorySort.entries.size, { panel = "" }, onClosing,
+                onParent = { panel = "menu" }) { spec, enabled, submit ->
+                repositorySortChoices(spec, s, sort, enabled) { submit(false) { sort = it } }
             }
-        }
-        if (modules.isEmpty() && state.repositoryLoaded && !state.repositoryLoading && !failed) {
-            if (query.isBlank()) {
-                emptyState(Icons.Rounded.Cloud, s(R.string.ui_repository_empty), s(R.string.ui_repository_empty_help))
-            } else {
-                emptyState(Icons.Rounded.SearchOff, s(R.string.ui_no_results))
-            }
-        }
-        segmented(modules) { module ->
-            val local = installed[module.packageName]
-            repositoryModule(
-                key = module.packageName, label = module.name, enabled = local?.enabled == true,
-                description = module.displaySummary(local),
-            ) { navigate(Destination("repo_detail", module.packageName)) }
-        }
-    }
-    val page = panel.ifEmpty { "menu" }
-    WearPanel(
-        panel.isNotEmpty(), { panel = "" }, page,
-        onParent = if (page == "menu") null else ({ panel = "menu" }),
-        initialAnchorItemIndex = when (page) {
-            "menu" -> 3
-            "sort" -> RepositorySort.entries.lastIndex
-            else -> 0
         },
-    ) { close ->
-        when (page) {
-            "menu" -> segmented(listOf(
-                Triple(R.string.ui_search_repository, Icons.Filled.Search, "search"),
-                Triple(R.string.ui_sort, Icons.Filled.FilterList, "sort"),
-                Triple(R.string.ui_downloads, Icons.Filled.Download, "downloads"),
-                Triple(R.string.ui_refresh, Icons.Rounded.Refresh, "refresh"),
-            )) { (label, icon, target) ->
-                action(s(label), icon, enabled = target != "refresh" || !state.repositoryLoading) {
-                    if (target == "search") return@action close {
-                        navigate(SearchInput(Destination("repository"), repositorySort = sort))
-                    }
-                    if (target == "refresh") return@action close { actions.refreshRepository() }
-                    if (target == "downloads") return@action close { navigate(DownloadsRoute) }
-                    panel = target
+    ) {
+        WearList(
+            pageTitle = s(if (search == null) R.string.ui_repository else R.string.ui_search_repository),
+            onOpenPanel = if (search == null) ({ panel = "menu" }) else null,
+            hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
+            isLoading = state.repository.isEmpty() && (loading || (!state.repositoryLoaded && failure == null)),
+            isRefreshing = loading && state.repository.isNotEmpty(),
+            isBusy = loading || state.busy || state.loading, backToTop = true,
+        ) { spec ->
+            if (search != null) item("search") {
+                WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
+            }
+            if (failure != null) item("retry") {
+                WearRetryButton(spec, s(R.string.ui_repo_failed), repositoryFailureReason(failure, s), !loading) {
+                    actions.refreshRepository()
                 }
             }
-            "sort" -> repositorySortChoices(s, sort) { sort = it }
-
+            if (modules.isEmpty() && state.repositoryLoaded && !loading && failure == null) item("empty") {
+                if (query.isBlank()) {
+                    WearEmptyState(spec, Icons.Rounded.Cloud, s(R.string.ui_repository_empty), s(R.string.ui_repository_empty_help))
+                    return@item
+                }
+                WearEmptyState(spec, Icons.Rounded.SearchOff, s(R.string.ui_no_results))
+            }
+            LazySegmentedColumn(modules, { it.packageName }) { module ->
+                val local = installed[module.packageName]
+                WearSettingsJumpPageWidget(
+                    spec, module.name, { navigate(Destination("repo_detail", module.packageName)) },
+                    iconContent = {
+                        val iconSize = with(LocalDensity.current) {
+                            MaterialTheme.typography.labelMedium.lineHeight.toDp() + MaterialTheme.typography.labelSmall.lineHeight.toDp()
+                        }.coerceAtLeast(ButtonDefaults.LargeIconSize)
+                        CatalogAppIcon(module.packageName, icons, iconSize)
+                    },
+                    largeIcon = true,
+                    description = module.displaySummary(local),
+                    colors = if (local?.enabled == true) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
+                )
+            }
         }
     }
 }
@@ -198,22 +218,22 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
     }
     val section = RepositorySection.entries.firstOrNull { it.page == destination.page }
     var expanded by rememberSaveable(destination.packageName) { mutableStateOf(emptyList<String>()) }
-    val readmeState = rememberTransformingLazyColumnState()
-    val listState = readmeState
-    val document = rememberWearDocument(module)
-    val horizontal = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    val reduceMotion = LocalReduceMotion.current
     val failure = detail?.failure
     val loading = detail == null || detail.loading
+    val listState = rememberTransformingLazyColumnState()
+    val document = rememberWearDocumentContent(
+        module.takeIf { section == null || section == RepositorySection.README }, listState, services.openLink,
+    )
     val channel = state.repositoryNetwork.channel
     val version = module?.let { it.latestReleases[channel] ?: it.latestRelease }.orEmpty()
+    val icons = state.rememberCatalogApps()
     val local = state.modules.lastOrNull { it.packageName == destination.packageName }
     WearList(
         pageTitle = section?.let { s(it.label) } ?: if (module == null) s(R.string.ui_repository) else null,
         isLoading = loading && module == null,
         isRefreshing = loading && module != null,
         listState = listState,
+        itemSpacing = if (section == RepositorySection.README) 0.dp else WearItemSpacing,
         backToTop = true,
     ) { spec ->
         if (module == null) {
@@ -224,7 +244,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             item(key = "identity") {
                 WearScaledItem(spec, Modifier.minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PackageIcon(module.packageName, local?.applicationInfo, size = 52.dp, catalog = true)
+                        CatalogAppIcon(module.packageName, icons, 52.dp)
                         Text(
                             module.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -253,7 +273,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             )
             if (operations.isNotEmpty()) item { WearIconButtonGroup(spec, operations) }
             item { WearSectionHeader(spec, s(R.string.ui_repo_data)) }
-            SegmentedColumn(RepositorySection.entries, { it.page }) { option ->
+            LazySegmentedColumn(RepositorySection.entries, { it.page }) { option ->
                 WearSettingsJumpPageWidget(spec, s(option.label),
                     { navigate(destination.copy(page = option.page)) },
                     icon = option.icon, description = s(option.summary))
@@ -267,17 +287,6 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             } }
         }
         when (section) {
-            RepositorySection.README -> wearDocument(spec, document, horizontal) { link ->
-                if (!link.startsWith("#")) {
-                    services.openLink(link)
-                    return@wearDocument
-                }
-                val anchor = android.net.Uri.decode(link.drop(1))
-                val index = document.orEmpty().indexOfFirst { anchor in it.anchors }
-                if (index >= 0) scope.launch {
-                    if (reduceMotion) readmeState.scrollToItem(index + 1) else readmeState.animateScrollToItem(index + 1)
-                }
-            }
             RepositorySection.VERSIONS -> {
                 if (module.releases.isEmpty()) item { WearEmptyState(spec, Icons.Rounded.Tag, s(R.string.ui_no_releases)) }
                 module.releases.forEach { release ->
@@ -323,6 +332,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                     }
                 }
             }
+            RepositorySection.README -> document(spec)
             null -> Unit
             RepositorySection.INFORMATION -> {
                 item(key = "information") {

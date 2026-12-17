@@ -1,8 +1,8 @@
 package org.lsposed.manager.ui.screens
 
+import org.lsposed.manager.ui.components.WearInfoRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
@@ -55,6 +55,7 @@ import org.lsposed.manager.ui.components.WearScaledItem
 import org.lsposed.manager.ui.components.WearSectionHeader
 import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.components.WearSettingsSwitchWidget
+import org.lsposed.manager.ui.components.moduleApplication
 import org.lsposed.manager.ui.components.uiStrings
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -124,8 +125,10 @@ internal fun ScopeScreen(
         "app" -> targetApp?.let { appCommands(it, state, actions, services, s) }.orEmpty()
         "main" -> listOf(
             WearMenuCommand("search", s(R.string.ui_search_apps), Icons.Rounded.Search, {
-                navigate(SearchInput(destination, user = user, system = showSystem, games = showGames,
-                    modules = showModules, order = order, reverse = reverse))
+                navigate((search ?: SearchInput(destination)).copy(
+                    user = user, system = showSystem, games = showGames,
+                    modules = showModules, order = order, reverse = reverse,
+                ))
             }),
             WearMenuCommand("filter", s(R.string.ui_filter), Icons.Rounded.FilterList, { panel = "filter" }, closeBeforeAction = false),
             WearMenuCommand("sort", s(R.string.ui_sort), Icons.Rounded.Tune, { panel = "sort" }, closeBeforeAction = false),
@@ -202,14 +205,8 @@ internal fun ScopeScreen(
                     WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_module_menu), { panel = "module" }),
                 ) {
                     androidx.wear.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
-                        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            PackageIcon(module.packageName, module.applicationInfo, ButtonDefaults.LargeIconSize)
-                            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                            androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(module.label, style = MaterialTheme.typography.titleMedium, maxLines = 2)
-                                WearAutoMarqueeText(module.packageName, style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                            }
+                        WearInfoRow(module.label, module.packageName, MaterialTheme.typography.titleMedium) {
+                            PackageIcon(module.key, state.moduleApplication(module), ButtonDefaults.LargeIconSize)
                         }
                     }
                 }
@@ -229,7 +226,7 @@ internal fun ScopeScreen(
                             else Modifier.fillMaxWidth(),
                         transformation = if (app.key.packageName == "system") SurfaceTransformation(spec) else null,
                         enabled = writable && (!module.staticScope || recommended || checked),
-                        icon = { PackageIcon(app.key.packageName, app.applicationInfo, ButtonDefaults.LargeIconSize, omitFallback = true) },
+                        icon = { PackageIcon(app.key, app.applicationInfo, ButtonDefaults.LargeIconSize) },
                         secondaryLabel = {
                             val colors = MaterialTheme.colorScheme
                             FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 2,

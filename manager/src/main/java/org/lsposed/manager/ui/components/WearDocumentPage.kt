@@ -4,6 +4,16 @@
 // BakaSU Wear adaptation: use Wear LSPosed list items and public web links.
 package org.lsposed.manager.ui.components
 
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.wear.compose.foundation.LocalReduceMotion
+import kotlinx.coroutines.launch
+import android.net.Uri
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
@@ -38,6 +48,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.unit.sp
 import org.lsposed.manager.data.ModuleRepository
 import java.io.IOException
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -186,10 +197,20 @@ private fun romanMarker(value: Int): String = buildString {
     }
 }
 
-internal data class DocumentBlock(val tag: String, val nodes: List<Node>, val marker: String = "", val anchors: Set<String> = emptySet())
+internal class DocumentTable(val columns: Int)
+
+internal data class DocumentBlock(
+    val tag: String,
+    val nodes: List<Node>,
+    val marker: String = "",
+    val anchors: Set<String> = emptySet(),
+    val table: DocumentTable? = null,
+)
 
 private fun Element.documentAnchors(): Set<String> = getAllElements()
     .flatMap { listOf(it.id(), it.attr("name")) }.filter(String::isNotBlank).toSet()
+
+private fun Element.ownAnchors() = setOf(id(), attr("name")).filter(String::isNotBlank).toSet()
 
 internal fun parseDocument(module: RepoModule): List<DocumentBlock> {
     val html = if (module.readmeHtml) module.readme else markdownRenderer.render(markdownParser.parse(module.readme))
@@ -208,15 +229,22 @@ internal fun parseDocument(module: RepoModule): List<DocumentBlock> {
                     element != null && tag in listOf("ul", "ol") -> documentListEntries(element).forEach {
                         add(DocumentBlock("li", it.element.childNodes(), it.marker, it.element.documentAnchors()))
                     }
-                    element != null && tag == "table" -> element.select("tr").forEach { row ->
-                        add(DocumentBlock("tr", row.children().toList(), anchors = row.documentAnchors()))
+                    element != null && tag == "table" -> {
+                        val rows = element.select("tr")
+                        val table = DocumentTable(rows.maxOfOrNull { it.childrenSize() } ?: 0)
+                        for (row in rows) {
+                            val group = row.parent()?.takeIf {
+                                it.firstElementChild() === row && it.normalName() in listOf("thead", "tbody", "tfoot")
+                            }
+                            val anchors = row.documentAnchors() + group?.ownAnchors().orEmpty()
+                            add(DocumentBlock("tr", row.children().toList(), anchors = anchors, table = table))
+                        }
                     }
                     else -> add(DocumentBlock(tag, block))
                 }
                 if (element != null && size > start) {
                     val anchors = when (tag) {
-                        "section", "div", "article", "details", "main", "ul", "ol", "table" ->
-                            setOf(element.id(), element.attr("name")).filter(String::isNotBlank).toSet()
+                        "section", "div", "article", "details", "main", "ul", "ol", "table" -> element.ownAnchors()
                         else -> element.documentAnchors()
                     }
                     val heading = element.text().lowercase().replace(Regex("[^\\p{L}\\p{N}_ -]"), "").replace(' ', '-')
@@ -227,6 +255,17 @@ internal fun parseDocument(module: RepoModule): List<DocumentBlock> {
         }
         appendBlocks(body.childNodes(), 0)
     }
+}
+
+private fun Element.documentLink(): String? {
+    val target = attr("href").trim()
+    if (target.startsWith('#')) return target
+    // Jsoup can strip credentials while resolving an absolute URL.
+    if (Uri.parse(target).userInfo != null) return null
+    val absolute = absUrl("href")
+    val uri = Uri.parse(absolute)
+    if (uri.scheme !in setOf("https", "http") || uri.host.isNullOrBlank() || uri.userInfo != null) return null
+    return absolute
 }
 
 private fun AnnotatedString.Builder.inline(node: Node, accent: Color, open: (String) -> Unit, depth: Int = 0) {
@@ -245,14 +284,9 @@ private fun AnnotatedString.Builder.inline(node: Node, accent: Color, open: (Str
         "input" -> if (node.attr("type") == "checkbox") append(if (node.hasAttr("checked")) "☑ " else "☐ ")
         "img" -> appendInlineContent(imageKey(node), node.attr("alt").ifBlank { "▧" })
         "a" -> {
-            val link = if (node.attr("href").startsWith("#")) node.attr("href") else node.absUrl("href")
-            fun label() = children()
-            if (!link.startsWith("#") && !link.startsWith("https://") && !link.startsWith("http://")) {
-                label()
-                return
-            }
+            val link = node.documentLink() ?: return children()
             val styles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
-            withLink(LinkAnnotation.Url(link, styles) { open(link) }) { label() }
+            withLink(LinkAnnotation.Url(link, styles) { open(link) }) { children() }
         }
         "li" -> { append("\n• "); children() }
         else -> children()
@@ -260,33 +294,67 @@ private fun AnnotatedString.Builder.inline(node: Node, accent: Color, open: (Str
 }
 
 @Composable
-internal fun rememberWearDocument(module: RepoModule?): List<DocumentBlock>? {
-    val blocks by produceState<List<DocumentBlock>?>(null, module) {
-        value = withContext(Dispatchers.Default) { module?.let(::parseDocument) }
+private fun rememberWearDocument(module: RepoModule?): List<DocumentBlock>? {
+    if (module == null || module.readme.isBlank()) return emptyList()
+    val blocks by produceState<List<DocumentBlock>?>(null, module.readme, module.readmeUrl, module.readmeHtml) {
+        value = withContext(Dispatchers.Default) { parseDocument(module) }
     }
     return blocks
 }
 
-internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope.wearDocument(
-    spec: androidx.wear.compose.material3.lazy.TransformationSpec,
-    blocks: List<DocumentBlock>?,
-    horizontal: androidx.compose.foundation.ScrollState,
+@Composable
+internal fun rememberWearDocumentContent(
+    module: RepoModule?,
+    list: TransformingLazyColumnState,
+    openLink: (String) -> Unit,
+): TransformingLazyColumnScope.(TransformationSpec) -> Unit {
+    val document = rememberWearDocument(module)
+    val tables = remember(document) { document.orEmpty().mapNotNull { it.table }.distinct() }
+    val scrolls = tables.associateWith { rememberScrollState() }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReduceMotion.current
+    return { spec ->
+        if (document == null) item { WearLoadingIndicator() }
+        if (document != null) wearDocument(spec, document, scrolls) { link ->
+            val fragmentOnly = link.startsWith('#')
+            if ('#' in link && (fragmentOnly || link.substringBefore('#') == module?.readmeUrl?.substringBefore('#'))) {
+                val anchor = Uri.decode(link.substringAfter('#'))
+                val index = document.indexOfFirst { anchor in it.anchors }
+                if (index >= 0) {
+                    scope.launch {
+                        if (reduced) list.scrollToItem(index + 1) else list.animateScrollToItem(index + 1)
+                    }
+                    return@wearDocument
+                }
+            }
+            if (!fragmentOnly) openLink(link)
+        }
+    }
+}
+
+private fun TransformingLazyColumnScope.wearDocument(
+    spec: TransformationSpec,
+    blocks: List<DocumentBlock>,
+    tableScrolls: Map<DocumentTable, ScrollState>,
     openLink: (String) -> Unit,
 ) {
-    if (blocks == null) {
-        item { WearScaledItem(spec) { Text(uiStrings()(R.string.ui_repository_loading)) } }
-        return
-    }
     if (blocks.isEmpty()) {
         item { WearEmptyState(spec, androidx.compose.material.icons.Icons.Rounded.Description, uiStrings()(R.string.ui_no_readme)) }
         return
     }
     items(blocks.size, key = { "readme:$it" }) { index ->
-        WearScaledItem(spec) {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp)) {
+        val top = if (index == 0) 12.dp else 0.dp
+        val bottom = if (index == blocks.lastIndex) 12.dp else 0.dp
+        WearInfoCard(
+            spec,
+            shape = RoundedCornerShape(top, top, bottom, bottom),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
                 val block = blocks[index]
                 val accent = MaterialTheme.colorScheme.primary
                 val typography = MaterialTheme.typography
+                val bodyStyle = typography.bodySmall.let { it.copy(fontSize = it.fontSize * 0.9f, lineHeight = it.lineHeight * 0.9f) }
                 val images = documentImages(block.nodes)
                 val imageContent = images.associate { element ->
                     imageKey(element) to InlineTextContent(
@@ -297,19 +365,21 @@ internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope.w
                         ),
                     ) { DocumentImage(element, openLink) }
                 }
-                when (block.tag) {
-                    "tr" -> Row(Modifier.horizontalScroll(horizontal)) {
+                when {
+                    block.table != null -> Row(
+                        Modifier.horizontalScroll(tableScrolls.getValue(block.table)).width(126.dp * block.table.columns),
+                    ) {
                         block.nodes.forEach { cell ->
                             val content = remember(cell, accent, openLink) { buildAnnotatedString { inline(cell, accent, openLink) } }
-                            Text(content, Modifier.width(126.dp).padding(4.dp), style = typography.bodySmall, inlineContent = imageContent)
+                            Text(content, Modifier.width(126.dp).padding(4.dp), style = bodyStyle, inlineContent = imageContent)
                         }
                     }
-                    "pre" -> Text(
+                    block.tag == "pre" -> Text(
                         (block.nodes.first() as Element).wholeText().trimEnd(),
                         Modifier.horizontalScroll(rememberScrollState()),
-                        style = typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        style = bodyStyle.copy(fontFamily = FontFamily.Monospace),
                     )
-                    "hr" -> Text("────", color = accent)
+                    block.tag == "hr" -> Text("────", color = accent)
                     else -> {
                         val heading = block.tag in listOf("h1", "h2", "h3", "h4", "h5", "h6")
                         val content = remember(block, accent, openLink) {
@@ -324,7 +394,7 @@ internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope.w
                             style = when (block.tag) {
                                 "h1" -> typography.titleMedium
                                 "h2", "h3", "h4", "h5", "h6" -> typography.titleSmall
-                                else -> typography.bodySmall
+                                else -> bodyStyle
                             },
                             color = if (heading) accent else MaterialTheme.colorScheme.onSurface,
                         )
@@ -356,7 +426,7 @@ private fun DocumentImage(element: Element, openLink: (String) -> Unit) {
             }
         }
     }
-    val link = element.parents().firstOrNull { it.normalName() == "a" }?.absUrl("href")
+    val link = element.parents().firstOrNull { it.normalName() == "a" }?.documentLink()
     val modifier = Modifier.fillMaxSize().then(
         if (link.isNullOrBlank()) Modifier else Modifier.clickable { openLink(link) }
     )

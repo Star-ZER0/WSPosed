@@ -38,6 +38,7 @@ internal fun WearConfirmDialog(
     visible: Boolean = true,
     confirmEnabled: Boolean = true,
     onDismissRequest: () -> Unit,
+    onCancel: () -> Unit = {},
     onConfirm: () -> Unit,
 ) {
     var closed by remember(visible) { mutableStateOf(false) }
@@ -45,9 +46,15 @@ internal fun WearConfirmDialog(
         closed = true
         onDismissRequest()
     }
+    val cancel = {
+        if (!closed) {
+            dismiss()
+            onCancel()
+        }
+    }
     AlertDialog(
         visible = visible && !closed,
-        onDismissRequest = dismiss,
+        onDismissRequest = cancel,
         verticalArrangement = WearDialogVerticalArrangement,
         contentPadding = wearDialogContentPadding(),
         transformationSpec = rememberWearTransformationSpec(),
@@ -75,7 +82,7 @@ internal fun WearConfirmDialog(
                 ) else IconButtonDefaults.filledIconButtonColors(),
             ) { Icon(Icons.Rounded.Check, uiStrings()(R.string.ui_confirm), Modifier.rotate(45f)) }
         },
-        dismissButton = { AlertDialogDefaults.DismissButton(onClick = dismiss) {
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = cancel) {
             Icon(Icons.Rounded.Close, uiStrings()(R.string.ui_cancel))
         } },
     ) {

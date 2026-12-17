@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.MutableFloatState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
@@ -42,25 +41,12 @@ import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
 
 internal class WearOperationsState {
-    var visible by mutableStateOf(false)
-    var closing by mutableStateOf(false)
-    var atTop by mutableStateOf(false)
     var hintTarget by mutableFloatStateOf(0f)
-    var hint by mutableStateOf<State<Float>?>(null)
-    val hintAmount get() = hint?.value ?: 0f
-    var progress by mutableFloatStateOf(0f)
-    val displacement = mutableFloatStateOf(0f)
-    val menuDisplacement = mutableFloatStateOf(0f)
-    var key by mutableStateOf("")
-    var afterClose: () -> Unit = {}
-    var back: () -> Unit = {}
-    var dismiss: () -> Unit = {}
-    var menu by mutableStateOf<@Composable () -> Unit>({})
+    val pull = mutableFloatStateOf(0f)
+    var menuOpen by mutableStateOf(false)
 }
 
-internal val LocalWearOperations = compositionLocalOf<WearOperationsState?> { null }
-internal val LocalWearOperationsMenu = compositionLocalOf { false }
-internal val LocalWearPagerHint = compositionLocalOf<State<Float>?> { null }
+internal val LocalWearHintAmount = compositionLocalOf<State<Float>?> { null }
 
 /** The menu owns Back and rejects a rightward edge gesture; its page keeps predictive Back. */
 @Composable
@@ -111,71 +97,6 @@ internal class WearOperationsMenuBackHandler(private val onBack: () -> Unit) :
     }
 }
 
-/** A menu shares its page's reveal, saved list position and crown focus. */
-@Composable
-internal fun WearOperationsHost(
-    state: WearOperationsState = remember { WearOperationsState() },
-    pagerHint: State<Float>? = null,
-    hintActive: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val active = LocalScreenIsActive.current
-    var height by remember { mutableFloatStateOf(1f) }
-    val pixels = if (state.visible) state.menuDisplacement.floatValue else state.displacement.floatValue
-    val progress by animateFloatAsState(
-        targetValue = when {
-            state.closing -> 0f
-            state.visible -> (1f + pixels / height).coerceIn(0f, 1f)
-            else -> (pixels / height).coerceIn(0f, 1f)
-        },
-        animationSpec = if (LocalReduceMotion.current || pixels != 0f) snap() else tween(180),
-        label = "operationsReveal",
-    )
-    LaunchedEffect(state.closing, progress == 0f) {
-        if (!state.closing || progress != 0f) return@LaunchedEffect
-        state.dismiss()
-        state.visible = false
-        state.closing = false
-        val action = state.afterClose
-        state.afterClose = {}
-        if (active) action()
-    }
-    SideEffect { state.progress = progress }
-    // The menu must keep focus throughout a pull, even when it is only partially visible.
-    val menuActive = active && state.visible && !state.closing
-    WearOperationsBackHandler(menuActive, blockRightSwipe = true) { state.back() }
-    CompositionLocalProvider(
-        LocalWearOperations provides state,
-        LocalWearPagerHint provides pagerHint,
-        LocalWearHintPageActive provides hintActive,
-    ) {
-        Box(Modifier.fillMaxSize().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }) {
-            Box(
-                Modifier.fillMaxSize().hierarchicalFocusGroup(active && !state.visible)
-                    .then(if (state.visible) Modifier.clearAndSetSemantics {} else Modifier),
-            ) { content() }
-            if (progress > 0f || state.visible) {
-                val holder = rememberSaveableStateHolder()
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = progress)).clearAndSetSemantics {})
-                Box(
-                    Modifier.fillMaxSize()
-                        .graphicsLayer { translationY = (progress - 1f) * height }
-                        .hierarchicalFocusGroup(menuActive)
-                        .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> change.consume() } }
-                        .then(if (state.visible) Modifier else Modifier.clearAndSetSemantics {}),
-                ) {
-                    CompositionLocalProvider(
-                        LocalWearOperationsMenu provides true,
-                        LocalScreenIsActive provides menuActive,
-                    ) { holder.SaveableStateProvider(state.key) { state.menu() } }
-                }
-            }
-            if (pagerHint == null) WearOperationsHintOverlay({ state.hintAmount }) { state.progress }
-        }
-    }
-}
-
-/** The list and native WebView use the same finger-following reveal and release animation. */
 @Composable
 internal fun wearPanelReveal(
     pullPixels: Float,
@@ -202,7 +123,6 @@ internal fun wearPanelReveal(
 
 internal fun wearPanelPageScale(progress: Float): Float = 1f - 0.12f * progress.coerceIn(0f, 1.2f)
 
-
 /** Keeps a menu in its owning navigation entry, including while that entry animates away. */
 @Composable
 internal fun WearOperationsHost(
@@ -211,16 +131,12 @@ internal fun WearOperationsHost(
     menuActive: Boolean,
     menuContent: @Composable (onClosing: () -> Unit) -> Unit,
     showHint: Boolean = false,
-    revealFromBottom: Boolean = false,
-    pullState: MutableFloatState? = null,
     presentation: WearOperationsState? = null,
-    pagerHint: State<Float>? = null,
-    hintActive: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val localPull = remember { mutableFloatStateOf(if (menuOpen) 1f else 0f) }
     // A host outside this one (the scaffold's title hint) can observe the same reveal.
-    val pull = pullState ?: localPull
+    val pull = presentation?.pull ?: localPull
     val hint = remember { WearOperationsHintState() }
     var dismissals by remember { mutableIntStateOf(0) }
     var wasOpen by remember { mutableStateOf(menuOpen) }
@@ -235,19 +151,37 @@ internal fun WearOperationsHost(
     }
     var height by remember { mutableFloatStateOf(1f) }
     val screenActive = LocalScreenIsActive.current
-    SideEffect { presentation?.progress = pull.floatValue }
+    val standalone = LocalWearHintRegistry.current == null
+    val currentOpen by rememberUpdatedState(menuOpen)
+    val currentHint by rememberUpdatedState(showHint && screenActive && menuKey != null)
+    if (presentation == null && !standalone) {
+        RegisterWearHint(remember(hint, pull) {
+            WearHintEntry(
+                target = { if (currentHint && hint.visible) 1f else 0f },
+                pull = { pull.floatValue },
+                menuOpen = { currentOpen },
+            )
+        })
+    }
+    val hintAmount = if (showHint && standalone) {
+        val visible = hint.visible && screenActive && !menuOpen && menuKey != null
+        animatedWearHintAmount(if (visible) 1f else 0f)
+    } else null
+    SideEffect { presentation?.menuOpen = menuOpen }
     CompositionLocalProvider(
         LocalWearPagePresentation provides presentation,
-        LocalWearPagerHint provides pagerHint,
+        LocalWearHintAmount provides (hintAmount ?: LocalWearHintAmount.current),
         LocalWearHintState provides hint,
-        LocalWearHintPageActive provides hintActive,
         LocalWearPanelDismissals provides currentDismissals,
         LocalWearPanelHosted provides menuOpen,
         LocalWearPanelPull provides pull,
     ) {
         Box(Modifier.fillMaxSize()) {
             // A preview must leave crown focus on its page until the menu finishes opening.
-            Box(Modifier.fillMaxSize().hierarchicalFocusGroup(active = screenActive && !menuOpen)) {
+            Box(
+                Modifier.fillMaxSize().hierarchicalFocusGroup(active = screenActive && !menuOpen)
+                    .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
+            ) {
                 content()
             }
             if (!menuClosed && menuKey != null && (menuOpen || pull.floatValue > 0f)) {
@@ -269,7 +203,7 @@ internal fun WearOperationsHost(
                         )
                         .onSizeChanged { height = it.height.toFloat() }
                         .graphicsLayer {
-                            translationY = if (menuOpen) 0f else (pull.floatValue - 1f) * height * if (revealFromBottom) -1f else 1f
+                            translationY = if (menuOpen) 0f else (pull.floatValue - 1f) * height
                         }
                         .clipToBounds().then(if (menuActive) Modifier else Modifier.clearAndSetSemantics {}),
                 ) {
@@ -280,14 +214,10 @@ internal fun WearOperationsHost(
                     }
                 }
             }
-            if (showHint) {
-                val amount = animatedWearHintAmount(hint.visible && hintActive && screenActive && !menuOpen && menuKey != null)
-                WearOperationsHintOverlay({ amount.value }) { pull.floatValue }
-            }
+            if (hintAmount != null) WearOperationsHintOverlay(hintAmount, pull)
         }
     }
 }
-
 
 /** A page owns its menu hint independently of outgoing lists and menu compositions. */
 internal class WearOperationsHintState {
@@ -315,7 +245,5 @@ internal class WearOperationsHintState {
 }
 
 internal val LocalWearHintState = compositionLocalOf<WearOperationsHintState?> { null }
-internal val LocalWearHintPageActive = compositionLocalOf { true }
-
 
 internal val LocalWearPagePresentation = compositionLocalOf<WearOperationsState?> { null }

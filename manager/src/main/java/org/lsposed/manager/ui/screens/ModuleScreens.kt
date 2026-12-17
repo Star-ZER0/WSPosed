@@ -1,5 +1,6 @@
 package org.lsposed.manager.ui.screens
 
+import org.lsposed.manager.ui.components.WearActionButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +58,7 @@ import org.lsposed.manager.ui.components.WearModuleSwipeActions
 import org.lsposed.manager.ui.components.WearOperationsHost
 import org.lsposed.manager.ui.components.WearOperationsState
 import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
+import org.lsposed.manager.ui.components.moduleApplication
 import org.lsposed.manager.ui.components.uiStrings
 
 @Composable
@@ -68,7 +69,6 @@ internal fun ModulesScreen(
     navigate: (NavKey) -> Unit,
     search: SearchInput? = null,
     presentation: WearOperationsState? = null,
-    pagerHint: State<Float>? = null,
 ) {
     val s = uiStrings()
     val query = search?.query.orEmpty()
@@ -83,11 +83,13 @@ internal fun ModulesScreen(
     val target = state.modules.find { it.packageName == selectedPackage && it.userId == selectedUser }
     val listState = rememberTransformingLazyColumnState()
     val active = LocalScreenIsActive.current
+    val editSearch = {
+        navigate((search ?: SearchInput(Destination("modules"))).copy(user = user))
+    }
     val menuCommands = when (menu) {
         "object" -> target?.let { moduleCommands(it, state, actions, services, s, navigate) }.orEmpty()
         else -> buildList {
-            add(WearMenuCommand("search", s(R.string.ui_search_modules), Icons.Rounded.Search,
-                { navigate(SearchInput(Destination("modules"), user = user)) }))
+            add(WearMenuCommand("search", s(R.string.ui_search_modules), Icons.Rounded.Search, editSearch))
             if (users.size > 1) add(WearMenuCommand("users", s(R.string.ui_select_user), Icons.Rounded.Group,
                 { menu = "users" }, closeBeforeAction = false))
             add(WearMenuCommand("refresh", s(R.string.ui_refresh), Icons.Rounded.Refresh, actions::refresh, !state.loading))
@@ -107,9 +109,8 @@ internal fun ModulesScreen(
                 }
             }
         },
-        showHint = pagerHint == null,
+        showHint = presentation == null,
         presentation = presentation,
-        pagerHint = pagerHint,
     ) {
         WearList(
             pageTitle = s(if (search == null) R.string.ui_modules else R.string.ui_search_modules),
@@ -119,7 +120,7 @@ internal fun ModulesScreen(
             backToTop = true, listState = listState,
         ) { spec ->
             if (search != null) item("search") {
-                WearSettingsJumpPageWidget(spec, query, { navigate(search) }, icon = Icons.Rounded.Search)
+                WearActionButton(spec, Icons.Rounded.Search, query, editSearch, colors = ButtonDefaults.filledTonalButtonColors())
             }
             if (modules.isEmpty()) item("empty") {
                 WearEmptyState(spec, if (query.isBlank()) Icons.Rounded.Extension else Icons.Rounded.SearchOff,
@@ -145,7 +146,7 @@ internal fun ModulesScreen(
                     WearSettingsJumpPageWidget(
                         spec, entry.label, { navigate(Destination("scope", entry.packageName, entry.userId)) },
                         largeIcon = true, transformed = false, transformSurface = false,
-                        iconContent = { PackageIcon(entry.packageName, entry.applicationInfo, ButtonDefaults.LargeIconSize) },
+                        iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.LargeIconSize) },
                         colors = if (entry.enabled) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
                         titleContent = {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {

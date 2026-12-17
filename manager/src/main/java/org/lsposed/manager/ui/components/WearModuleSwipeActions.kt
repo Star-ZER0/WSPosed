@@ -1,6 +1,8 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -16,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.GestureInclusion
+import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.ButtonDefaults
@@ -67,6 +71,12 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     content: @Composable () -> Unit,
 ) {
     val state = rememberRevealState()
+    val reduceMotion by rememberUpdatedState(LocalReduceMotion.current)
+    suspend fun moveTo(target: RevealValue) {
+        if (reduceMotion) return state.snapTo(target)
+        state.animateTo(target)
+    }
+
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val active = LocalScreenIsActive.current
@@ -81,7 +91,7 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
             return@LaunchedEffect
         }
         if (scrolling) {
-            state.animateTo(RevealValue.Covered)
+            moveTo(RevealValue.Covered)
         }
     }
     // The reveal component never drags the row itself; the gesture below opens and closes it.
@@ -90,11 +100,18 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
             override fun ignoreGestureStart(offset: Offset, layoutCoordinates: LayoutCoordinates) = true
         }
     }
-    fun run(onClick: () -> Unit) {
+    val currentPrimary by rememberUpdatedState(primary)
+    val currentSecondary by rememberUpdatedState(secondary)
+    val currentActive by rememberUpdatedState(active)
+    val currentScrolling by rememberUpdatedState(scrolling)
+    fun run(action: WearIconAction, longPress: Boolean = false) {
+        val isPrimary = action === primary
         scope.launch {
             // Finish covering the row before navigation can dispose it or retain it offscreen.
-            state.animateTo(RevealValue.Covered)
-            onClick()
+            moveTo(RevealValue.Covered)
+            val current = if (isPrimary) currentPrimary else currentSecondary
+            if (!currentActive || current == null || !current.enabled || current.label != action.label) return@launch
+            if (longPress) current.onLongClick?.invoke() else current.onClick()
         }
     }
     SwipeToReveal(
@@ -103,8 +120,8 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
         gestureInclusion = gestureInclusion,
         primaryAction = {
             FilledIconButton(
-                onClick = { run(primary.onClick) },
-                onLongClick = primary.onLongClick?.let { longClick -> { run(longClick) } },
+                onClick = { run(primary) },
+                onLongClick = primary.onLongClick?.let { { run(primary, longPress = true) } },
                 onLongClickLabel = primary.onLongClickLabel,
                 enabled = primary.enabled,
                 modifier = Modifier.fillMaxWidth().height(actionHeight),
@@ -118,8 +135,8 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
         secondaryAction = secondary?.let { action ->
             {
                 FilledTonalIconButton(
-                    onClick = { run(action.onClick) },
-                    onLongClick = action.onLongClick?.let { longClick -> { run(longClick) } },
+                    onClick = { run(action) },
+                    onLongClick = action.onLongClick?.let { { run(action, longPress = true) } },
                     onLongClickLabel = action.onLongClickLabel,
                     enabled = action.enabled,
                     modifier = Modifier.fillMaxWidth().height(actionHeight),
@@ -138,58 +155,29 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
             with(transformationSpec) { applyContainerTransformation(scrollProgress) }
             compositingStrategy = CompositingStrategy.ModulateAlpha
             clip = false
-        }.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding).pointerInput(state) {
+        }.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding).pointerInput(state, active) {
+            if (!active) return@pointerInput
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val slop = viewConfiguration.touchSlop
-                if (state.currentValue != RevealValue.Covered) {
-                    // An open row closes with a left-to-right swipe.
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val delta = (event.changes.firstOrNull { it.id == down.id } ?: break).position - down.position
-                        if (abs(delta.x) > slop / 2 || abs(delta.y) > slop / 2) {
-                            if (delta.x > 0 && abs(delta.x) > abs(delta.y)) {
-                                scope.launch { state.animateTo(RevealValue.Covered) }
-                                event.changes.forEach { it.consume() }
-                                do {
-                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                } while (currentEvent.changes.any { it.pressed })
-                            }
-                            break
-                        }
-                    } while (event.changes.any { it.pressed })
-                    return@awaitEachGesture
+                val covered = state.currentValue == RevealValue.Covered
+                val swipe = if (covered) {
+                    withTimeoutOrNull(RevealHoldMillis) { awaitRevealSwipe(down, true) }
+                } else {
+                    awaitRevealSwipe(down, false)
                 }
-                val interrupted = withTimeoutOrNull(RevealHoldMillis) {
-                    var cancelled = true
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                            .firstOrNull { it.id == down.id }
-                        if (change == null || !change.pressed || change.isConsumed) break
-                        val delta = change.position - down.position
-                        // Claim a left swipe before the pager; right swipes and vertical scrolls pass through.
-                        if (delta.x < -slop / 2 && abs(delta.x) > abs(delta.y)) {
-                            change.consume()
-                            cancelled = false
-                            break
-                        }
-                        if (delta.getDistance() > slop) break
-                    }
-                    cancelled
+                if (swipe == false || currentScrolling) return@awaitEachGesture
+                if (swipe == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+
+                val target = if (covered) RevealValue.RightRevealing else RevealValue.Covered
+                scope.launch { moveTo(target) }
+                while (currentEvent.changes.any { it.pressed }) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                 }
-                if (interrupted == true) return@awaitEachGesture
-                if (interrupted == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                // Revealing never enters the full-swipe state or invokes the action.
-                scope.launch { state.animateTo(RevealValue.RightRevealing) }
-                do {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    event.changes.forEach { it.consume() }
-                } while (event.changes.any { it.pressed })
             }
         }.semantics {
             customActions = listOfNotNull(primary, secondary).map { action ->
                 CustomAccessibilityAction(action.label) {
-                    if (action.enabled) run(action.onClick)
+                    if (action.enabled) run(action)
                     action.enabled
                 }
             }
@@ -218,4 +206,23 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
             label, onOpen, destructive = destructive,
         ), modifier = modifier, content = content,
     )
+}
+
+private suspend fun AwaitPointerEventScope.awaitRevealSwipe(down: PointerInputChange, covered: Boolean): Boolean {
+    val slop = viewConfiguration.touchSlop
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val change = event.changes.singleOrNull() ?: return false
+        if (change.id != down.id || !change.pressed || change.isConsumed) return false
+
+        val delta = change.position - down.position
+        val distance = if (covered) -delta.x else delta.x
+        if (distance > slop / 2 && distance > abs(delta.y)) {
+            change.consume()
+            return true
+        }
+        if (covered && delta.getDistance() > slop) return false
+        if (!covered && maxOf(abs(delta.x), abs(delta.y)) > slop / 2) return false
+    } while (event.changes.any { it.pressed })
+    return false
 }

@@ -17,147 +17,104 @@
 // Adapted from BakaSU Wear (GPL-3.0), for Wear LSPosed.
 package org.lsposed.manager.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.PagerState
-import androidx.wear.compose.material3.HorizontalPageIndicator
+import androidx.wear.compose.material3.HorizontalPageIndicator as MaterialHorizontalPageIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.PageIndicatorDefaults
-import androidx.wear.compose.material3.ScrollIndicator
+import androidx.wear.compose.material3.ScrollIndicator as MaterialScrollIndicator
 import androidx.wear.compose.material3.ScrollIndicatorDefaults
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TimeText as MaterialTimeText
 import androidx.wear.compose.material3.TimeTextDefaults
 import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.math.sqrt
-
-private val WearOperationsHintTop = 4.dp
-private val WearOperationsHintHeight = 3.dp
-internal val WearOperationsHintSpace = WearOperationsHintTop + WearOperationsHintHeight
-internal val WearOperationsHintFollow = 20.dp
-internal val WearOperationsHintExit = 8.dp
+import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import androidx.wear.compose.foundation.LocalReduceMotion
 
 @Composable
-internal fun animatedWearHintAmount(visible: Boolean): State<Float> =
-    animateFloatAsState(
-        if (visible) 1f else 0f,
-        animationSpec = if (LocalReduceMotion.current) androidx.compose.animation.core.snap() else tween(240, easing = LinearEasing),
-        label = "wear-hint-amount",
-    )
-
-// The active page changes halfway through a swipe. Sample both pages at the same continuous position.
-internal inline fun PagerState.interpolateHint(
-    menus: List<WearOperationsState>,
-    value: (WearOperationsState) -> Float,
-): Float {
-    val page = (currentPage + currentPageOffsetFraction).coerceIn(0f, menus.lastIndex.toFloat())
-    val left = page.toInt()
-    val start = value(menus[left])
-    if (page == left.toFloat()) return start
-    return lerp(start, value(menus[left + 1]), page - left)
+internal fun WearTimeText() {
+    val background = TimeTextDefaults.backgroundColor()
+    if (LocalConfiguration.current.isScreenRound) {
+        MaterialTimeText(backgroundColor = background)
+        return
+    }
+    val time = TimeTextDefaults.rememberTimeSource(TimeTextDefaults.timeFormat()).currentTime()
+    val curved = TimeTextDefaults.timeTextStyle()
+    Box(Modifier.fillMaxWidth().padding(TimeTextDefaults.ContentPadding), contentAlignment = Alignment.TopCenter) {
+        Text(
+            time,
+            style = flatTimeTextStyle(),
+            color = curved.color,
+            modifier = Modifier.background(background, CircleShape)
+                .padding(horizontal = with(LocalDensity.current) { curved.lineHeight.toDp() / 2 })
+                .clearAndSetSemantics {},
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
-internal fun WearOperationsHintOverlay(amount: () -> Float, pull: () -> Float) {
-    val round = LocalConfiguration.current.isScreenRound
-    val timeWidth = rememberWearTimeTextWidth()
-    val curvedLineHeight = TimeTextDefaults.timeTextStyle().lineHeight
-    val roundLength = timeWidth + 3.dp
-    val squareLength = with(LocalDensity.current) { (timeWidth.toPx() + curvedLineHeight.toPx()).toDp() }
-    val hintLayer = Modifier.graphicsLayer {
-        val visibility = amount()
-        val reveal = pull().coerceIn(0f, 1f)
-        alpha = visibility * (1f - reveal)
-        translationY = sqrt(reveal) * WearOperationsHintFollow.toPx() -
-            (1f - visibility) * WearOperationsHintExit.toPx()
-        blendMode = BlendMode.Difference
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (round) {
-            Canvas(
-                Modifier.fillMaxWidth().height(WearOperationsHintTop + WearOperationsHintHeight + WearOperationsHintTop)
-                    .then(hintLayer).clearAndSetSemantics {},
-            ) {
-                val stroke = WearOperationsHintHeight.toPx()
-                val top = WearOperationsHintTop.toPx()
-                val radius = size.width / 2f - top - stroke / 2f
-                val sweep = Math.toDegrees((roundLength.toPx() / radius).toDouble()).toFloat()
-                drawArc(
-                    color = Color.White,
-                    startAngle = -90f - sweep / 2f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = Offset(size.width / 2f - radius, top + stroke / 2f),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-        } else {
-            val shape = RoundedCornerShape(50)
-            Box(
-                Modifier.padding(top = WearOperationsHintTop).size(width = squareLength, height = WearOperationsHintHeight)
-                    .then(hintLayer)
-                    .background(Color.White, shape)
-                    .border(0.5.dp, MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-                    .clearAndSetSemantics {},
-            )
-        }
-    }
+internal fun flatTimeTextStyle(): TextStyle {
+    val curvedStyle = TimeTextDefaults.timeTextStyle()
+    return MaterialTheme.typography.labelSmall.copy(
+        fontSize = curvedStyle.fontSize,
+        fontFamily = curvedStyle.fontFamily,
+        fontWeight = curvedStyle.fontWeight,
+        letterSpacing = curvedStyle.letterSpacing,
+        lineHeight = curvedStyle.lineHeight,
+    )
 }
 
 @Composable
 internal fun rememberWearTimeTextWidth(): Dp {
     val time = TimeTextDefaults.rememberTimeSource(TimeTextDefaults.timeFormat()).currentTime()
-    val style = TimeTextDefaults.timeTextStyle()
-    val flatStyle = MaterialTheme.typography.labelSmall.copy(
-        fontSize = style.fontSize,
-        fontFamily = style.fontFamily,
-        fontWeight = style.fontWeight,
-        letterSpacing = style.letterSpacing,
-        lineHeight = style.lineHeight,
-    )
     val measurer = rememberTextMeasurer()
+    val style = flatTimeTextStyle()
     return with(LocalDensity.current) {
-        measurer.measure(AnnotatedString(time), style = flatStyle, maxLines = 1, overflow = TextOverflow.Clip).size.width.toDp()
+        measurer.measure(
+            text = AnnotatedString(time),
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        ).size.width.toDp()
     }
 }
 
@@ -166,153 +123,155 @@ fun WearHorizontalPageIndicator(state: PagerState) {
     val pageCount = state.pageCount
     if (pageCount <= 1) return
     if (LocalConfiguration.current.isScreenRound) {
-        HorizontalPageIndicator(state)
-    } else {
-        val selectedColor = PageIndicatorDefaults.selectedColor
-        val unselectedColor = PageIndicatorDefaults.unselectedColor
-        val backgroundColor = PageIndicatorDefaults.backgroundColor
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        Canvas(
-            Modifier.padding(bottom = WearChromeEdgePadding).size(width = (pageCount * 10 + 2).dp, height = 12.dp)
-                .clearAndSetSemantics {},
-        ) {
-            // Wear M3 uses 6dp dots, 4dp gaps and 3dp background padding.
-            val radius = 3.dp.toPx()
-            val step = 10.dp.toPx()
-            fun pageX(page: Float): Float {
-                val x = 6.dp.toPx() + page * step
-                return if (rtl) size.width - x else x
-            }
-            drawRoundRect(backgroundColor, cornerRadius = CornerRadius(size.height / 2f))
-            // Read during drawing so the selection stretches with the swipe without recomposition.
+        MaterialHorizontalPageIndicator(state)
+        return
+    }
+
+    val indicators = remember(state, pageCount) { PageIndicatorLayout(state, pageCount) }
+    val dotModifier = Modifier.background(PageIndicatorDefaults.unselectedColor, CircleShape)
+    Layout(
+        modifier = Modifier.padding(bottom = 2.dp).size(width = indicators.width, height = 12.dp)
+            .background(PageIndicatorDefaults.backgroundColor, CircleShape).clearAndSetSemantics {},
+        content = {
+            repeat(pageCount) { Spacer(dotModifier) }
+            Spacer(Modifier.background(PageIndicatorDefaults.selectedColor, CircleShape))
+        },
+        measurePolicy = indicators,
+    )
+}
+
+private class PageIndicatorLayout(private val state: PagerState, private val pageCount: Int) : MeasurePolicy {
+    private val dotSize = 6.dp
+    private val step = dotSize + 4.dp
+    val width = step * pageCount + 2.dp
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val stride = step.toPx()
+        val dot = dotSize.roundToPx()
+        val dots = List(pageCount) { measurables[it].measure(Constraints.fixed(dot, dot)) }
+        val inset = (constraints.maxWidth - (pageCount - 1) * stride - dot) / 2f
+        val y = (constraints.maxHeight - dot) / 2
+        return layout(constraints.maxWidth, constraints.maxHeight) {
             val position = (state.currentPage + state.currentPageOffsetFraction).coerceIn(0f, pageCount - 1f)
-            val page = floor(position).toInt().coerceAtMost(pageCount - 2)
-            val offset = position - page
-            // M3 shrinks, fades and moves the two dots as the selected segment reaches them.
-            // For 6dp dots and 4dp gaps the shrink interval is 0.1..0.4 of a page.
-            val shrinkPrevious = ((0.9f - offset) / 0.3f).coerceIn(0f, 1f)
-            val shrinkNext = ((offset - 0.1f) / 0.3f).coerceIn(0f, 1f)
-            repeat(pageCount) { index ->
-                val shrink = when (index) {
-                    page -> shrinkPrevious
-                    page + 1 -> shrinkNext
-                    else -> 0f
-                }
-                val shift = when (index) {
-                    page -> -shrinkPrevious / 3f
-                    page + 1 -> shrinkNext / 3f
-                    else -> 0f
-                }
+            for (index in 0 until pageCount) {
+                val distance = index - position
+                val shrink = ((0.9f - abs(distance)) / 0.3f).coerceIn(0f, 1f)
+                val x = inset + (index + distance.sign * shrink / 3f) * stride
                 val scale = 1f - shrink
-                drawCircle(
-                    color = unselectedColor.copy(alpha = unselectedColor.alpha * (scale * 2f).coerceAtMost(1f)),
-                    radius = radius * scale,
-                    center = Offset(pageX(index + shift), center.y),
-                )
+                placeIndicator(dots[index], x.roundToInt(), y, scale, (scale * 2f).coerceAtMost(1f))
             }
-            val start = pageX(page + (offset * 2f - 1f).coerceIn(0f, 1f))
-            val end = pageX(page + (offset * 2f).coerceIn(0f, 1f))
-            drawRoundRect(
-                color = selectedColor,
-                topLeft = Offset(minOf(start, end) - radius, center.y - radius),
-                size = Size(abs(end - start) + radius * 2f, radius * 2f),
-                cornerRadius = CornerRadius(radius),
-            )
+
+            val page = position.toInt()
+            val progress = (position - page) * 2f
+            val start = page + (progress - 1f).coerceAtLeast(0f)
+            val end = page + progress.coerceAtMost(1f)
+            val selectedWidth = dot + ((end - start) * stride).roundToInt()
+            measurables.last().measure(Constraints.fixed(selectedWidth, dot)).placeRelative((inset + start * stride).roundToInt(), y)
         }
     }
 }
 
-private data class ScrollMetrics(
-    val position: Float,
-    val sizeFraction: Float,
-    val itemCount: Int,
-    val viewport: IntSize,
-    val reverseLayout: Boolean,
-)
-
-/** Visible item fractions follow the AndroidX TransformingLazyColumn indicator adapter. */
 @Composable
 fun WearScrollIndicator(state: TransformingLazyColumnState) {
     if (LocalConfiguration.current.isScreenRound) {
-        ScrollIndicator(state)
-    } else {
-        val colors = ScrollIndicatorDefaults.colors()
-        val configuration = LocalConfiguration.current
-        val density = LocalDensity.current
-        val strokeWidth = if (configuration.screenWidthDp >= 225) 6.dp else 5.dp
-        val metrics by remember(state) {
-            derivedStateOf {
-                val info = state.layoutInfo
-                val first = info.visibleItems.firstOrNull()
-                val last = info.visibleItems.lastOrNull()
-                if ((!state.canScrollBackward && !state.canScrollForward) || first == null || last == null || info.viewportSize.height <= 0) {
-                    null
-                } else {
-                    val startPadding = if (first.index == 0) info.beforeContentPadding else 0
-                    val endPadding = if (last.index == info.totalItemsCount - 1) info.afterContentPadding else 0
-                    val start = first.index - (first.offset - startPadding).coerceAtMost(0).toFloat() /
-                        (first.transformedHeight + startPadding).coerceAtLeast(1)
-                    val end = last.index + (info.viewportSize.height - last.offset)
-                        .coerceIn(0, last.transformedHeight + endPadding).toFloat() /
-                        (last.transformedHeight + endPadding).coerceAtLeast(1)
-                    val remaining = start + info.totalItemsCount - end
-                    val position = when {
-                        !state.canScrollBackward -> 0f
-                        !state.canScrollForward -> 1f
-                        remaining <= 0f -> 0f
-                        else -> (start / remaining).coerceIn(0f, 1f)
-                    }
-                    ScrollMetrics(
-                        position,
-                        ((end - start) / info.totalItemsCount.coerceAtLeast(1)).coerceIn(0.3f, 0.7f),
-                        info.totalItemsCount, info.viewportSize, info.reverseLayout,
-                    )
-                }
+        val reverseLayout by produceState(false, state) {
+            snapshotFlow { state.layoutInfo.reverseLayout }.collect { value = it }
+        }
+        MaterialScrollIndicator(state, reverseDirection = reverseLayout)
+        return
+    }
+
+    val colors = ScrollIndicatorDefaults.colors()
+    val strokeWidth = if (LocalWindowInfo.current.containerDpSize.width >= 225.dp) 6.dp else 5.dp
+    val thumb = remember(state) { ScrollThumb() }
+    val reduced = LocalReduceMotion.current
+    LaunchedEffect(state, LocalDensity.current, reduced) { thumb.observe(state, reduced) }
+
+    Layout(
+        modifier = Modifier.padding(end = 2.dp).size(strokeWidth, 50.dp + strokeWidth).clearAndSetSemantics {},
+        content = {
+            Spacer(Modifier.background(colors.trackColor, CircleShape))
+            Spacer(Modifier.background(colors.indicatorColor, CircleShape))
+            Spacer(Modifier.background(colors.trackColor, CircleShape))
+        },
+    ) { children, constraints ->
+        val width = constraints.maxWidth
+        val gap = 3.dp.toPx() + width
+        val length = 50.dp.toPx() + gap
+        val top = (constraints.maxHeight - length) / 2f
+        layout(width, constraints.maxHeight) {
+            val height = thumb.fraction.value * length
+            if (height <= 0f) return@layout
+            val before = thumb.position.value * (length - height)
+            placeSegment(children[0], width, top, before, gap)
+            placeSegment(children[1], width, top + before, height, gap)
+            placeSegment(children[2], width, top + before + height, length - before - height, gap)
+        }
+    }
+}
+
+private class ScrollThumb {
+    val position = Animatable(0f)
+    val fraction = Animatable(0f)
+
+    suspend fun observe(state: TransformingLazyColumnState, reduced: Boolean) = coroutineScope {
+        var itemCount = 0
+        var viewport = IntSize.Zero
+        snapshotFlow { if (state.canScrollBackward || state.canScrollForward) state.layoutInfo else null }.collect { info ->
+            if (info == null || info.visibleItems.isEmpty() || info.viewportSize.height <= 0) {
+                position.stop()
+                fraction.snapTo(0f)
+                return@collect
             }
-        }
-        val currentMetrics = metrics ?: return
-        // Like the M3 adapter, keep the thumb size stable while scrolling through items of
-        // different heights. Recalculate after a data or viewport change, not at every edge.
-        val sizeFraction = remember(state, currentMetrics.itemCount, currentMetrics.viewport, density) { currentMetrics.sizeFraction }
-        val reverseLayout = currentMetrics.reverseLayout
-        val position by animateFloatAsState(currentMetrics.position, ScrollIndicatorDefaults.PositionAnimationSpec, label = "squareScrollPosition")
-        val fraction by animateFloatAsState(sizeFraction, ScrollIndicatorDefaults.PositionAnimationSpec, label = "squareScrollSize")
-        Canvas(Modifier.padding(end = WearChromeEdgePadding).size(strokeWidth, 50.dp + strokeWidth).clearAndSetSemantics {}) {
-            val stroke = strokeWidth.toPx()
-            // Unroll M3's three arc segments onto a straight track. Each segment gives up
-            // half a gap at both ends, leaving a 3dp visible gap after the round caps.
-            val gap = 3.dp.toPx() + stroke
-            val trackLength = 50.dp.toPx() + gap
-            val top = (size.height - trackLength) / 2f
-            val visualPosition = if (reverseLayout) 1f - position else position
-            val before = visualPosition * (1f - fraction) * trackLength
-            val thumb = fraction * trackLength
-            drawWearScrollSegment(top, before, colors.trackColor, stroke, gap)
-            drawWearScrollSegment(top + before, thumb, colors.indicatorColor, stroke, gap)
-            drawWearScrollSegment(top + before + thumb, trackLength - before - thumb, colors.trackColor, stroke, gap)
+
+            val first = info.visibleItems.first()
+            val last = info.visibleItems.last()
+            val startPadding = if (first.index == 0) info.beforeContentPadding else 0
+            val endPadding = if (last.index == info.totalItemsCount - 1) info.afterContentPadding else 0
+            val start = first.index - (first.offset - startPadding).coerceAtMost(0).toFloat() /
+                (first.transformedHeight + startPadding).coerceAtLeast(1)
+            val end = last.index + (info.viewportSize.height - last.offset)
+                .coerceIn(0, last.transformedHeight + endPadding).toFloat() /
+                (last.transformedHeight + endPadding).coerceAtLeast(1)
+            val remaining = start + info.totalItemsCount - end
+            val progress = when {
+                !state.canScrollBackward -> 0f
+                !state.canScrollForward -> 1f
+                remaining <= 0f -> 0f
+                else -> (start / remaining).coerceIn(0f, 1f)
+            }
+            val target = if (info.reverseLayout) 1f - progress else progress
+            val initial = fraction.value == 0f
+            val spec = ScrollIndicatorDefaults.PositionAnimationSpec
+            if (initial || reduced) position.snapTo(target)
+            if (target != position.targetValue) this@coroutineScope.launch { position.animateTo(target, spec) }
+
+            if (!initial && itemCount == info.totalItemsCount && viewport == info.viewportSize) return@collect
+            itemCount = info.totalItemsCount
+            viewport = info.viewportSize
+            val size = ((end - start) / itemCount.coerceAtLeast(1)).coerceIn(0.3f, 0.7f)
+            if (initial || reduced) fraction.snapTo(size) else this@coroutineScope.launch { fraction.animateTo(size, spec) }
         }
     }
 }
 
-/** M3 turns a short segment into a shrinking, fading dot instead of removing a full-width cap. */
-private fun DrawScope.drawWearScrollSegment(start: Float, length: Float, color: Color, stroke: Float, gap: Float) {
-    if (length <= gap) {
-        val fraction = (length / gap).coerceIn(0f, 1f)
-        drawCircle(
-            color = color.copy(alpha = color.alpha * fraction),
-            radius = stroke / 2f * fraction,
-            center = Offset(center.x, start + length / 2f),
-        )
-    } else {
-        drawLine(
-            color = color,
-            start = Offset(center.x, start + gap / 2f),
-            end = Offset(center.x, start + length - gap / 2f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-    }
+private fun Placeable.PlacementScope.placeSegment(child: Measurable, width: Int, start: Float, length: Float, gap: Float) {
+    if (length <= 0f) return
+    val height = width + (length - gap).coerceAtLeast(0f).roundToInt()
+    val y = (start + (length - height) / 2f).roundToInt()
+    val scale = (length / gap).coerceAtMost(1f)
+    placeIndicator(child.measure(Constraints.fixed(width, height)), 0, y, scale, scale)
 }
 
-// AndroidX Wear Compose M3 1.7.1's PaddingDefaults.edgePadding is internal.
-private val WearChromeEdgePadding = 2.dp
+private fun Placeable.PlacementScope.placeIndicator(child: Placeable, x: Int, y: Int, scale: Float, opacity: Float) {
+    if (scale <= 0f) return
+    if (scale == 1f) {
+        child.placeRelative(x, y)
+        return
+    }
+    child.placeRelativeWithLayer(x, y) {
+        scaleX = scale
+        scaleY = scale
+        alpha = opacity
+    }
+}

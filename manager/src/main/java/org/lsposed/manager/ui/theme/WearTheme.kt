@@ -1,6 +1,8 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.theme
 
+import androidx.wear.compose.material3.MotionScheme
+import org.lsposed.manager.ui.components.WearBackground
 import android.content.res.Configuration
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
@@ -47,12 +49,12 @@ internal fun WearManagerTheme(appearance: UiAppearance = UiAppearance(), content
         Configuration(config).apply { setLocale(Locale.forLanguageTag(appearance.language)) }
     }
     val density = LocalDensity.current
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, motionScheme = MotionScheme.expressive()) {
         CompositionLocalProvider(
             LocalConfiguration provides localized,
             LocalLayoutDirection provides if (localized.layoutDirection == 1) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalDensity provides Density(density.density * appearance.scale, density.fontScale),
-            content = content,
+            content = { WearBackground(content) },
         )
     }
 }

@@ -27,7 +27,6 @@
     <string name="ui_unknown_scope_help">Entries stay in scope until you deselect them.</string>
     <string name="ui_module_missing">Module not found. Go back and refresh.</string>
     <string name="ui_install_for_user">Install for another user</string>
-    <string name="ui_repository_loading">Loading repository…</string>
     <string name="ui_repository_empty">No modules available</string>
     <string name="ui_repository_empty_help">Refresh to load modules, releases and downloads. Internet access required.</string>
     <string name="ui_prerelease">Pre-release</string>
@@ -69,6 +68,7 @@
     <string name="ui_recently_updated">Recently updated</string>
     <string name="ui_stars_first">Most stars first</string>
     <string name="ui_downloads">Downloads</string>
+    <string name="ui_downloading">Downloading</string>
     <string name="ui_downloaded">Sent to installer</string>
     <string name="ui_no_downloads">No downloads this session</string>
     <string name="ui_no_readme">No readme available</string>

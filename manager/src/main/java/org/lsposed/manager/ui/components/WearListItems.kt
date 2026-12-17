@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,7 +130,7 @@ fun TransformingLazyColumnItemScope.WearScaledItem(
 
 @Composable
 fun TransformingLazyColumnItemScope.WearPageHeader(spec: TransformationSpec, title: String) {
-    val side = maxOf(14.dp, (LocalConfiguration.current.screenWidthDp * 0.073f).dp)
+    val side = maxOf(14.dp, LocalWindowInfo.current.containerDpSize.width * 0.073f)
     val defaults = ListHeaderDefaults.ContentPadding
     ListHeader(
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)

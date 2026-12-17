@@ -1,6 +1,11 @@
 // Adapted from BakaSU Wear (GPL-3.0), for Wear LSPosed.
 package org.lsposed.manager.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.wear.compose.material3.HorizontalPagerScaffold
+import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,4 +31,30 @@ fun WearHorizontalPager(
         rotaryScrollableBehavior = null,
         content = pageContent,
     )
+}
+
+@Composable
+internal fun <T : Any> WearHorizontalPager(
+    state: PagerState,
+    pages: List<T>,
+    pull: () -> Float,
+    content: @Composable (T) -> Unit,
+) {
+    HorizontalPagerScaffold(
+        pagerState = state,
+        pageIndicator = {
+            Box(Modifier.graphicsLayer { alpha = 1f - pull().coerceIn(0f, 1f) }) {
+                WearHorizontalPageIndicator(state)
+            }
+        },
+    ) {
+        WearHorizontalPager(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            key = { pages[it] },
+            flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(state),
+        ) { page ->
+            WearAnimatedPage(pageIndex = page, pagerState = state) { content(pages[page]) }
+        }
+    }
 }

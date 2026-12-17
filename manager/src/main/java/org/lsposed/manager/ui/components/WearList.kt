@@ -129,14 +129,16 @@ fun WearList(
     val scope = rememberCoroutineScope()
     val hint = LocalWearHintState.current
     val presentation = LocalWearPagePresentation.current
-    val hintPageActive = LocalWearHintPageActive.current
     val hintOwner = remember { Any() }
     DisposableEffect(hint, hintOwner) { onDispose { hint?.clear(hintOwner) } }
-    val pagerHint = LocalWearPagerHint.current
-    val pageHint = animatedWearHintAmount(hint?.visible == true && hintPageActive && !LocalWearPanelHosted.current)
-    val hintAmount = pagerHint ?: pageHint
-    val screenTimeText: (@Composable () -> Unit)? = timeText?.let { title ->
-        { Box(Modifier.offset { IntOffset(0, (WearOperationsHintSpace * hintAmount.value).roundToPx()) }) { title() } }
+    val hintAmount = LocalWearHintAmount.current
+    val screenTimeText: (@Composable () -> Unit)? = when {
+        hintAmount == null -> timeText
+        else -> ({
+            Box(Modifier.offset { IntOffset(0, (WearOperationsHintSpace * hintAmount.value).roundToPx()) }) {
+                if (timeText == null) WearTimeText() else timeText()
+            }
+        })
     }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
@@ -228,22 +230,21 @@ fun WearList(
         }
     }
     val topTolerance = with(density) { 2.dp.roundToPx() }
-    val atTop by remember(listState, topTolerance) {
+    val atTop = remember(listState, topTolerance) {
         derivedStateOf { listState.layoutInfo.totalItemsCount == 0 || listState.isAtWearListStart(topTolerance) }
-    }
+    }.value
+    val available = onOpenPanel != null && hasOperationsPanel && onClosePanel == null
+    val busy = isBusy || closingPanel || closePanelRequested
     SideEffect {
         if (onClosePanel == null) {
-            presentation?.atTop = atTop
-            presentation?.hint = pageHint
-            presentation?.hintTarget = if (hintPageActive && onOpenPanel != null && hasOperationsPanel &&
-                atTop && !isBusy && !closingPanel && !closePanelRequested && !panelHosted) 1f else 0f
+            presentation?.hintTarget = if (available && atTop && !busy && !panelHosted) 1f else 0f
         }
         hint?.publish(
             hintOwner,
-            available = onOpenPanel != null && hasOperationsPanel && onClosePanel == null,
+            available = available,
             atTop = atTop,
-            busy = isBusy || closingPanel || closePanelRequested,
-            active = hintPageActive && screenActive && !panelHosted,
+            busy = busy,
+            active = screenActive && !panelHosted,
             title = pageTitle,
         )
     }
@@ -259,7 +260,7 @@ fun WearList(
         pullOffset,
         pullProgress,
         // Once closing is committed, another touch or crown event must not cancel its callback.
-        enabled = screenActive && (!panelHosted || onClosePanel != null) && !isBusy && !closingPanel && !closePanelRequested,
+        enabled = screenActive && (!panelHosted || onClosePanel != null) && !busy,
         closePanelOnPullDown = closePanelOnPullDown,
         onOpenPanel = onOpenPanel?.let { open ->
             {
@@ -288,7 +289,7 @@ fun WearList(
     )
     val loadingDescription = uiStrings()(R.string.ui_working)
     val hasFooterButton = !isLoading && (onBack != null || onConfirm != null || backToTop)
-    val footerEnabled = !isBusy && !closingPanel && !closePanelRequested && (onConfirm == null || confirmEnabled) &&
+    val footerEnabled = !busy && (onConfirm == null || confirmEnabled) &&
         (onClosePanel != null || onConfirm != null || !backToTop || listState.canScrollBackward)
     val footerIcon = when {
         onClosePanel != null -> Icons.AutoMirrored.Rounded.ArrowBack

@@ -1,6 +1,8 @@
 // Adapted from BakaSU Wear's WearToast (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -60,6 +62,17 @@ class WearToastState {
 
     internal fun dismiss() {
         message = null
+    }
+}
+
+// Activity results arrive as one-shot events, including successive identical messages.
+@Composable
+internal fun WearFeedbackEffect(state: WearToastState) {
+    val context = LocalContext.current
+    LaunchedEffect(state, state.sequence, context) {
+        val message = state.message ?: return@LaunchedEffect
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        state.dismiss()
     }
 }
 

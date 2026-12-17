@@ -1,14 +1,10 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -19,7 +15,7 @@ import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Text
 import org.lsposed.manager.R
 
-/** Notices keep confirmation at the edge; an optional cancel action precedes it. */
+/** Notices keep confirmation at the edge. */
 @Composable
 internal fun WearNoticeDialog(
     visible: Boolean,
@@ -29,14 +25,8 @@ internal fun WearNoticeDialog(
     text: @Composable (() -> Unit)? = null,
     confirmLabel: String? = null,
     confirmEnabled: Boolean = true,
-    showDismissButton: Boolean = false,
     onConfirm: () -> Unit = onDismissRequest,
 ) {
-    val dismissButton: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            AlertDialogDefaults.DismissButton(onClick = onDismissRequest)
-        }
-    }
     if (LocalConfiguration.current.isScreenRound) {
         AlertDialog(
             verticalArrangement = WearDialogVerticalArrangement,
@@ -59,9 +49,7 @@ internal fun WearNoticeDialog(
                     Text(confirmLabel)
                 }
             },
-        ) {
-            if (showDismissButton) item { dismissButton() }
-        }
+        ) {}
         return
     }
     val layoutDirection = LocalLayoutDirection.current
@@ -88,7 +76,6 @@ internal fun WearNoticeDialog(
             )
         },
     ) {
-        if (showDismissButton) item { dismissButton() }
         item { WearPageFooterButton(onClick = onConfirm, enabled = confirmEnabled, label = confirmLabel,
             contentDescription = confirmLabel ?: uiStrings()(R.string.ui_confirm)) }
     }

@@ -1,6 +1,8 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.ui.semantics.password
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,6 +53,8 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
     errorHint: String? = null,
     isError: Boolean = errorHint != null,
 ) {
+    val isPassword = keyboardType == KeyboardType.Password
+    val mask = remember { OutputTransformation { replace(0, length, "•".repeat(length)) } }
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val listFocus = LocalWearListFocus.current
@@ -82,12 +86,14 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                     }
                     BasicTextField(
                         state = state,
+                        outputTransformation = mask.takeIf { isPassword },
                         lineLimits = if (multiline) TextFieldLineLimits.MultiLine(maxHeightInLines = 4)
                             else TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodySmall.copy(color = color),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = keyboardType,
+                            autoCorrectEnabled = false.takeIf { isPassword },
                             imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
                         ),
                         onKeyboardAction = if (multiline) null else { _ -> finishEditing() },
@@ -96,6 +102,7 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                             focused = it.isFocused
                         }.semantics {
                             contentDescription = title
+                            if (isPassword) password()
                             if (errorHint != null) error(errorHint)
                         },
                     )
@@ -104,7 +111,8 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                         keyboard?.show()
                     }
                 } else {
-                    WearAutoMarqueeText(state.text.toString().ifEmpty { placeholder }, maxLines = 2, color = color)
+                    val display = if (isPassword) "•".repeat(state.text.length) else state.text.toString()
+                    WearAutoMarqueeText(display.ifEmpty { placeholder }, maxLines = 2, color = color)
                 }
                 if (errorHint != null) Text(errorHint, color = color, style = MaterialTheme.typography.bodySmall)
             }

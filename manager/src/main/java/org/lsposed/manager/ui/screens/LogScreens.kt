@@ -1,6 +1,7 @@
 // Adapted from BakaSU Wear's WearLogsPage (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.screens
 
+import org.lsposed.manager.ui.components.WearActionButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,7 +117,8 @@ internal fun LogsScreen(
     LaunchedEffect(state.frameworkAvailable) {
         if (state.frameworkAvailable && !state.logLoaded && !state.logLoading && state.logFailure == null) actions.refreshLogs(state.logVerbose)
     }
-    val top = list.isAtWearListStart(with(LocalDensity.current) { 2.dp.roundToPx() })
+    val tolerance = with(LocalDensity.current) { 2.dp.roundToPx() }
+    val top = remember(list, tolerance) { derivedStateOf { list.isAtWearListStart(tolerance) } }.value
     var previous by remember { mutableStateOf(visible) }
     SideEffect {
         if (previous != visible && top && !list.isScrollInProgress) list.requestScrollToItem(0)
@@ -199,7 +202,7 @@ internal fun LogsScreen(
             onOpenPanel = { menu = "main" }, hasOperationsPanel = true, panelLabel = s(R.string.ui_operations),
         ) { spec ->
             if (search != null) item("search") {
-                WearSettingsJumpPageWidget(spec, query, { navigate(search.copy(level = levelFilter)) }, icon = Icons.Rounded.Search)
+                WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search.copy(level = levelFilter)) }, colors = ButtonDefaults.filledTonalButtonColors())
             }
             if (levelFilter.isNotEmpty()) item("filter") {
                 WearSettingsJumpPageWidget(spec, levelFilter, { menu = "filter" }, icon = Icons.Rounded.FilterList, enabled = !busy)

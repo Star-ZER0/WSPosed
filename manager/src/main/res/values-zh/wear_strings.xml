@@ -25,7 +25,6 @@
     <string name="ui_unknown_scope_help">这些条目仍保留在作用域中；只有主动取消选择才会删除。</string>
     <string name="ui_module_missing">找不到此模块。它可能已经被卸载，请返回并刷新。</string>
     <string name="ui_install_for_user">为其他用户安装</string>
-    <string name="ui_repository_loading">正在读取仓库…</string>
     <string name="ui_repository_empty">仓库暂无内容</string>
     <string name="ui_repository_empty_help">刷新后可浏览模块说明、发布版本和安装包。需要可用的网络连接。</string>
     <string name="ui_prerelease">预发布版本</string>
@@ -66,6 +65,7 @@
     <string name="ui_recently_updated">最近更新</string>
     <string name="ui_stars_first">星标数优先</string>
     <string name="ui_downloads">下载管理</string>
+    <string name="ui_downloading">正在下载</string>
     <string name="ui_downloaded">已提交安装</string>
     <string name="ui_no_downloads">暂无下载记录</string>
     <string name="ui_no_readme">未提供自述文件</string>

@@ -1,19 +1,34 @@
 package org.lsposed.manager.ui
 
-
+import org.lsposed.manager.ui.components.WearFeedbackEffect
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Error
+import org.lsposed.manager.ui.components.WearDialogIcon
+import org.lsposed.manager.ui.theme.UiAppearance
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
+import androidx.wear.compose.foundation.LocalScreenIsActive
+import org.lsposed.manager.ui.components.WearOperationsHintSpace
+import org.lsposed.manager.ui.components.WearHintRegistry
+import org.lsposed.manager.ui.components.WearHintEntry
+import org.lsposed.manager.ui.components.LocalWearEntryKey
+import org.lsposed.manager.ui.components.RegisterWearHint
+import org.lsposed.manager.ui.components.LocalWearHintRegistry
+import org.lsposed.manager.ui.components.WearOperationsSceneStrategy
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.wear.compose.foundation.LocalReduceMotion
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +38,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -40,20 +54,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.net.toUri
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
+import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.foundation.pager.rememberPagerState
-import androidx.wear.compose.material3.HorizontalPagerScaffold
-import androidx.wear.compose.material3.AnimatedPage
-import androidx.wear.compose.material3.PagerScaffoldDefaults
-import org.lsposed.manager.ui.components.WearHorizontalPageIndicator
+import org.lsposed.manager.ui.components.WearBackground
 import org.lsposed.manager.ui.components.WearHorizontalPager
-import org.lsposed.manager.ui.components.WearOperationsHost
+import org.lsposed.manager.ui.components.animatedWearHintAmount
 import org.lsposed.manager.ui.components.WearOperationsState
 import org.lsposed.manager.ui.components.WearTimeText
 import org.lsposed.manager.ui.components.WearToastHost
@@ -62,7 +76,6 @@ import org.lsposed.manager.ui.components.WearOperationsHintOverlay
 import org.lsposed.manager.ui.components.interpolateHint
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import kotlinx.serialization.Serializable
 import org.lsposed.manager.R
 import org.lsposed.manager.data.ManagerActions
@@ -95,8 +108,21 @@ import org.lsposed.manager.ui.theme.writeAppearance
 
 private enum class HomePage { DASHBOARD, MODULES, REPOSITORY, SETTINGS }
 
-// BakaSU Wear: keep the foreground opaque and reverse the same motion on Back or cancellation.
-private val pageTransitions = run {
+// Adapted from BakaSU Wear's PageBaseDecorator and WearPageTransitions (GPL-3.0), Hanhan_awa.
+private val pageBaseDecorator = NavEntryDecorator<NavKey> { entry ->
+    CompositionLocalProvider(LocalWearEntryKey provides entry.contentKey) {
+        WearBackground { entry.Content() }
+    }
+}
+
+private val reducedTransitions = run {
+    val none = EnterTransition.None togetherWith ExitTransition.None
+    NavDisplay.transitionSpec { none } +
+        NavDisplay.popTransitionSpec { none } +
+        NavDisplay.predictivePopTransitionSpec { none }
+}
+
+private val predictiveTransitions = run {
     val forward = (
         slideInHorizontally(tween(easing = LinearEasing)) { it } +
             scaleIn(tween(easing = LinearEasing), initialScale = .9f)
@@ -136,10 +162,11 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
     WearManagerTheme(appearance) {
         val context = LocalContext.current
         val s = uiStrings()
+        WearFeedbackEffect(toast)
+        val localNotice = remember { WearToastState() }
         val currentState by rememberUpdatedState(state)
         val currentActions by rememberUpdatedState(actions)
         val stack = rememberNavBackStack(Destination("home"))
-        val backGuard = remember { BackGuard() }
         LaunchedEffect(state.frameworkAvailable, state.loading) {
             if (state.frameworkAvailable || state.loading) return@LaunchedEffect
             stack.removeAll { route ->
@@ -157,6 +184,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
             }
         }
         var confirmation by remember { mutableStateOf<UiConfirmation?>(null) }
+        var notice by remember { mutableStateOf<UiNotice?>(null) }
         var unavailableLink by rememberSaveable { mutableStateOf<String?>(null) }
         var pendingModule by rememberSaveable { mutableStateOf<String?>(null) }
         var pendingUser by rememberSaveable { mutableIntStateOf(0) }
@@ -194,16 +222,16 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
         fun pick(block: () -> Unit) {
             if (currentState.busy || !canWrite()) return
             try { block() } catch (_: ActivityNotFoundException) {
-                toast.show(s(R.string.ui_file_picker_unavailable))
+                localNotice.show(s(R.string.ui_file_picker_unavailable))
             } catch (_: SecurityException) {
-                toast.show(s(R.string.ui_file_picker_unavailable))
+                localNotice.show(s(R.string.ui_file_picker_unavailable))
             }
         }
         val services = UiServices(
             openLink = { url ->
                 val uri = url.toUri()
-                if (uri.scheme in setOf("https", "http")) {
-                    try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                if (uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+                    try { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
                     catch (_: ActivityNotFoundException) { unavailableLink = url }
                     catch (_: SecurityException) { unavailableLink = url }
                 } else unavailableLink = url
@@ -211,7 +239,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
             copy = { text ->
                 context.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("LSPosed", text))
-                toast.show(s(R.string.ui_copied))
+                localNotice.show(s(R.string.ui_copied))
             },
             exportBackup = { module ->
                 rememberModule(module)
@@ -228,52 +256,45 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, url)
                     }, null))
-                } catch (_: ActivityNotFoundException) { toast.show(s(R.string.ui_launch_unavailable)) }
-                catch (_: SecurityException) { toast.show(s(R.string.ui_launch_unavailable)) }
+                } catch (_: ActivityNotFoundException) { localNotice.show(s(R.string.ui_launch_unavailable)) }
+                catch (_: SecurityException) { localNotice.show(s(R.string.ui_launch_unavailable)) }
             },
             requestConfirmation = ::requestConfirm,
-            notice = { title, text -> toast.show("$title\n$text") },
+            notice = { title, text -> notice = UiNotice(title, text) },
         )
         val navigate: (NavKey) -> Unit = { if (stack.lastOrNull() != it) stack.add(it) }
         val back: () -> Unit = {
-            val intercepted = (stack.lastOrNull() as? Destination)?.page == "scope" && backGuard.intercept?.invoke() == true
-            if (!intercepted && stack.size > 1) stack.removeLastOrNull()
+            if (stack.size > 1) stack.removeLastOrNull()
         }
         val ambient = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
 
-        AppScaffold(timeText = { WearTimeText() }, modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val pageTransitions = when {
+            LocalReduceMotion.current -> reducedTransitions
+            Build.VERSION.SDK_INT >= 36 -> predictiveTransitions
+            // SwipeToDismissScene owns the transition on older watches.
+            else -> emptyMap()
+        }
+        WearNavigationScaffold(stack.last()) { swipeEnabled ->
             NavDisplay(
                 backStack = stack,
                 onBack = back,
-                sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
+                sceneStrategies = listOf(remember(swipeEnabled) { WearOperationsSceneStrategy<NavKey>(swipeEnabled) }),
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageBaseDecorator),
                 entryProvider = entryProvider {
                     entry<SearchInput>(metadata = pageTransitions) { input ->
-                        WearOperationsHost {
-                            SearchScreen(input, back) { results ->
-                                stack.removeLastOrNull()
-                                if (stack.lastOrNull() is SearchResults) stack.removeLastOrNull()
-                                stack.add(results)
-                            }
+                        SearchScreen(input, back) { results ->
+                            stack.removeLastOrNull()
+                            if (stack.lastOrNull() is SearchResults) stack.removeLastOrNull()
+                            stack.add(results)
                         }
                     }
-                    entry<SearchResults>(metadata = pageTransitions) { results ->
+                    entry<SearchResults>(clazzContentKey = { it.toString() }, metadata = pageTransitions) { results ->
                         val request = results.request
-                        if (request.target.page == "modules") {
-                            ModulesScreen(state, actions, services, navigate, request)
-                            return@entry
-                        }
-                        if (request.target.page == "scope") {
-                            ScopeScreen(request.target, state, actions, services, navigate, request, back)
-                            return@entry
-                        }
-                        if (request.target.page == "logs") {
-                            LogsScreen(state, actions, services, navigate, back, request)
-                            return@entry
-                        }
-                        WearOperationsHost {
-                            when (request.target.page) {
-                                "repository" -> RepositoryScreen(state, actions, navigate, request)
-                            }
+                        when (request.target.page) {
+                            "modules" -> ModulesScreen(state, actions, services, navigate, request)
+                            "scope" -> ScopeScreen(request.target, state, actions, services, navigate, request, back)
+                            "logs" -> LogsScreen(state, actions, services, navigate, back, request)
+                            "repository" -> RepositoryScreen(state, actions, navigate, request)
                         }
                     }
                     entry<DownloadsRoute>(metadata = pageTransitions) {
@@ -282,61 +303,9 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                     entry<DownloadRoute>(metadata = pageTransitions) { route ->
                         DownloadDetailScreen(route, state, back)
                     }
-                    entry<Destination>(metadata = pageTransitions) { destination ->
+                    entry<Destination>(clazzContentKey = { it.toString() }, metadata = pageTransitions) { destination ->
                         if (destination.page == "home") {
-                            val pages = remember(state.frameworkAvailable) {
-                                HomePage.entries.filter { it != HomePage.MODULES || state.frameworkAvailable }
-                            }
-                            val pageMenus = remember { HomePage.entries.associateWith { WearOperationsState() } }
-                            val menus = remember(pages, pageMenus) { pages.map(pageMenus::getValue) }
-                            val pageStates = rememberSaveableStateHolder()
-                            var selectedPage by rememberSaveable { mutableStateOf(HomePage.DASHBOARD) }
-                            // Recreate the item provider and its index-based state together when pages change.
-                            key(pages) {
-                                val pager = rememberPagerState(initialPage = pages.indexOf(selectedPage).coerceAtLeast(0), pageCount = { pages.size })
-                                SideEffect { selectedPage = pages[pager.currentPage] }
-                                val hintAmount = animateFloatAsState(
-                                    pager.interpolateHint(menus) { it.hintTarget },
-                                    animationSpec = if (LocalReduceMotion.current) snap() else tween(240, easing = LinearEasing),
-                                    label = "root-operations-hint",
-                                )
-                                Box(Modifier.fillMaxSize()) {
-                                    HorizontalPagerScaffold(
-                                        pagerState = pager,
-                                        pageIndicator = {
-                                            Box(Modifier.graphicsLayer {
-                                                alpha = 1f - pager.interpolateHint(menus) { it.progress }
-                                            }) {
-                                                WearHorizontalPageIndicator(pager)
-                                            }
-                                        },
-                                    ) {
-                                        WearHorizontalPager(
-                                            state = pager, modifier = Modifier.fillMaxSize(), key = { pages[it].name },
-                                            flingBehavior = PagerScaffoldDefaults.snapWithSpringFlingBehavior(pager),
-                                        ) { page ->
-                                            pageStates.SaveableStateProvider(pages[page].name) {
-                                                AnimatedPage(pageIndex = page, pagerState = pager) {
-                                                    if (pages[page] == HomePage.MODULES) {
-                                                        ModulesScreen(state, actions, services, navigate, presentation = menus[page], pagerHint = hintAmount)
-                                                    }
-                                                    if (pages[page] != HomePage.MODULES) WearOperationsHost(menus[page], pagerHint = hintAmount, hintActive = !state.busy && !state.loading) {
-                                                        when (pages[page]) {
-                                                            HomePage.DASHBOARD -> DashboardScreen(state, actions, services, navigate)
-                                                            HomePage.MODULES -> Unit
-                                                            HomePage.REPOSITORY -> RepositoryScreen(state, actions, navigate)
-                                                            HomePage.SETTINGS -> SettingsScreen(appearance, state, navigate)
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    WearOperationsHintOverlay({ hintAmount.value }) {
-                                        pager.interpolateHint(menus) { it.progress }
-                                    }
-                                }
-                            }
+                            WearMainPages(state, actions, appearance, services, navigate)
                             return@entry
                         }
                         if (destination.page == "scope") {
@@ -347,26 +316,24 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                             LogsScreen(state, actions, services, navigate, back)
                             return@entry
                         }
-                        WearOperationsHost {
-                            when (destination.page) {
-                                "repo_detail", "repo_readme", "repo_releases", "repo_information" -> RepositoryDetailScreen(destination, state, actions, services, navigate)
-                                "preferences" -> if (destination.tag == "theme") ThemeScreen(appearance, back) { value ->
-                                    appearance = value
-                                    preferences.writeAppearance(value)
-                                }
-                                else SettingsDetailScreen(destination.tag, back, appearance, state, actions, services, navigate) { value ->
-                                    appearance = value
-                                    preferences.writeAppearance(value)
-                                }
-                                "global_scope" -> GlobalScopeScreen(state, actions, back)
-                                "about" -> AboutScreen(services, back, !state.busy, actions::sendBugReport)
+                        when (destination.page) {
+                            "repo_detail", "repo_readme", "repo_releases", "repo_information" -> RepositoryDetailScreen(destination, state, actions, services, navigate)
+                            "preferences" -> if (destination.tag == "theme") ThemeScreen(appearance, back) { value ->
+                                appearance = value
+                                preferences.writeAppearance(value)
                             }
+                            else SettingsDetailScreen(destination.tag, back, appearance, state, actions, services, navigate) { value ->
+                                appearance = value
+                                preferences.writeAppearance(value)
+                            }
+                            "global_scope" -> GlobalScopeScreen(state, actions, back)
+                            "about" -> AboutScreen(services, back, !state.busy, actions::sendBugReport)
                         }
                     }
                 },
             )
         }
-        WearToastHost(toast)
+        WearToastHost(localNotice)
         val pending = confirmation
         key(pending) {
             WearConfirmDialog(
@@ -378,11 +345,19 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                 onConfirm = { if (pending != null && (!pending.requiresConnection || canWrite())) pending.action() },
             )
         }
+        WearNoticeDialog(
+            visible = notice != null && pending == null && !ambient,
+            onDismissRequest = { notice = null },
+            title = { Text(notice?.title.orEmpty()) },
+            text = { Text(notice?.text.orEmpty()) },
+            confirmLabel = s(R.string.ui_done),
+        )
         // Unsupported protocol details remain readable until explicitly acknowledged.
         WearNoticeDialog(
             visible = state.error != null && state.status?.supported == false && pending == null && !ambient,
             onDismissRequest = actions::dismissMessage,
             title = { Text(s(R.string.ui_error)) },
+            icon = { WearDialogIcon(Icons.Rounded.Error, tint = MaterialTheme.colorScheme.error) },
             text = { Text(state.error.orEmpty()) },
             confirmLabel = s(R.string.ui_done),
         )
@@ -394,5 +369,69 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
             confirmLabel = s(R.string.ui_copy_link),
             onConfirm = { unavailableLink?.let(services.copy); unavailableLink = null },
         )
+    }
+}
+
+@Composable
+private fun WearMainPages(
+    state: ManagerState,
+    actions: ManagerActions,
+    appearance: UiAppearance,
+    services: UiServices,
+    navigate: (NavKey) -> Unit,
+) {
+    val pages = remember(state.frameworkAvailable) {
+        HomePage.entries.filter { it != HomePage.MODULES || state.frameworkAvailable }
+    }
+    val pageStates = rememberSaveableStateHolder()
+    var selected by rememberSaveable { mutableStateOf(HomePage.DASHBOARD) }
+    key(pages) {
+        val menus = remember { pages.associateWith { WearOperationsState() } }
+        val pager = rememberPagerState(initialPage = pages.indexOf(selected).coerceAtLeast(0), pageCount = { pages.size })
+        SideEffect { selected = pages[pager.currentPage] }
+        val hint = remember(pager) {
+            val ordered = pages.map(menus::getValue)
+            WearHintEntry(
+                target = { pager.interpolateHint(ordered) { it.hintTarget } },
+                pull = { pager.interpolateHint(ordered) { it.pull.floatValue } },
+                menuOpen = { ordered[pager.currentPage].menuOpen },
+            )
+        }
+        RegisterWearHint(hint)
+        WearHorizontalPager(pager, pages, hint.pull) { page ->
+            pageStates.SaveableStateProvider(page.name) {
+                when (page) {
+                    HomePage.DASHBOARD -> DashboardScreen(state, actions, services, navigate)
+                    HomePage.MODULES -> ModulesScreen(state, actions, services, navigate, presentation = menus.getValue(page))
+                    HomePage.REPOSITORY -> RepositoryScreen(state, actions, navigate, presentation = menus.getValue(page))
+                    HomePage.SETTINGS -> SettingsScreen(appearance, state, navigate)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WearNavigationScaffold(route: NavKey, content: @Composable (swipeEnabled: Boolean) -> Unit) {
+    val registry = remember { WearHintRegistry() }
+    val entry = registry[route.toString()]
+    val menuOpen = entry?.menuOpen() == true
+    val target = if (menuOpen || !LocalScreenIsActive.current) 0f else entry?.target() ?: 0f
+    val amount = animatedWearHintAmount(target)
+    val pull = remember(entry) { derivedStateOf { entry?.pull() ?: 0f } }
+    val swipeEnabled = Build.VERSION.SDK_INT >= 36 || !menuOpen
+    CompositionLocalProvider(LocalWearHintRegistry provides registry) {
+        AppScaffold(
+            timeText = {
+                Box(Modifier.offset { IntOffset(0, (WearOperationsHintSpace * amount.value).roundToPx()) }) {
+                    WearTimeText()
+                }
+            },
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            content(swipeEnabled)
+            WearOperationsHintOverlay(amount, pull)
+        }
     }
 }

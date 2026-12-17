@@ -30,8 +30,4 @@ internal data class UiConfirmation(
     val action: () -> Unit,
 )
 
-internal class BackGuard {
-    var intercept: (() -> Boolean)? = null
-}
-
 internal data class UiNotice(val title: String, val text: String)
