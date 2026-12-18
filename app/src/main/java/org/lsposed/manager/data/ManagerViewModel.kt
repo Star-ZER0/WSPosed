@@ -185,7 +185,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     override fun setModuleEnabled(module: ModuleEntry, enabled: Boolean) = operation {
         check(requireWritable().setModuleEnabled(module.key, enabled)) { context.managerString(R.string.ui_state_rejected) }
         reload()
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(if (enabled) R.string.ui_module_on else R.string.ui_module_off, module.label)))
     }
 
     override fun saveScope(module: ModuleEntry, scope: Set<AppKey>) {
@@ -308,7 +307,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     override fun exportBackup(uri: Uri, module: ModuleEntry?) = operation {
         val fd = requireNotNull(context.contentResolver.openFileDescriptor(uri, "wt")) { context.managerString(R.string.ui_backup_write) }
         fd.use { requireWritable().backup(it, module?.key) }
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_backup_saved)))
     }
 
     override fun restoreBackup(uri: Uri, module: ModuleEntry?) = operation {
@@ -325,7 +323,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             temporary.delete()
         }
         reload()
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_restored)))
     }
 
     override fun refreshRepository(forceRefresh: Boolean) {
@@ -420,7 +417,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 reload()
             }
         }
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_success)))
     }
 
     override fun installForUser(module: ModuleEntry, userId: Int) = installForUser(module.key, userId)
@@ -434,18 +430,15 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         check(requireWritable().setInlineHooksDisabled(packageName, disabled)) { context.managerString(R.string.ui_inline_save) }
         val exclusions = requireClient().inlineHookExclusions().toSet()
         mutableState.update { it.copy(inlineHookExclusions = exclusions) }
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_saved_restart)))
     }
 
     override fun resetScopeRequestBlock(module: ModuleEntry) = operation {
         requireWritable().resetScopeRequestBlock(module.key)
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_scope_allowed)))
     }
 
     override fun disableAllModules() = operation {
         val count = requireWritable().disableAllModules()
         reload()
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_disabled_all, count)))
     }
 
     private fun exportFile(prefix: String, extension: String): File {
