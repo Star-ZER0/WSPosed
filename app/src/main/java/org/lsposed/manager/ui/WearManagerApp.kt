@@ -89,6 +89,7 @@ import org.lsposed.manager.ui.screens.AboutScreen
 import org.lsposed.manager.ui.screens.DashboardScreen
 import org.lsposed.manager.ui.screens.GlobalScopeScreen
 import org.lsposed.manager.ui.screens.LogsScreen
+import org.lsposed.manager.ui.screens.LogDetailScreen
 import org.lsposed.manager.ui.screens.ModulesScreen
 import org.lsposed.manager.ui.screens.RepositoryDetailScreen
 import org.lsposed.manager.ui.screens.DownloadsRoute
@@ -321,6 +322,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                         "home" -> WearMainPages(state, actions, appearance, services, navigate)
                         "scope" -> ScopeScreen(route, state, actions, services, navigate, null, back)
                         "logs" -> LogsScreen(state, actions, services, navigate, back)
+                        "log_detail" -> LogDetailScreen(state, route.tag, back)
                         "repo_detail", "repo_readme", "repo_releases", "repo_information" ->
                             RepositoryDetailScreen(route, state, actions, services, navigate)
                         "preferences" -> {

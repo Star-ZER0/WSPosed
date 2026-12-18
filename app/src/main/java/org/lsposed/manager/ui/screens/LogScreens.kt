@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -60,6 +61,7 @@ import org.lsposed.manager.ui.components.WearLoadFailureContent
 import org.lsposed.manager.ui.components.WearMenuCommand
 import org.lsposed.manager.ui.components.WearMenuPanel
 import org.lsposed.manager.ui.components.WearOperationsHost
+import org.lsposed.manager.ui.components.WearPageHeader
 import org.lsposed.manager.ui.components.WearRefreshItem
 import org.lsposed.manager.ui.components.WearSectionHeader
 import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
@@ -70,6 +72,10 @@ import org.lsposed.manager.ui.components.uiStrings
 private val logHeader = Regex("""^\[\s*([^]]+)]\s*(.*)$""")
 private val timestamp = Regex("""^((?:\d{4}-)?\d\d-\d\d\s+\d\d:\d\d:\d\d[.,]?\d*)""")
 private val source = Regex("""(?:^|\s)([VDIWEFA])/([^/]+)$""")
+private val stackFrame = Regex("""^\s*(at)\s+(.+)$""")
+private val logSection = Regex("""^-+\s+beginning of\s+(.+)$""", RegexOption.IGNORE_CASE)
+
+private data class StackFrame(val target: String, val raw: String)
 
 private data class LogEntry(val line: String, val occurrence: Int, val verbose: Boolean) {
     val key = "$verbose:$occurrence:$line"
@@ -80,6 +86,19 @@ private data class LogEntry(val line: String, val occurrence: Int, val verbose: 
     val title = tag?.groupValues?.get(2) ?: header.ifEmpty { line }
     val level = tag?.groupValues?.get(1)
     val message = match?.groupValues?.get(2).orEmpty()
+    val frame = stackFrame.matchEntire(message.ifEmpty { line })?.let {
+        StackFrame(it.groupValues[2], message.ifEmpty { line })
+    }
+    val section = logSection.matchEntire(line.trim())?.groupValues?.get(1)
+}
+
+private fun parseLogEntries(text: String, verbose: Boolean): List<LogEntry> {
+    val seen = mutableMapOf<String, Int>()
+    return text.lineSequence().filterNot(String::isBlank).map { line ->
+        val occurrence = seen.getOrDefault(line, 0)
+        seen[line] = occurrence + 1
+        LogEntry(line, occurrence, verbose)
+    }.toList()
 }
 
 @Composable
@@ -98,17 +117,9 @@ internal fun LogsScreen(
     var levelFilter by rememberSaveable(state.logVerbose) { mutableStateOf(search?.level.orEmpty()) }
     var wrap by rememberSaveable { mutableStateOf(true) }
     var raw by rememberSaveable { mutableStateOf(false) }
-    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val list = rememberTransformingLazyColumnState()
     val scope = rememberCoroutineScope()
-    val sourceEntries = remember(state.logText, state.logVerbose) {
-        val seen = mutableMapOf<String, Int>()
-        state.logText.lineSequence().filterNot(String::isBlank).map { line ->
-            val occurrence = seen.getOrDefault(line, 0)
-            seen[line] = occurrence + 1
-            LogEntry(line, occurrence, state.logVerbose)
-        }.toList()
-    }
+    val sourceEntries = remember(state.logText, state.logVerbose) { parseLogEntries(state.logText, state.logVerbose) }
     // Parsed cards put the newest record first; raw mode preserves the service's line order.
     val entries = remember(sourceEntries, raw) {
         if (raw) sourceEntries else sourceEntries.asReversed()
@@ -127,7 +138,6 @@ internal fun LogsScreen(
     SideEffect {
         if (previous != visible && top && !list.isScrollInProgress) list.requestScrollToItem(0)
         previous = visible
-        if (entries.none { it.key == expandedKey }) expandedKey = null
     }
     val busy = state.busy || state.logLoading
     val active = LocalScreenIsActive.current
@@ -145,8 +155,8 @@ internal fun LogsScreen(
         }, state.canManage && entries.isNotEmpty()),
     )
     WearOperationsHost(
-        menuKey = listOf("logs", menu), menuOpen = menu.isNotEmpty(), menuActive = active && menu.isNotEmpty(),
-        showHint = true,
+        menuKey = listOf("logs", menu), menuOpen = search == null && menu.isNotEmpty(),
+        menuActive = active && search == null && menu.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
             if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
@@ -203,7 +213,8 @@ internal fun LogsScreen(
             isLoading = state.logLoading && !state.logLoaded,
             isRefreshing = state.logLoading && state.logLoaded,
             isBusy = state.busy, onBack = onBack,
-            onOpenPanel = { menu = "main" }, hasOperationsPanel = true, panelLabel = s(R.string.ui_operations),
+            onOpenPanel = if (search == null) ({ menu = "main" }) else null,
+            hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
         ) { spec ->
             if (search != null) item("search") {
                 WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search.copy(level = levelFilter)) }, colors = ButtonDefaults.filledTonalButtonColors())
@@ -220,6 +231,18 @@ internal fun LogsScreen(
                     s(if (entries.isEmpty()) R.string.ui_log_empty else R.string.ui_no_results))
             }
             items(visible, key = { it.key }) { entry ->
+                entry.section?.let { section ->
+                    WearRefreshItem(spec) {
+                        Text(
+                            "beginning of $section",
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            style = MaterialTheme.typography.bodyExtraSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    return@items
+                }
                 if (raw) {
                     WearInfoCard(spec) {
                         Text(entry.line, if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
@@ -227,22 +250,32 @@ internal fun LogsScreen(
                     }
                     return@items
                 }
-                val expanded = expandedKey == entry.key
                 val colors = MaterialTheme.colorScheme
                 WearRefreshItem(spec) {
-                    TitleCard(
-                        onClick = { expandedKey = entry.key.takeUnless { expanded } },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), transformation = SurfaceTransformation(spec),
-                        title = { Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        subtitle = entry.level?.let { level ->
-                            { WearBadge(level, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer) }
-                        },
-                        content = {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (expanded) Text(entry.line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                                if (!expanded && entry.message.isNotEmpty()) Text(entry.message, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (!expanded && entry.time.isNotEmpty()) Text(entry.time, style = MaterialTheme.typography.bodyExtraSmall, color = colors.onSurfaceVariant)
-                            }
+                        TitleCard(
+                            onClick = { navigate(Destination("log_detail", tag = entry.key)) },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), transformation = SurfaceTransformation(spec),
+                            title = {
+                                val frame = entry.frame
+                                if (frame == null) {
+                                    Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                } else {
+                                    WearAutoMarqueeText(frame.target, style = MaterialTheme.typography.titleSmall)
+                                }
+                            },
+                            subtitle = entry.level?.let { level ->
+                                { WearBadge(level, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer) }
+                            },
+                            content = {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    entry.frame?.raw?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (entry.frame == null && entry.message.isNotEmpty()) {
+                                        Text(entry.message, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (entry.time.isNotEmpty()) Text(entry.time, style = MaterialTheme.typography.bodyExtraSmall, color = colors.onSurfaceVariant)
+                                }
                         },
                     )
                 }
@@ -250,6 +283,25 @@ internal fun LogsScreen(
             if (state.logFailure != null) item("retry") {
                 WearSettingsJumpPageWidget(spec, s(R.string.ui_refresh), { actions.refreshLogs(state.logVerbose) },
                     icon = Icons.Rounded.Refresh, enabled = state.frameworkAvailable && !busy)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LogDetailScreen(state: ManagerState, key: String, onBack: () -> Unit) {
+    val entry = remember(state.logText, state.logVerbose, key) {
+        parseLogEntries(state.logText, state.logVerbose).asReversed().firstOrNull { it.key == key }
+    }
+    WearList(onBack = onBack) { spec ->
+        if (entry == null) {
+            item { WearEmptyState(spec, Icons.AutoMirrored.Rounded.Article, uiStrings()(R.string.ui_log_empty)) }
+            return@WearList
+        }
+        item { WearPageHeader(spec, entry.frame?.target ?: entry.title) }
+        item {
+            WearInfoCard(spec) {
+                Text(entry.line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
         }
     }

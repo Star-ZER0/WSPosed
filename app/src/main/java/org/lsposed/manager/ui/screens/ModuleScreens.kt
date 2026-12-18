@@ -71,17 +71,29 @@ internal fun ModulesScreen(
     val query = search?.query.orEmpty()
     var user by rememberSaveable { mutableIntStateOf(search?.user ?: 0) }
     var menu by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableIntStateOf(search?.order ?: R.string.ui_sort_label) }
+    var reverse by rememberSaveable { mutableStateOf(search?.reverse ?: false) }
     var selectedPackage by rememberSaveable { mutableStateOf("") }
     var selectedUser by rememberSaveable { mutableIntStateOf(0) }
     val users = (state.users.map { it.id } + state.modules.map { it.userId }).distinct().sorted()
-    val modules = state.modules.filter {
+    val filteredModules = state.modules.filter {
         user == it.userId && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
-    }.sortedWith(compareByDescending<ModuleEntry> { it.enabled }.thenBy { it.label.lowercase() })
+    }
+    val modules = if (search == null) {
+        filteredModules.sortedWith(compareByDescending<ModuleEntry> { it.enabled }.thenBy { it.label.lowercase() })
+    } else {
+        filteredModules.sortedWith(
+            (when (order) {
+                R.string.ui_sort_package -> compareBy<ModuleEntry> { it.packageName.lowercase() }
+                else -> compareBy<ModuleEntry> { it.label.lowercase() }
+            }).let { comparator -> if (reverse) comparator.reversed() else comparator },
+        )
+    }
     val target = state.modules.find { it.packageName == selectedPackage && it.userId == selectedUser }
     val listState = rememberTransformingLazyColumnState()
     val active = LocalScreenIsActive.current
     val editSearch = {
-        navigate((search ?: SearchInput(Destination("modules"))).copy(user = user))
+        navigate((search ?: SearchInput(Destination("modules"))).copy(user = user, order = order, reverse = reverse))
     }
     val menuCommands = when (menu) {
         "object" -> target?.let { moduleCommands(it, state, actions, services, s, navigate) }.orEmpty()
@@ -94,8 +106,8 @@ internal fun ModulesScreen(
     }
     WearOperationsHost(
         menuKey = listOf("modules", menu, selectedPackage, selectedUser),
-        menuOpen = menu.isNotEmpty(),
-        menuActive = active && menu.isNotEmpty(),
+        menuOpen = search == null && menu.isNotEmpty(),
+        menuActive = active && search == null && menu.isNotEmpty(),
         menuContent = { onClosing ->
             if (menu != "users") WearCommandPanel(menuCommands, { menu = "" }, onClosing, isBusy = state.busy)
             if (menu == "users") WearMenuPanel(users.size, { menu = "" }, onClosing, { menu = "main" }, state.busy) { spec, enabled, submit ->
@@ -106,12 +118,13 @@ internal fun ModulesScreen(
                 }
             }
         },
-        showHint = presentation == null,
+        showHint = presentation == null && search == null,
         presentation = presentation,
     ) {
         WearList(
             pageTitle = s(if (search == null) R.string.ui_modules else R.string.ui_search_modules),
-            onOpenPanel = { menu = "main" }, hasOperationsPanel = true, panelLabel = s(R.string.ui_operations),
+            onOpenPanel = if (search == null) ({ menu = "main" }) else null,
+            hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
             isLoading = state.loading && state.modules.isEmpty(),
             isRefreshing = state.loading && state.modules.isNotEmpty(), isBusy = state.busy || state.loading,
             backToTop = true, listState = listState,

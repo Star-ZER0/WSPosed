@@ -56,6 +56,7 @@ import org.lsposed.manager.data.ManagerState
 import org.lsposed.manager.ui.Destination
 import org.lsposed.manager.ui.UiServices
 import org.lsposed.manager.ui.components.WearAutoMarqueeText
+import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearBadge
 import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearEmptyState
@@ -182,7 +183,8 @@ internal fun ScopeScreen(
     }
     WearOperationsHost(
         menuKey = listOf(destination.packageName, destination.userId, page, objectPackage, objectUser),
-        menuOpen = panel.isNotEmpty(), menuActive = active && panel.isNotEmpty(), showHint = true,
+        menuOpen = search == null && panel.isNotEmpty(),
+        menuActive = active && search == null && panel.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions", "module")) ({ panel = "main" }) else null
             if (page !in listOf("filter", "sort")) {
@@ -214,12 +216,15 @@ internal fun ScopeScreen(
     ) {
         WearList(
             onBack = back,
-            onOpenPanel = if (module == null) null else ({ panel = "main" }),
-            hasOperationsPanel = module != null, panelLabel = s(R.string.ui_operations),
+            onOpenPanel = if (module == null || search != null) null else ({ panel = "main" }),
+            hasOperationsPanel = module != null && search == null, panelLabel = s(R.string.ui_operations),
             isLoading = state.loading && module == null,
             isRefreshing = state.loading && module != null, isBusy = state.busy || state.loading,
             listState = listState,
         ) { spec ->
+            if (search != null) item("search") {
+                WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
+            }
             if (module == null) {
                 item("missing") { WearLoadFailureContent(spec, reason = state.error.orEmpty(), title = s(R.string.ui_module_missing)) }
                 return@WearList
