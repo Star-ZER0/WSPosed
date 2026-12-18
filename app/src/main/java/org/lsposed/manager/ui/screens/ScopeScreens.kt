@@ -287,7 +287,7 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
     val title = app?.label ?: key.packageName
     val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
     val tags = buildList {
-        if (recommended) add(s(R.string.wear_requested_by_module))
+        if (recommended) add(s(R.string.ui_requested_by_module))
     }
     WearSettingsJumpPageWidget(
         spec = spec,

@@ -74,6 +74,7 @@
   "ui_repo_channel": "settings_update_channel",
   "ui_repo_info": "module_information",
   "ui_report": "about_send_bug_report",
+  "ui_requested_by_module": "requested_by_module",
   "ui_repository_cdn": "settings_repo_cdn",
   "ui_reset_scope_request": "reset_scope_request_setting",
   "ui_restore": "settings_restore",

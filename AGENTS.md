@@ -33,6 +33,6 @@
 
 ## 应用文案与翻译
 
-除手表特有的文案外，APP 的所有文案及翻译必须原样取自 [LSPosed_translations](https://github.com/LSPosed/LSPosed_translations)，不得自行修改、缩写或重译。缺少通用文案时应先在上游补充。手表专用文案单独维护在 `app/src/main/res/values*/wear_strings.xml`。
+除手表特有的文案外，APP 的所有文案及翻译必须原样取自 [LSPosed_translations](https://github.com/LSPosed/LSPosed_translations)，不得自行修改、缩写或重译。缺少通用文案时应先在上游补充。手表专用文案与通用文案统一维护在 `app/src/main/res/values*/strings.xml`。
 
-在 `tools/translations.json` 中维护本地资源名到上游资源名的映射。运行 `python3 tools/sync_translations.py --update` 同步上游，审查并一同提交 `tools/translations.rev` 和生成的 `mobile_strings.xml`。不带参数时按已固定的提交重新生成。禁止手动编辑生成文件。正常构建使用已提交的资源，无需联网同步。
+在 `tools/translations.json` 中维护本地资源名到上游资源名的映射。运行 `python3 tools/sync_translations.py --update` 同步上游，审查并一同提交 `tools/translations.rev` 和生成的 `strings.xml`。不带参数时按已固定的提交重新生成。禁止手动编辑生成文件。正常构建使用已提交的资源，无需联网同步。
