@@ -285,6 +285,7 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
 ) {
     val s = uiStrings()
     val title = app?.label ?: key.packageName
+    val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
     WearSettingsJumpPageWidget(
         spec = spec,
         title = title,
@@ -301,17 +302,27 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
         titleContent = {
             Column(Modifier.fillMaxWidth().padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 WearAutoMarqueeText(title)
+                WearAutoMarqueeText(
+                    packageName,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                )
+            }
+        },
+        secondaryLabelContent = if (recommended) {
+            {
                 val colors = MaterialTheme.colorScheme
                 FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     maxItemsInEachRow = 2,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (recommended) WearBadge(s(R.string.ui_recommended_badge),
+                    WearBadge(s(R.string.ui_recommended_badge),
                         horizontalPadding = 2.dp, marquee = true, containerColor = colors.primary, contentColor = colors.onPrimary)
                 }
             }
-        },
+        } else null,
         trailingContent = {
             Icon(
                 if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
