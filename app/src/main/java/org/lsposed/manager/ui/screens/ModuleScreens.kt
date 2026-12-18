@@ -3,6 +3,7 @@ package org.lsposed.manager.ui.screens
 import org.lsposed.manager.ui.components.WearActionButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.Color
 import androidx.wear.compose.material3.MaterialTheme
 import org.lsposed.manager.data.ModuleEntry
@@ -146,7 +147,19 @@ internal fun ModulesScreen(
                         iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.LargeIconSize) },
                         colors = if (entry.enabled) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
                         titleContent = {
-                            WearAutoMarqueeText(entry.label)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                WearAutoMarqueeText(entry.label, Modifier.weight(1f))
+                                if (legacy) LegacyWarning(s(R.string.ui_legacy_api_badge))
+                                if (!legacy) WearBadge(
+                                    "${s(R.string.ui_api)} ${entry.targetApi}",
+                                    horizontalPadding = 2.dp,
+                                    style = MaterialTheme.typography.bodyExtraSmall.copy(fontSize = 10.sp, lineHeight = 11.sp),
+                                )
+                            }
                         },
                         secondaryLabelContent = {
                             FlowRow(
@@ -157,12 +170,6 @@ internal fun ModulesScreen(
                                 WearAutoMarqueeText(
                                     description, Modifier.weight(1f, fill = false),
                                     style = MaterialTheme.typography.bodyExtraSmall,
-                                )
-                                if (legacy) LegacyWarning(s(R.string.ui_legacy_api_badge))
-                                if (!legacy) WearBadge(
-                                    "${s(R.string.ui_api)} ${entry.targetApi}",
-                                    horizontalPadding = 2.dp,
-                                    style = MaterialTheme.typography.bodyExtraSmall.copy(fontSize = 10.sp, lineHeight = 11.sp),
                                 )
                             }
                         },
