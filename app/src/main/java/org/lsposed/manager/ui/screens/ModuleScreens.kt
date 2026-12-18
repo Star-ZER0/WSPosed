@@ -2,14 +2,8 @@ package org.lsposed.manager.ui.screens
 
 import org.lsposed.manager.ui.components.WearActionButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.ui.graphics.Color
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import org.lsposed.manager.data.ModuleEntry
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +46,6 @@ import org.lsposed.manager.ui.components.PackageIcon
 import org.lsposed.manager.ui.components.WearAutoMarqueeText
 import org.lsposed.manager.ui.components.WearBadge
 import org.lsposed.manager.ui.components.WearCommandPanel
-import org.lsposed.manager.ui.components.WearCompactRowHeight
 import org.lsposed.manager.ui.components.WearEmptyState
 import org.lsposed.manager.ui.components.WearIconAction
 import org.lsposed.manager.ui.components.WearList
@@ -148,17 +141,17 @@ internal fun ModulesScreen(
                     ).filter(String::isNotBlank).joinToString(" · ")
                     WearSettingsJumpPageWidget(
                         spec, entry.label, { navigate(Destination("scope", entry.packageName, entry.userId)) },
-                        modifier = Modifier.heightIn(min = WearCompactRowHeight),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         transformed = false,
-                        iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.IconSize) },
+                        largeIcon = true,
+                        iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.LargeIconSize) },
                         colors = if (entry.enabled) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
                         titleContent = {
-                            WearAutoMarqueeText(entry.label, style = MaterialTheme.typography.labelSmall)
+                            WearAutoMarqueeText(entry.label)
                         },
                         secondaryLabelContent = {
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
                                 itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
                                 WearAutoMarqueeText(
@@ -183,12 +176,10 @@ internal fun ModulesScreen(
 @Composable
 private fun LegacyWarning(text: String) {
     val ink = Color(0xFF341900)
-    Row(
-        Modifier.background(Color(0xFFFFAD55), MaterialTheme.shapes.extraSmall)
-            .padding(horizontal = 1.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.ErrorOutline, contentDescription = null, modifier = Modifier.size(14.dp), tint = ink)
-        WearAutoMarqueeText(text, color = ink, style = MaterialTheme.typography.bodyExtraSmall)
-    }
+    WearBadge(
+        text,
+        containerColor = Color(0xFFFFAD55),
+        contentColor = ink,
+        horizontalPadding = 4.dp,
+    )
 }

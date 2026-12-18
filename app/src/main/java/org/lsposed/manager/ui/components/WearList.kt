@@ -118,6 +118,7 @@ fun WearList(
     closePanelOnPullDown: Boolean = false,
     onPanelClosing: (() -> Unit)? = null,
     closePanelRequested: Boolean = false,
+    panelGesturesEnabled: Boolean = true,
     panelLabel: String? = null,
     itemSpacing: Dp = WearItemSpacing,
     topContentPadding: Dp = 0.dp,
@@ -263,7 +264,7 @@ fun WearList(
         pullOffset,
         pullProgress,
         // Once closing is committed, another touch or crown event must not cancel its callback.
-        enabled = screenActive && (!panelHosted || onClosePanel != null) && !busy,
+        enabled = screenActive && panelGesturesEnabled && (!panelHosted || onClosePanel != null) && !busy,
         closePanelOnPullDown = closePanelOnPullDown,
         onOpenPanel = onOpenPanel?.let { open ->
             {

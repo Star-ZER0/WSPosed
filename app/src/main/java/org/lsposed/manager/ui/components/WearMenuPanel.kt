@@ -8,6 +8,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalDensity
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
@@ -32,6 +42,7 @@ internal fun WearMenuPanel(
     onClosing: () -> Unit,
     onParent: (() -> Unit)? = null,
     isBusy: Boolean = false,
+    allowPanelGestures: Boolean = onParent == null,
     content: TransformingLazyColumnScope.(TransformationSpec, Boolean, (Boolean, () -> Unit) -> Unit) -> Unit,
 ) {
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -48,34 +59,63 @@ internal fun WearMenuPanel(
     fun back() {
         if (!active || isBusy || closing || pending != null) return
         if (onParent != null) return onParent()
+        if (!allowPanelGestures) {
+            onClose()
+            return
+        }
         onClosing()
         closing = true
     }
     if (active) rememberWearOperationsBackHandler(true, ::back)
-    WearList(
-        onBack = onParent?.let { ::back },
-        onClosePanel = {
-            val action = pending
-            pending = null
-            onClose()
-            if (active && !isBusy) action?.invoke()
-        },
-        onPanelClosing = {
-            if (!closing) onClosing()
-            closing = true
-        },
-        closePanelRequested = closing || pending != null,
-        isBusy = isBusy,
-        listState = listState,
-    ) { spec ->
-        content(spec, enabled, dispatch@ { closeBeforeAction, action ->
-            if (!active || isBusy || closing || pending != null) return@dispatch
-            if (closeBeforeAction) {
-                pending = action
-                return@dispatch
+    val transition = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+        ?.transitionState?.collectAsStateWithLifecycle()?.value
+    val backProgress = (transition as? NavigationEventTransitionState.InProgress)
+        ?.takeIf { it.direction == NavigationEventTransitionState.TRANSITIONING_BACK }
+        ?.latestEvent?.progress ?: 0f
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val enterProgress by animateFloatAsState(if (entered) 1f else 0f, tween(180), label = "menu-page-enter")
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            if (!allowPanelGestures) {
+                translationX = (1f - enterProgress + backProgress) * size.width
+                alpha = (enterProgress * (1f - backProgress)).coerceIn(0f, 1f)
+                scaleX = 0.96f + 0.04f * enterProgress
+                scaleY = 0.96f + 0.04f * enterProgress
             }
-            action()
-        })
+        },
+    ) {
+        WearList(
+            onBack = if (allowPanelGestures) onParent?.let { ::back } else ::back,
+            onClosePanel = if (allowPanelGestures) {
+                {
+                    val action = pending
+                    pending = null
+                    onClose()
+                    if (active && !isBusy) action?.invoke()
+                }
+            } else null,
+            onPanelClosing = if (allowPanelGestures) {
+                {
+                    if (!closing) onClosing()
+                    closing = true
+                }
+            } else null,
+            closePanelRequested = allowPanelGestures && (closing || pending != null),
+            panelGesturesEnabled = allowPanelGestures,
+            isBusy = isBusy,
+            listState = listState,
+        ) { spec ->
+            content(spec, enabled, dispatch@ { closeBeforeAction, action ->
+                if (!active || isBusy || closing || pending != null) return@dispatch
+                if (closeBeforeAction && allowPanelGestures) {
+                    pending = action
+                    return@dispatch
+                }
+                if (closeBeforeAction) onClose()
+                action()
+            })
+        }
     }
 }
 
@@ -88,7 +128,7 @@ internal fun WearCommandPanel(
     isBusy: Boolean = false,
 ) {
     val currentCommands by rememberUpdatedState(commands)
-    WearMenuPanel(commands.size, onClose, onClosing, onParent, isBusy) { spec, enabled, submit ->
+    WearMenuPanel(commands.size, onClose, onClosing, onParent, isBusy, allowPanelGestures = onParent == null) { spec, enabled, submit ->
         items(commands, key = { it.id }) { command ->
             WearSettingsJumpPageWidget(
                 spec, command.label,

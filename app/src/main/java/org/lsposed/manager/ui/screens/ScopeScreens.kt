@@ -78,6 +78,7 @@ import org.lsposed.manager.ui.components.moduleApplication
 import org.lsposed.manager.ui.components.uiStrings
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Settings
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -153,6 +154,7 @@ internal fun ScopeScreen(
             WearMenuCommand("filter", s(R.string.ui_filter), Icons.Rounded.FilterAlt, { panel = "filter" }, closeBeforeAction = false),
             WearMenuCommand("sort", s(R.string.ui_sort), Icons.AutoMirrored.Rounded.Sort, { panel = "sort" }, closeBeforeAction = false),
             WearMenuCommand("scope", s(R.string.ui_scope_menu), Icons.AutoMirrored.Rounded.Rule, { panel = "actions" }, closeBeforeAction = false),
+            WearMenuCommand("module", s(R.string.ui_module_menu), Icons.Rounded.Settings, { panel = "module" }, closeBeforeAction = false),
         )
         "actions" -> if (module == null) emptyList() else listOf(
             WearMenuCommand("recommended", s(R.string.ui_apply_recommended), Icons.Rounded.CheckCircle, {
@@ -180,7 +182,7 @@ internal fun ScopeScreen(
         menuKey = listOf(destination.packageName, destination.userId, page, objectPackage, objectUser),
         menuOpen = panel.isNotEmpty(), menuActive = active && panel.isNotEmpty(), showHint = true,
         menuContent = { onClosing ->
-            val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions")) ({ panel = "main" }) else null
+            val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions", "module")) ({ panel = "main" }) else null
             if (page !in listOf("filter", "sort")) {
                 WearCommandPanel(commands, { panel = "" }, onClosing, onParent, state.busy)
             }
@@ -226,9 +228,6 @@ internal fun ScopeScreen(
                         PackageIcon(module.key, state.moduleApplication(module), ButtonDefaults.LargeIconSize)
                     }
                 }
-            }
-            item("module-actions") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_module_menu), { panel = "module" })
             }
             item("enable") {
                 WearSettingsSwitchWidget(spec, s(R.string.ui_enable_module), module.enabled,
@@ -339,7 +338,7 @@ internal fun GlobalScopeScreen(state: ManagerState, actions: ManagerActions, bac
     WearOperationsHost(
         menuKey = "global_scope", menuOpen = panel, menuActive = active && panel,
         menuContent = { onClosing ->
-            WearMenuPanel(2, { panel = false }, onClosing) { spec, enabled, _ ->
+                WearMenuPanel(2, { panel = false }, onClosing, allowPanelGestures = false) { spec, enabled, _ ->
                 item("query") { WearSettingsTextFieldWidget(spec, s(R.string.ui_search_apps), queryState,
                     icon = Icons.Rounded.Search, enabled = enabled, placeholder = s(R.string.ui_search_input)) }
                 item("system") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_system), system, { system = it }, enabled) }
