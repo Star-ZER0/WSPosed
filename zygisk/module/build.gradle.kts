@@ -116,9 +116,9 @@ fun Sync.stage(template: Boolean) {
 }
 
 val stageModule = tasks.register<Sync>("stageModule") {
-    val debugApk = rootProject.file("manager/build/outputs/apk/debug/manager-debug.apk")
-    if (rootProject.findProject(":manager") != null && managerApk.orNull?.asFile == debugApk) {
-        dependsOn(":manager:packageDebug")
+    val debugApk = rootProject.file("app/build/outputs/apk/debug/manager-debug.apk")
+    if (rootProject.findProject(":app") != null && managerApk.orNull?.asFile == debugApk) {
+        dependsOn(":app:packageDebug")
     }
     stage(false)
 }

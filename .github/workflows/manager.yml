@@ -43,12 +43,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - uses: android-actions/setup-android@v4
         with:
-          packages: platforms;android-37.1 build-tools;37.0.0 ${{ inputs.package_module && 'platforms;android-37.0' || '' }}
+          packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
 
       - name: Build Manager APK
         if: ${{ !inputs.package_module }}
-        working-directory: manager
-        run: ./gradlew ${{ inputs.build_type == 'release' && 'assembleRelease' || 'assembleDebug' }}
+        run: ./gradlew :app:${{ inputs.build_type == 'release' && 'assembleRelease' || 'assembleDebug' }}
 
       - name: Build Manager and module together
         if: inputs.package_module
@@ -57,10 +56,10 @@ jobs:
         run: |
           if [[ "$BUILD_TYPE" == release ]]; then
             # Prepare the engine in parallel with R8. Packaging requires the signed APK.
-            ./gradlew :manager:assembleRelease :module:engineManifest
+            ./gradlew :app:assembleRelease :module:engineManifest
           else
-            ./gradlew :manager:assembleDebug :module:packageModule \
-              -PmanagerApk=manager/build/outputs/apk/debug/manager-debug.apk
+            ./gradlew :app:assembleDebug :module:packageModule \
+              -PmanagerApk=app/build/outputs/apk/debug/manager-debug.apk
           fi
 
       - name: Sign and verify release APK
@@ -82,7 +81,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
 
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
-          apk_dir=manager/build/outputs/apk/release
+          apk_dir=app/build/outputs/apk/release
           "$apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out "$apk_dir/manager-release.apk" "$apk_dir/manager-release-unsigned.apk"
@@ -91,19 +90,19 @@ jobs:
       - name: Upload Manager APK
         uses: actions/upload-artifact@v7
         with:
-          path: manager/build/outputs/apk/${{ inputs.build_type }}/manager-${{ inputs.build_type }}.apk
+          path: app/build/outputs/apk/${{ inputs.build_type }}/manager-${{ inputs.build_type }}.apk
           archive: false
           if-no-files-found: error
 
       - name: Package signed release APK
         if: inputs.package_module && inputs.build_type == 'release'
-        run: ./gradlew :module:packageModule -PmanagerApk=manager/build/outputs/apk/release/manager-release.apk
+        run: ./gradlew :module:packageModule -PmanagerApk=app/build/outputs/apk/release/manager-release.apk
 
       - name: Verify embedded APK
         if: inputs.package_module
         env:
           BUILD_TYPE: ${{ inputs.build_type }}
-        run: unzip -p dist/WearLSPM-v*.zip manager.apk | cmp - "manager/build/outputs/apk/$BUILD_TYPE/manager-$BUILD_TYPE.apk"
+        run: unzip -p dist/WearLSPM-v*.zip manager.apk | cmp - "app/build/outputs/apk/$BUILD_TYPE/manager-$BUILD_TYPE.apk"
 
       - name: Upload Zygisk module ZIP
         if: inputs.package_module

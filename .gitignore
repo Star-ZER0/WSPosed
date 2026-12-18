@@ -1,6 +1,9 @@
 *.iml
 .gradle/
 .kotlin/
+/app/build/
+/baselineprofile/build/
+/lint-rules/build/
 /manager/build/
 /manager/lint-rules/build/
 /zygisk/module/build/

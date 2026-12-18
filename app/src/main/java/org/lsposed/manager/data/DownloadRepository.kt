@@ -1,0 +1,206 @@
+// Adapted from BakaSU DownloadRepository, DownloadState and ModuleDownloadUiState
+// (GPL-3.0), Hanhan_awa, 826956800.
+package org.lsposed.manager.data
+
+import android.app.Application
+import android.content.Intent
+import androidx.core.content.edit
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.lsposed.manager.BuildConfig
+import org.lsposed.manager.R
+
+enum class DownloadStatus { PENDING, DOWNLOADING, COMPLETED, FAILED, CANCELLED }
+
+@Serializable
+data class DownloadState(
+    val id: String,
+    val asset: RepoAsset,
+    val packageName: String,
+    val moduleName: String,
+    val version: String,
+    val startedAt: Long,
+    val status: DownloadStatus = DownloadStatus.PENDING,
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = asset.size,
+    val resultName: String? = null,
+    val sha256: String? = null,
+    val error: String? = null,
+) {
+    val active get() = status == DownloadStatus.PENDING || status == DownloadStatus.DOWNLOADING
+    val fraction get() = totalBytes.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
+
+    fun matches(other: RepoAsset) = asset.url == other.url && asset.sha256 == other.sha256 &&
+        asset.size == other.size && asset.name.substringAfterLast('.').equals(other.name.substringAfterLast('.'), true)
+}
+
+internal class DownloadRepository(
+    private val application: Application,
+    val repository: ModuleRepository,
+) {
+    private val history = application.getSharedPreferences("module-downloads", 0)
+    private val jobs = mutableMapOf<String, Job>()
+    private val mutableDownloads = MutableStateFlow(
+        Json.decodeFromString<List<DownloadState>>(history.getString("history", "[]")!!).map { task ->
+            when {
+                task.active -> task.copy(status = DownloadStatus.FAILED, error = application.managerString(R.string.ui_download_interrupted))
+                task.resultName != null && !File(repository.downloadsDir, task.resultName).isFile ->
+                    task.copy(status = DownloadStatus.FAILED, resultName = null, error = application.managerString(R.string.ui_download_missing))
+                else -> task
+            }
+        },
+    )
+    val downloads = mutableDownloads.asStateFlow()
+
+    @Synchronized
+    fun enqueue(module: RepoModule, release: RepoRelease, asset: RepoAsset): String {
+        downloads.value.firstOrNull { it.active && it.matches(asset) }?.let { return it.id }
+        val task = DownloadState(
+            UUID.randomUUID().toString(), asset, module.packageName, module.name,
+            release.name.ifBlank { release.tag }, System.currentTimeMillis(),
+        )
+        start(task)
+        return task.id
+    }
+
+    @Synchronized
+    fun retry(id: String) {
+        val task = downloads.value.firstOrNull { it.id == id && !it.active && it.resultName == null } ?: return
+        if (downloads.value.any { it.active && it.matches(task.asset) }) return
+        start(task.copy(
+            status = DownloadStatus.PENDING, downloadedBytes = 0, totalBytes = task.asset.size,
+            startedAt = System.currentTimeMillis(), error = null, sha256 = null,
+        ))
+    }
+
+    private fun start(task: DownloadState) {
+        publish(listOf(task) + downloads.value.filterNot { it.id == task.id })
+        // A parasitic manager has no service registered in its host's manifest.
+        if (application.packageName != BuildConfig.APPLICATION_ID) {
+            runPending(hostScope)
+            return
+        }
+        try {
+            application.startForegroundService(Intent(application, DownloadService::class.java))
+        } catch (error: RuntimeException) {
+            fail(task.id, error)
+        }
+    }
+
+    @Synchronized
+    fun runPending(scope: CoroutineScope) {
+        for (task in downloads.value.asReversed()) {
+            if (task.status != DownloadStatus.PENDING || task.id in jobs) continue
+            val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { transfer(task) }
+            jobs[task.id] = job
+            job.invokeOnCompletion { cause ->
+                synchronized(this) {
+                    if (jobs.remove(task.id, job) && cause is CancellationException) {
+                        fail(task.id, IOException(application.managerString(R.string.ui_download_interrupted)))
+                    }
+                }
+            }
+            job.start()
+        }
+    }
+
+    private suspend fun transfer(task: DownloadState) {
+        val owner = coroutineContext.job
+        var checkpoint = 0L
+        try {
+            val result = repository.download(task.asset) { bytes, total ->
+                synchronized(this) {
+                    // A cancelled call may still be unwinding when a retry starts with the same ID.
+                    if (jobs[task.id] !== owner) return@download
+                    val persist = bytes == 0L || bytes - checkpoint >= 1024 * 1024
+                    if (persist) checkpoint = bytes
+                    replace(task.copy(
+                        status = DownloadStatus.DOWNLOADING, downloadedBytes = bytes, totalBytes = total,
+                    ), persist)
+                }
+            }
+            synchronized(this) {
+                if (!jobs.remove(task.id, owner)) return
+                val size = result.file.length()
+                replace(task.copy(
+                    status = DownloadStatus.COMPLETED, downloadedBytes = size, totalBytes = size,
+                    resultName = result.file.name, sha256 = result.sha256,
+                ))
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            synchronized(this) {
+                if (jobs.remove(task.id, owner)) fail(task.id, error)
+            }
+        }
+    }
+
+    @Synchronized
+    fun cancel(id: String) {
+        val task = downloads.value.firstOrNull { it.id == id && it.active } ?: return
+        jobs.remove(id)?.cancel()
+        replace(task.copy(status = DownloadStatus.CANCELLED))
+    }
+
+    @Synchronized
+    fun interrupt() {
+        for (task in downloads.value.filter { it.active }) {
+            jobs.remove(task.id)?.cancel()
+            fail(task.id, IOException(application.managerString(R.string.ui_download_interrupted)))
+        }
+    }
+
+    suspend fun verifiedFile(id: String): File {
+        val task = downloads.value.first { it.id == id }
+        val file = File(repository.downloadsDir, requireNotNull(task.resultName))
+        try {
+            if (repository.sha256(file) != task.sha256) throw IOException("SHA-256 mismatch")
+            return file
+        } catch (error: IOException) {
+            synchronized(this) { fail(id, error) }
+            throw error
+        }
+    }
+
+    private fun fail(id: String, error: Exception) {
+        val task = downloads.value.first { it.id == id }
+        replace(task.copy(
+            status = DownloadStatus.FAILED, resultName = null,
+            error = error.managerMessage(application) ?: error.javaClass.simpleName,
+        ))
+    }
+
+    private fun replace(task: DownloadState, persist: Boolean = true) {
+        publish(downloads.value.map { if (it.id == task.id) task else it }, persist)
+    }
+
+    private fun publish(tasks: List<DownloadState>, persist: Boolean = true) {
+        val retained = tasks.filter { it.active } + tasks.filterNot { it.active }.sortedByDescending { it.startedAt }.take(30)
+        if (persist) history.edit { putString("history", Json.encodeToString(retained)) }
+        mutableDownloads.value = retained
+    }
+
+    companion object {
+        private val hostScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private var instance: DownloadRepository? = null
+
+        @Synchronized
+        fun get(application: Application): DownloadRepository =
+            instance ?: DownloadRepository(application, ModuleRepository(application)).also { instance = it }
+    }
+}

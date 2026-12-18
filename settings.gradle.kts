@@ -8,7 +8,6 @@ pluginManagement {
 
 dependencyResolutionManagement {
     versionCatalogs {
-        create("libs") { from(files("manager/gradle/libs.versions.toml")) }
         create("zygiskLibs") { from(files("zygisk/gradle/libs.versions.toml")) }
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -18,14 +17,12 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WearLSPosedManager"
+rootProject.name = "WSPosed"
 
-// :manager is the Wear OS manager APK; :module is the Magisk module (with its
+// :app is the manager APK; :module is the Magisk module (with its
 // Android bootstrap) that packages it; :patcher is the on-device DEX engine
 // shipped inside the module as patcher.jar. buildSrc holds shared build logic.
-include(":manager")
-include(":lint-rules")
-project(":lint-rules").projectDir = file("manager/lint-rules")
+include(":app", ":baselineprofile", ":lint-rules")
 include(":module")
 include(":patcher")
 project(":module").projectDir = file("zygisk/module")
