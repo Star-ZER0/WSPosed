@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.Person
 
 import androidx.core.text.HtmlCompat
 import androidx.compose.foundation.layout.padding
@@ -21,8 +22,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.wear.compose.material3.CardDefaults
-import androidx.compose.material.icons.rounded.Share
 import org.lsposed.manager.ui.components.RepositoryModuleIcon
+import org.lsposed.manager.ui.components.RemoteImage
 import org.lsposed.manager.ui.components.rememberCatalogApps
 import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearEmptyState
@@ -70,6 +71,7 @@ import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.data.RepoModule
 import org.lsposed.manager.data.RepoRelease
 import org.lsposed.manager.data.RepoAsset
+import org.lsposed.manager.data.RepoAuthor
 import org.lsposed.manager.ui.components.WearConfirmDialog
 import org.lsposed.manager.ui.Destination
 import org.lsposed.manager.ui.UiServices
@@ -86,6 +88,10 @@ private fun RepoModule.displaySummary(installed: ModuleEntry?): String? {
     fun usable(text: String) = text.isNotBlank() && text != name
     return description.takeIf(::usable) ?: installed?.description?.takeIf(::usable)
 }
+
+private fun RepoModule.catalogAuthors(): List<RepoAuthor> =
+    (authors + additionalAuthors).filter { it.name.isNotBlank() }
+        .distinctBy { it.login.ifBlank { it.url.ifBlank { it.name } } }
 
 internal fun TransformingLazyColumnScope.repositorySortChoices(
     spec: TransformationSpec, s: UiStrings, sort: RepositorySort,
@@ -180,7 +186,7 @@ internal fun RepositoryScreen(
                         val iconSize = with(LocalDensity.current) {
                             MaterialTheme.typography.labelMedium.lineHeight.toDp() + MaterialTheme.typography.labelSmall.lineHeight.toDp()
                         }.coerceAtLeast(ButtonDefaults.LargeIconSize)
-                        RepositoryModuleIcon(module.packageName, icons, iconSize)
+                        RepositoryModuleIcon(module.packageName, icons, iconSize, module.iconUrl)
                     },
                     largeIcon = true,
                     description = module.displaySummary(local),
@@ -281,14 +287,14 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             item(key = "identity") {
                 WearScaledItem(spec, Modifier.minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        RepositoryModuleIcon(module.packageName, icons, 52.dp)
+                        RepositoryModuleIcon(module.packageName, icons, 52.dp, module.iconUrl)
                         Text(
                             module.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
-                        val authors = (module.authors + module.additionalAuthors).filter(String::isNotBlank).distinct()
+                        val authors = module.catalogAuthors()
                         if (authors.isNotEmpty()) Text(
-                            authors.joinToString(", "), Modifier.padding(top = 2.dp),
+                            authors.joinToString(", ", transform = RepoAuthor::name), Modifier.padding(top = 2.dp),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
@@ -323,13 +329,31 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                     { navigate(destination.copy(page = option.page)) },
                     icon = option.icon, description = s(option.summary))
             }
-            val authors = (module.authors + module.additionalAuthors).filter(String::isNotBlank).distinct()
+            val authors = module.catalogAuthors()
             if (authors.isNotEmpty()) item {
                 WearSectionHeader(spec, s(R.string.ui_repo_authors))
             }
-            authors.forEach { author -> item {
-                WearInfoCard(spec) { Text(author, style = MaterialTheme.typography.bodySmall) }
-            } }
+            LazySegmentedColumn(authors, { "${it.name}:${it.url}" }) { author ->
+                val colors = ButtonDefaults.filledTonalButtonColors()
+                WearSettingsJumpPageWidget(
+                    spec,
+                    author.name,
+                    { if (author.url.isNotBlank()) services.openLink(author.url) },
+                    icon = if (author.avatarUrl.isBlank()) Icons.Rounded.Person else null,
+                    iconContent = author.avatarUrl.takeIf(String::isNotBlank)?.let { url ->
+                        { RemoteImage(url, author.name, ButtonDefaults.IconSize, circle = true, fallbackIcon = Icons.Rounded.Person) }
+                    },
+                    description = author.login.takeIf(String::isNotBlank)?.let { "@$it" }
+                        ?: s(R.string.wear_author_summary),
+                    enabled = author.url.isNotBlank(),
+                    colors = colors.copy(
+                        disabledContainerColor = colors.containerColor,
+                        disabledContentColor = colors.contentColor,
+                        disabledSecondaryContentColor = colors.secondaryContentColor,
+                        disabledIconColor = colors.iconColor,
+                    ),
+                )
+            }
         }
         when (section) {
             RepositorySection.VERSIONS -> {
@@ -371,10 +395,6 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                             WearActionButton(spec, Icons.Rounded.Download, asset.name,
                                 { requestDownload(release, asset) }, secondaryText = task?.summary(s) ?: readableBytes(asset.size))
                         }
-                        item(key = "share:$key:$index") {
-                            WearActionButton(spec, Icons.Rounded.Share, s(R.string.ui_share_asset, asset.name),
-                                { services.shareLink(asset.url) })
-                        }
                     }
                 }
             }
@@ -386,8 +406,8 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                         Text(module.packageName, style = MaterialTheme.typography.titleSmall)
                         module.displaySummary(local)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         if (version.isNotBlank()) Text(version, style = MaterialTheme.typography.labelSmall)
-                        val authors = (module.authors + module.additionalAuthors).filter(String::isNotBlank).distinct()
-                        if (authors.isNotEmpty()) Text(authors.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                        val authors = module.catalogAuthors()
+                        if (authors.isNotEmpty()) Text(authors.joinToString(", ", transform = RepoAuthor::name), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (module.homepage.isNotBlank()) item(key = "homepage") {

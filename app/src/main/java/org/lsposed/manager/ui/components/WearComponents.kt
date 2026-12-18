@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
@@ -21,6 +22,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +34,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.appiconloader.AppIconLoader
@@ -99,9 +104,18 @@ internal fun CatalogAppIcon(
 }
 
 @Composable
-internal fun RepositoryModuleIcon(packageName: String, icons: Map<String, ApplicationInfo>, size: Dp) {
+internal fun RepositoryModuleIcon(
+    packageName: String,
+    icons: Map<String, ApplicationInfo>,
+    size: Dp,
+    remoteUrl: String = "",
+) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         PackageIcon(AppKey(packageName, catalogUserId), icons[packageName], size) {
+            if (remoteUrl.isNotBlank()) {
+                RemoteImage(remoteUrl, null, size)
+                return@PackageIcon
+            }
             // BakaSU WearCatalogModuleIcon (GPL-3.0): same tile for pending and absent packages.
             val colors = MaterialTheme.colorScheme
             Box(
@@ -112,6 +126,31 @@ internal fun RepositoryModuleIcon(packageName: String, icons: Map<String, Applic
             }
         }
     }
+}
+
+@Composable
+internal fun RemoteImage(
+    url: String,
+    description: String?,
+    size: Dp,
+    circle: Boolean = false,
+    fallbackIcon: ImageVector = Icons.Rounded.Extension,
+) {
+    val context = LocalContext.current
+    SubcomposeAsyncImage(
+        model = remember(url, context) { ImageRequest.Builder(context).data(url).build() },
+        contentDescription = description,
+        modifier = Modifier.size(size).clip(if (circle) CircleShape else RoundedCornerShape(size * (18f / 52f))),
+        content = {
+            when (painter.state) {
+                is coil.compose.AsyncImagePainter.State.Error,
+                is coil.compose.AsyncImagePainter.State.Empty -> {
+                    Icon(fallbackIcon, null, Modifier.size(size * 0.55f), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                else -> SubcomposeAsyncImageContent()
+            }
+        },
+    )
 }
 
 private val iconPackageName = Regex("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")

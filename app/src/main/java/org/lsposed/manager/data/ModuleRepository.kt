@@ -626,31 +626,52 @@ class ModuleRepository internal constructor(context: Context, private val client
             readme = item.text("readme").ifBlank { item.text("readmeHTML") },
             readmeHtml = item.text("readme").isBlank(),
             readmeUrl = safeHttps(item.text("readmeUrl")).orEmpty(),
+            iconUrl = extractIconUrl(item.text("readmeHTML")),
             source = listOf("sourceUrl", "url").firstNotNullOfOrNull { safeHttps(item.text(it)) }.orEmpty(),
             stars = item.optInt("stargazerCount", 0),
-            authors = buildList {
-                val entries = item.optJSONArray("collaborators")
-                if (entries != null) {
-                    for (index in 0 until entries.length()) {
-                        val author = entries.optJSONObject(index) ?: continue
-                        val name = author.text("name").ifBlank { author.text("login") }
-                        if (name.isNotBlank()) add(name)
-                    }
-                }
-            }.distinct(),
+            authors = parseAuthors(item.optJSONArray("collaborators")),
             additionalAuthors = item.optJSONArray("additionalAuthors")?.let { entries ->
                 buildList {
                     for (index in 0 until entries.length()) {
-                        val author = entries.opt(index)
-                        val name = when (author) {
-                            is JSONObject -> author.text("name").ifBlank { author.text("login") }
-                            is String -> author.trim()
-                            else -> ""
-                        }
-                        if (name.isNotBlank()) add(name)
+                        parseAuthor(entries.opt(index))?.let(::add)
                     }
                 }.distinct()
             }.orEmpty(),
+        )
+    }
+
+    private fun parseAuthors(entries: JSONArray?): List<RepoAuthor> {
+        if (entries == null) return emptyList()
+        return buildList {
+            for (index in 0 until entries.length()) parseAuthor(entries.opt(index))?.let(::add)
+        }.distinct()
+    }
+
+    private fun parseAuthor(value: Any?): RepoAuthor? {
+        val author = value as? JSONObject
+        val login = when (value) {
+            is JSONObject -> value.text("login").ifBlank { value.text("username") }
+            is String -> value.trim().takeIf { GITHUB_LOGIN.matches(it) }.orEmpty()
+            else -> ""
+        }
+        val name = when (value) {
+            is JSONObject -> value.text("name").ifBlank { login }
+            is String -> value.trim()
+            else -> ""
+        }
+        if (name.isBlank()) return null
+        val url = if (author != null) {
+            listOf("html_url", "url", "link").firstNotNullOfOrNull { safeHttps(author.text(it)) }
+        } else null
+        val profile = url ?: login.takeIf(GITHUB_LOGIN::matches)?.let { "https://github.com/$it" }.orEmpty()
+        val avatar = if (author != null) {
+            listOf("avatar_url", "avatarUrl", "avatar").firstNotNullOfOrNull { safeHttps(author.text(it)) }
+        } else null
+        return RepoAuthor(
+            name = name,
+            login = login,
+            url = profile,
+            avatarUrl = avatar ?: login.takeIf(GITHUB_LOGIN::matches)?.let { "https://github.com/$it.png?size=96" }.orEmpty(),
         )
     }
 
@@ -723,6 +744,12 @@ class ModuleRepository internal constructor(context: Context, private val client
     private fun plainHtml(html: String): String = if (html.isBlank()) "" else
         Html.fromHtml(html.replace(HTML_HIDDEN, ""), Html.FROM_HTML_MODE_LEGACY).toString().trim()
 
+    private fun extractIconUrl(html: String): String {
+        if (html.isBlank()) return ""
+        val candidate = ICON_URL.find(html)?.groupValues?.getOrNull(1).orEmpty()
+        return safeHttps(candidate).orEmpty()
+    }
+
     private fun JSONObject.text(key: String): String = (opt(key) as? String)?.trim().orEmpty()
 
     private fun digest(bytes: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
@@ -757,6 +784,11 @@ class ModuleRepository internal constructor(context: Context, private val client
         val DETAIL_FILE = Regex("module-[0-9a-f]{64}\\.json")
         val HTML_HIDDEN = Regex("<(script|style)\\b[^>]*>.*?</\\1\\s*>",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val ICON_URL = Regex(
+            """(?:src=[\"']|!\[[^]]*]\()([^\"'\s)]+assets/icon[^\"'\s)]*)""",
+            RegexOption.IGNORE_CASE,
+        )
+        val GITHUB_LOGIN = Regex("[A-Za-z0-9-]{1,39}")
         // Multiple repository instances share the same persistent cache.
         val cacheMutex = Mutex()
     }

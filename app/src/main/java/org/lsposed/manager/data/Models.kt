@@ -84,6 +84,13 @@ data class RepoRelease(
     val channel: String = if (prerelease) "beta" else "stable",
 )
 
+data class RepoAuthor(
+    val name: String,
+    val login: String = "",
+    val url: String = "",
+    val avatarUrl: String = "",
+)
+
 data class RepoModule(
     val packageName: String,
     val name: String,
@@ -95,9 +102,10 @@ data class RepoModule(
     val readme: String = "",
     val readmeHtml: Boolean = false,
     val readmeUrl: String = "",
+    val iconUrl: String = "",
     val stars: Int = 0,
-    val authors: List<String> = emptyList(),
-    val additionalAuthors: List<String> = emptyList(),
+    val authors: List<RepoAuthor> = emptyList(),
+    val additionalAuthors: List<RepoAuthor> = emptyList(),
     val source: String = "",
     val latestReleaseTime: Instant? = null,
     val latestBetaReleaseTime: Instant? = null,

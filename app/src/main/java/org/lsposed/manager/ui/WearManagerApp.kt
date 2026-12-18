@@ -296,16 +296,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                 rememberModule(module)
                 pick { restore.launch(arrayOf("application/gzip", "application/x-gzip", "application/json", "application/octet-stream")) }
             },
-            shareLink = { url ->
-                try {
-                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, url)
-                    }, null))
-                } catch (_: ActivityNotFoundException) { localNotice.show(s(R.string.ui_launch_unavailable)) }
-                catch (_: SecurityException) { localNotice.show(s(R.string.ui_launch_unavailable)) }
-            },
-            requestConfirmation = ::requestConfirm,
+             requestConfirmation = ::requestConfirm,
             notice = { title, text -> notice = UiNotice(title, text) },
         )
         val ambient = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient

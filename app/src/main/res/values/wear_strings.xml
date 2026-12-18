@@ -95,7 +95,7 @@
     <string name="ui_user_app">User app</string>
     <string name="ui_load_failed">Unable to load apps</string>
     <string name="ui_recommended_badge">Recommended</string>
-    <string name="ui_share_asset">Share %1$s</string>
+    <string name="wear_author_summary">Open author profile</string>
     <string name="ui_collapse_release_notes">Collapse release notes</string>
     <string name="ui_problem_description">Problem description</string>
     <string name="ui_send_report">Send report</string>

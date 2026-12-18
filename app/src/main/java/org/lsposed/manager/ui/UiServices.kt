@@ -8,7 +8,6 @@ internal class UiServices(
     val exportBackup: (ModuleEntry?) -> Unit,
     val restoreBackup: (ModuleEntry?) -> Unit,
     private val requestConfirmation: (UiConfirmation) -> Unit,
-    val shareLink: (String) -> Unit,
     val notice: (String, String) -> Unit,
 ) {
     fun confirm(
