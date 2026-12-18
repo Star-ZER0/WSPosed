@@ -101,9 +101,11 @@ internal fun ScopeScreen(
     val s = uiStrings()
     val module = state.modules.find { it.packageName == destination.packageName && it.userId == destination.userId }
     val selected = module?.scope.orEmpty()
-    var visibleScope by androidx.compose.runtime.remember(destination) { mutableStateOf(selected) }
-    androidx.compose.runtime.SideEffect { visibleScope = visibleScope + selected }
-    val baseline = visibleScope
+    var initialScope by androidx.compose.runtime.remember(destination) { mutableStateOf<Set<AppKey>?>(null) }
+    androidx.compose.runtime.SideEffect {
+        if (initialScope == null && module != null) initialScope = selected
+    }
+    val baseline = initialScope ?: selected
     val query = search?.query.orEmpty()
     var user by rememberSaveable { mutableIntStateOf(search?.user ?: destination.userId) }
     var showSystem by rememberSaveable { mutableStateOf(search?.system ?: true) }
@@ -127,7 +129,7 @@ internal fun ScopeScreen(
             (showModules || !app.module) && (showGames || app.applicationInfo?.category != ApplicationInfo.CATEGORY_GAME) &&
             (module?.staticScope != true || app.key.packageName in module.recommendedScope || app.key in baseline) &&
             (query.isBlank() || app.label.contains(query, true) || app.key.packageName.contains(query, true))
-    }.sortedWith(compareByDescending<TargetApp> { it.key in baseline }
+    }.sortedWith(compareByDescending<TargetApp> { it.key in baseline && it.key in selected }
         .thenByDescending { it.key.packageName in module?.recommendedScope.orEmpty() }
         .then(if (reverse) comparator.reversed() else comparator))
     val unknown = (baseline + selected).filter { it !in appKeys && it.userId == user &&
