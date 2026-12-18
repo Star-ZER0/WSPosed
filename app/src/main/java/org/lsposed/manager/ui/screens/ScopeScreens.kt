@@ -286,6 +286,9 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
     val s = uiStrings()
     val title = app?.label ?: key.packageName
     val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
+    val tags = buildList {
+        if (recommended) add(s(R.string.wear_requested_by_module))
+    }
     WearSettingsJumpPageWidget(
         spec = spec,
         title = title,
@@ -309,7 +312,7 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
                 )
             }
         },
-        secondaryLabelContent = if (recommended) {
+        secondaryLabelContent = if (tags.isNotEmpty()) {
             {
                 val colors = MaterialTheme.colorScheme
                 FlowRow(
@@ -318,8 +321,10 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    WearBadge(s(R.string.ui_recommended_badge),
-                        horizontalPadding = 2.dp, marquee = true, containerColor = colors.primary, contentColor = colors.onPrimary)
+                    tags.forEach { tag ->
+                        WearBadge(tag, horizontalPadding = 2.dp, marquee = true,
+                            containerColor = colors.primary, contentColor = colors.onPrimary)
+                    }
                 }
             }
         } else null,
