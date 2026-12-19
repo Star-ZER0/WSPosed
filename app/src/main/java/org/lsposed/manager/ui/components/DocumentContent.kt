@@ -37,7 +37,7 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -495,5 +495,5 @@ internal fun documentAnchor(request: DocumentRequest?, bounds: Rect? = null, wai
             request.complete()
         }
     }
-    return Modifier.bringIntoViewRequester(requester).onGloballyPositioned { placed = true }
+    return Modifier.bringIntoViewRequester(requester).onPlaced { placed = true }
 }

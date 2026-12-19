@@ -27,10 +27,12 @@ import androidx.wear.compose.material3.FilledTonalIconButton
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -90,7 +92,7 @@ internal fun DownloadsScreen(state: ManagerState, onBack: () -> Unit, navigate: 
     val tasks = state.downloads
     WearList(pageTitle = s(R.string.ui_downloads), onBack = onBack, listState = listState) { spec ->
         if (tasks.isEmpty()) item { WearEmptyState(spec, Icons.Rounded.Download, s(R.string.ui_no_downloads)) }
-        items(tasks, key = { it.id }) { task ->
+        items(tasks, key = { it.id }, contentType = { "download" }) { task ->
             // The upstream swipe container owns this transform. There is no delete action here.
             Box(
                 Modifier.transformedHeight(this, spec).graphicsLayer {
@@ -158,9 +160,13 @@ internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, act
                 }
             }
         }
-        item {
+        item("started-at") {
+            val locale = LocalConfiguration.current.locales[0]
+            val formattedTime = remember(task.startedAt, locale) {
+                DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, locale).format(Date(task.startedAt))
+            }
             WearInfoCard(spec) {
-                Text(DateFormat.getDateTimeInstance().format(Date(task.startedAt)))
+                Text(formattedTime)
             }
         }
         item {

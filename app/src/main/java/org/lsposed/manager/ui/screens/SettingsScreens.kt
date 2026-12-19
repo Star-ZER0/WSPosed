@@ -43,13 +43,15 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -323,10 +325,11 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
     val s = uiStrings()
     var pendingScale by rememberSaveable(appearance.scale) { mutableFloatStateOf(appearance.scale) }
     val supportsDynamicColor = Build.VERSION.SDK_INT >= 31
-    val expansion by animateFloatAsState(
+    val expansionState = animateFloatAsState(
         targetValue = if (supportsDynamicColor && appearance.dynamic) 0f else 1f,
         animationSpec = if (LocalReduceMotion.current) snap() else tween(240), label = "manual-accent",
     )
+    val showAccents by remember { derivedStateOf { expansionState.value > 0f } }
     SettingsChoicePages(
         onChoose = { key, value ->
             if (key == SettingsChoice.Palette) onAppearance(appearance.copy(style = PaletteStyle.valueOf(value)))
@@ -346,18 +349,20 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
                 colors = settingsRowColors(), icon = Icons.Filled.AutoAwesome, description = appearance.style.label) }
             item("spec") { WearSettingsJumpPageWidget(spec, s(R.string.ui_color_spec), { open(SettingsChoice.Spec) },
                 colors = settingsRowColors(), icon = Icons.Filled.Style, description = appearance.spec.label) }
-            if (expansion > 0f) {
+            if (showAccents) {
                 item("accent-title") { WearSectionHeader(spec, s(R.string.ui_seed_palette)) }
                 accentColors.forEachIndexed { index, row ->
-                    item("accents-$index") {
+                    item("accents-$index", contentType = "accent-row") {
                         WearScaledItem(spec) {
                             Row(Modifier.fillMaxWidth().layout { measurable, constraints ->
+                                val expansion = expansionState.value
                                 val placeable = measurable.measure(constraints)
                                 layout(placeable.width, (placeable.height * expansion).roundToInt()) {
                                     placeable.placeRelativeWithLayer(0, 0) {
+                                        val progress = expansionState.value
                                         transformOrigin = TransformOrigin(.5f, 0f)
-                                        scaleY = expansion
-                                        alpha = expansion
+                                        scaleY = progress
+                                        alpha = progress
                                         clip = true
                                     }
                                 }

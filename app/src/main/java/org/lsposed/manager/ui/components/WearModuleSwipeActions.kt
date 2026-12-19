@@ -1,41 +1,37 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.components
 
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.GestureInclusion
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
@@ -53,9 +49,14 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.material3.rememberRevealState
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val RevealHoldMillis = 400L
+
+private val NoDragGestureInclusion = object : GestureInclusion {
+    override fun ignoreGestureStart(offset: Offset, layoutCoordinates: LayoutCoordinates) = true
+}
 
 /**
  * A left swipe or a 0.4 s hold reveals actions without executing them.
@@ -64,7 +65,7 @@ private const val RevealHoldMillis = 400L
 @Composable
 fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     transformationSpec: TransformationSpec,
-    scrolling: Boolean,
+    isScrolling: () -> Boolean,
     primary: WearIconAction,
     modifier: Modifier = Modifier,
     secondary: WearIconAction? = null,
@@ -80,30 +81,24 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val active = LocalScreenIsActive.current
-    var rowSize by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current
-    val actionHeight = (with(density) { rowSize.height.toDp() } - 8.dp).coerceAtLeast(0.dp)
-    val iconSize = (actionHeight * 0.7f).coerceAtMost(ButtonDefaults.LargeIconSize)
     val actionShapes = IconButtonDefaults.shapes(RoundedCornerShape(50))
-    LaunchedEffect(scrolling, active) {
-        if (!active) {
-            state.snapTo(RevealValue.Covered)
-            return@LaunchedEffect
-        }
-        if (scrolling) {
-            moveTo(RevealValue.Covered)
-        }
+    val currentScrolling by rememberUpdatedState(isScrolling)
+    val revealed by remember(state) {
+        derivedStateOf { state.currentValue != RevealValue.Covered || state.targetValue != RevealValue.Covered }
     }
-    // The reveal component never drags the row itself; the gesture below opens and closes it.
-    val gestureInclusion = remember {
-        object : GestureInclusion {
-            override fun ignoreGestureStart(offset: Offset, layoutCoordinates: LayoutCoordinates) = true
+    if (revealed) {
+        LaunchedEffect(state, active) {
+            if (!active) {
+                state.snapTo(RevealValue.Covered)
+                return@LaunchedEffect
+            }
+            snapshotFlow { currentScrolling() }.first { it }
+            moveTo(RevealValue.Covered)
         }
     }
     val currentPrimary by rememberUpdatedState(primary)
     val currentSecondary by rememberUpdatedState(secondary)
     val currentActive by rememberUpdatedState(active)
-    val currentScrolling by rememberUpdatedState(scrolling)
     fun run(action: WearIconAction, longPress: Boolean = false) {
         val isPrimary = action === primary
         scope.launch {
@@ -117,20 +112,20 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     SwipeToReveal(
         revealState = state,
         revealDirection = RevealDirection.RightToLeft,
-        gestureInclusion = gestureInclusion,
+        gestureInclusion = NoDragGestureInclusion,
         primaryAction = {
             FilledIconButton(
                 onClick = { run(primary) },
                 onLongClick = primary.onLongClick?.let { { run(primary, longPress = true) } },
                 onLongClickLabel = primary.onLongClickLabel,
                 enabled = primary.enabled,
-                modifier = Modifier.fillMaxWidth().height(actionHeight),
+                modifier = Modifier.fillMaxWidth().height(ButtonDefaults.Height),
                 shapes = actionShapes,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (primary.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     contentColor = if (primary.destructive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
                 ),
-            ) { Icon(primary.icon, contentDescription = primary.label, modifier = Modifier.requiredSize(iconSize)) }
+            ) { Icon(primary.icon, contentDescription = primary.label, modifier = Modifier.requiredSize(ButtonDefaults.IconSize)) }
         },
         secondaryAction = secondary?.let { action ->
             {
@@ -139,13 +134,13 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
                     onLongClick = action.onLongClick?.let { { run(action, longPress = true) } },
                     onLongClickLabel = action.onLongClickLabel,
                     enabled = action.enabled,
-                    modifier = Modifier.fillMaxWidth().height(actionHeight),
+                    modifier = Modifier.fillMaxWidth().height(ButtonDefaults.Height),
                     shapes = actionShapes,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = if (action.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = if (action.destructive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
-                ) { Icon(action.icon, contentDescription = action.label, modifier = Modifier.requiredSize(iconSize)) }
+                ) { Icon(action.icon, contentDescription = action.label, modifier = Modifier.requiredSize(ButtonDefaults.IconSize)) }
             }
         },
         // The row is never dragged by the component, so a full swipe cannot happen.
@@ -165,7 +160,7 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
                 } else {
                     awaitRevealSwipe(down, false)
                 }
-                if (swipe == false || currentScrolling) return@awaitEachGesture
+                if (swipe == false || currentScrolling()) return@awaitEachGesture
                 if (swipe == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
                 val target = if (covered) RevealValue.RightRevealing else RevealValue.Covered
@@ -182,17 +177,14 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
                 }
             }
         },
-        content = {
-            // The module's own content determines its height; actions never stretch short rows.
-            Box(Modifier.onSizeChanged { rowSize = it }) { content() }
-        },
+        content = content,
     )
 }
 
 @Composable
 fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     transformationSpec: TransformationSpec?,
-    scrolling: Boolean,
+    isScrolling: () -> Boolean,
     label: String,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -200,9 +192,9 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     content: @Composable () -> Unit,
 ) {
     WearModuleSwipeActions(
-        transformationSpec ?: rememberWearTransformationSpec(), scrolling,
+        transformationSpec ?: rememberWearTransformationSpec(), isScrolling,
         WearIconAction(
-            if (destructive) androidx.compose.material.icons.Icons.Rounded.Delete else androidx.compose.material.icons.Icons.Rounded.Tune,
+            if (destructive) Icons.Rounded.Delete else Icons.Rounded.Tune,
             label, onOpen, destructive = destructive,
         ), modifier = modifier, content = content,
     )

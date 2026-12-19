@@ -7,11 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -31,6 +33,10 @@ import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.Text
 import kotlin.math.ceil
 
+private class MarqueeOverflow {
+    var contentWidth: Int = 0
+}
+
 /** Interactive labels wrap up to [maxLines], then scroll in one line when motion is allowed. */
 @Composable
 fun WearAutoMarqueeText(
@@ -42,11 +48,63 @@ fun WearAutoMarqueeText(
     textDecoration: TextDecoration? = null,
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val measurer = rememberTextMeasurer()
     val resolvedStyle = LocalTextStyle.current.merge(style)
+    if (reduceMotion) {
+        Text(
+            text = text,
+            modifier = modifier,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            color = color,
+            style = resolvedStyle,
+            textDecoration = textDecoration,
+        )
+        return
+    }
+    if (maxLines == 1) {
+        val singleLine = remember(text) {
+            if ('\n' in text || '\r' in text) text.replace('\n', ' ').replace('\r', ' ') else text
+        }
+        val overflow = remember { MarqueeOverflow() }
+        val layerPaint = remember { Paint() }
+        Text(
+            text = singleLine,
+            modifier = modifier
+                .clipToBounds()
+                .drawWithCache {
+                    val fraction = minOf(4.dp.toPx() / size.width.coerceAtLeast(1f), 0.5f)
+                    val brush = Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        fraction to Color.Black,
+                        1f - fraction to Color.Black,
+                        1f to Color.Transparent,
+                    )
+                    onDrawWithContent {
+                        if (overflow.contentWidth <= size.width) {
+                            drawContent()
+                        } else {
+                            drawContext.canvas.saveLayer(size.toRect(), layerPaint)
+                            drawContent()
+                            drawRect(brush, blendMode = BlendMode.DstIn)
+                            drawContext.canvas.restore()
+                        }
+                    }
+                }
+                .basicMarquee(iterations = Int.MAX_VALUE),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            color = color,
+            style = resolvedStyle,
+            textDecoration = textDecoration,
+            onTextLayout = { overflow.contentWidth = it.size.width },
+        )
+        return
+    }
+    val measurer = rememberTextMeasurer()
     // Wear buttons query intrinsic sizes. Supply text metrics before the subcomposed layout,
     // whose own intrinsic measurements are unsupported, while keeping the same wrapping policy.
-    val textIntrinsics = remember(measurer, text, resolvedStyle, maxLines, reduceMotion) {
+    val textIntrinsics = remember(measurer, text, resolvedStyle, maxLines) {
         object : LayoutModifier {
             private fun measure(width: Int = Constraints.Infinity) = measurer.measure(
                 AnnotatedString(text),
@@ -58,7 +116,7 @@ fun WearAutoMarqueeText(
 
             private fun height(width: Int): Int {
                 val wrapped = measure(width)
-                return if (wrapped.hasVisualOverflow && !reduceMotion) {
+                return if (wrapped.hasVisualOverflow) {
                     measurer.measure(AnnotatedString(text.replace('\n', ' ').replace('\r', ' ')), style = resolvedStyle, maxLines = 1).size.height
                 } else {
                     wrapped.size.height
@@ -88,16 +146,15 @@ fun WearAutoMarqueeText(
             overflow = TextOverflow.Ellipsis,
             constraints = Constraints(maxWidth = constraints.maxWidth),
         ).hasVisualOverflow
-        val scrolling = overflowing && !reduceMotion
         Text(
-            text = if (scrolling) text.replace('\n', ' ').replace('\r', ' ') else text,
-            modifier = if (scrolling) {
+            text = if (overflowing) text.replace('\n', ' ').replace('\r', ' ') else text,
+            modifier = if (overflowing) {
                 Modifier.marqueeEdgeFade().basicMarquee(iterations = Int.MAX_VALUE)
             } else {
                 Modifier
             },
-            maxLines = if (scrolling) 1 else maxLines,
-            softWrap = !scrolling,
+            maxLines = if (overflowing) 1 else maxLines,
+            softWrap = !overflowing,
             overflow = TextOverflow.Ellipsis,
             color = color,
             style = resolvedStyle,
@@ -114,16 +171,16 @@ fun WearAutoMarqueeText(
  */
 internal fun Modifier.marqueeEdgeFade(edge: Dp = 4.dp): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
-}.drawWithContent {
-    drawContent()
+}.drawWithCache {
     val fraction = minOf(edge.toPx() / size.width.coerceAtLeast(1f), 0.5f)
-    drawRect(
-        Brush.horizontalGradient(
-            0f to Color.Transparent,
-            fraction to Color.Black,
-            1f - fraction to Color.Black,
-            1f to Color.Transparent,
-        ),
-        blendMode = BlendMode.DstIn,
+    val brush = Brush.horizontalGradient(
+        0f to Color.Transparent,
+        fraction to Color.Black,
+        1f - fraction to Color.Black,
+        1f to Color.Transparent,
     )
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush, blendMode = BlendMode.DstIn)
+    }
 }

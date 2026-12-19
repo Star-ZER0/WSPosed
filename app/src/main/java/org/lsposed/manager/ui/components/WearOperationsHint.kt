@@ -24,10 +24,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,11 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -99,24 +101,32 @@ internal fun WearOperationsHintOverlay(amount: State<Float>, pull: State<Float>)
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (round) {
-            Canvas(
+            Spacer(
                 Modifier.fillMaxWidth().height(WearOperationsHintTop + WearOperationsHintHeight + WearOperationsHintTop)
-                    .then(hintLayer).clearAndSetSemantics {},
-            ) {
-                val stroke = WearOperationsHintHeight.toPx()
-                val top = WearOperationsHintTop.toPx()
-                val radius = size.width / 2f - top - stroke / 2f
-                val sweep = Math.toDegrees((roundLength.toPx() / radius).toDouble()).toFloat()
-                drawArc(
-                    color = Color.White,
-                    startAngle = -90f - sweep / 2f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = Offset(size.width / 2f - radius, top + stroke / 2f),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
+                    .then(hintLayer)
+                    .drawWithCache {
+                        val strokePx = WearOperationsHintHeight.toPx()
+                        val top = WearOperationsHintTop.toPx()
+                        val radius = size.width / 2f - top - strokePx / 2f
+                        val sweep = Math.toDegrees((roundLength.toPx() / radius).toDouble()).toFloat()
+                        val startAngle = -90f - sweep / 2f
+                        val topLeft = Offset(size.width / 2f - radius, top + strokePx / 2f)
+                        val arcSize = Size(radius * 2f, radius * 2f)
+                        val strokeStyle = Stroke(strokePx, cap = StrokeCap.Round)
+                        onDrawBehind {
+                            drawArc(
+                                color = Color.White,
+                                startAngle = startAngle,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = strokeStyle,
+                            )
+                        }
+                    }
+                    .clearAndSetSemantics {},
+            )
         } else {
             val shape = RoundedCornerShape(50)
             Box(

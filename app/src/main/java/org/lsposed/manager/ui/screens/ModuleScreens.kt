@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,22 +76,28 @@ internal fun ModulesScreen(
     var reverse by rememberSaveable { mutableStateOf(search?.reverse ?: false) }
     var selectedPackage by rememberSaveable { mutableStateOf("") }
     var selectedUser by rememberSaveable { mutableIntStateOf(0) }
-    val users = (state.users.map { it.id } + state.modules.map { it.userId }).distinct().sorted()
-    val filteredModules = state.modules.filter {
-        user == it.userId && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
+    val users = remember(state.users, state.modules) {
+        (state.users.map { it.id } + state.modules.map { it.userId }).distinct().sorted()
     }
-    val modules = if (search == null) {
-        filteredModules.sortedWith(compareByDescending<ModuleEntry> { it.enabled }.thenBy { it.label.lowercase() })
-    } else {
-        filteredModules.sortedWith(
-            (when (order) {
+    val modules = remember(state.modules, user, query, search != null, order, reverse) {
+        val filteredModules = state.modules.filter {
+            user == it.userId && (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
+        }
+        if (search == null) {
+            filteredModules.sortedWith(compareByDescending<ModuleEntry> { it.enabled }.thenBy { it.label.lowercase() })
+        } else {
+            val comparator = when (order) {
                 R.string.ui_sort_package -> compareBy<ModuleEntry> { it.packageName.lowercase() }
                 else -> compareBy<ModuleEntry> { it.label.lowercase() }
-            }).let { comparator -> if (reverse) comparator.reversed() else comparator },
-        )
+            }
+            filteredModules.sortedWith(if (reverse) comparator.reversed() else comparator)
+        }
     }
-    val target = state.modules.find { it.packageName == selectedPackage && it.userId == selectedUser }
+    val target = remember(state.modules, selectedPackage, selectedUser) {
+        state.modules.find { it.packageName == selectedPackage && it.userId == selectedUser }
+    }
     val listState = rememberTransformingLazyColumnState()
+    val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     val active = LocalScreenIsActive.current
     val editSearch = {
         navigate((search ?: SearchInput(Destination("modules"))).copy(user = user, order = order, reverse = reverse))
@@ -111,7 +118,7 @@ internal fun ModulesScreen(
         menuContent = { onClosing ->
             if (menu != "users") WearCommandPanel(menuCommands, { menu = "" }, onClosing, isBusy = state.busy)
             if (menu == "users") WearMenuPanel(users.size, { menu = "" }, onClosing, { menu = "main" }, state.busy) { spec, enabled, submit ->
-                items(users, key = { "user:$it" }) { id ->
+                items(users, key = { "user:$it" }, contentType = { "user-choice" }) { id ->
                     RadioButton(selected = user == id, onSelect = { submit(true) { user = id } }, enabled = enabled,
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                         label = { WearAutoMarqueeText(s(R.string.ui_user, id)) })
@@ -136,9 +143,9 @@ internal fun ModulesScreen(
                 WearEmptyState(spec, if (query.isBlank()) Icons.Rounded.Extension else Icons.Rounded.SearchOff,
                     s(if (query.isBlank()) R.string.ui_no_modules else R.string.ui_no_results))
             }
-            items(modules, key = { "module:${it.packageName}:${it.userId}" }) { entry ->
+            items(modules, key = { "module:${it.packageName}:${it.userId}" }, contentType = { "module" }) { entry ->
                 WearModuleSwipeActions(
-                    spec, listState.isScrollInProgress, modifier = Modifier.padding(horizontal = 4.dp),
+                    spec, isScrolling, modifier = Modifier.padding(horizontal = 4.dp),
                     primary = WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_module_menu), {
                         selectedPackage = entry.packageName
                         selectedUser = entry.userId

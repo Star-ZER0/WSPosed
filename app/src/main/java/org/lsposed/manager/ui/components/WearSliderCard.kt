@@ -1,21 +1,16 @@
 // Adapted from BakaSU Wear (GPL-3.0), for WSPosed.
 package org.lsposed.manager.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +19,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -156,34 +157,95 @@ private fun WearStepTrack(
     }
 
     val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(
+    val contentAlpha = if (enabled) 1f else 0.38f
+    val activeColor = colors.primary.copy(alpha = colors.primary.alpha * contentAlpha)
+    val trackColor = colors.surfaceContainerHigh.copy(alpha = colors.surfaceContainerHigh.alpha * contentAlpha)
+    val onActiveDot = colors.onPrimary.copy(alpha = colors.onPrimary.alpha * contentAlpha)
+    val onTrackDot = colors.onSurfaceVariant.copy(alpha = colors.onSurfaceVariant.alpha * contentAlpha)
+    Spacer(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .alpha(if (enabled) 1f else 0.38f)
             .then(semantics)
-            .then(input),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        val travel = (maxWidth - trackHeight).coerceAtLeast(0.dp)
-        val thumbX = inset + travel * shownStep / segments
-        val thumbWidth = 4.dp
-        val gap = 4.dp
-        val clearance = gap + thumbWidth / 2
-        val track = Modifier.height(trackHeight)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
-            Spacer(track.width(thumbX - clearance).background(colors.primary, RoundedCornerShape(inset, 4.dp, 4.dp, inset)))
-            Spacer(Modifier.size(thumbWidth, 36.dp).background(colors.primary, CircleShape))
-            Spacer(track.weight(1f).background(colors.surfaceContainerHigh, RoundedCornerShape(4.dp, inset, inset, 4.dp)))
-        }
+            .then(input)
+            .drawWithCache {
+                val trackHeightPx = trackHeight.toPx()
+                val insetPx = inset.toPx()
+                val thumbWidthPx = 4.dp.toPx()
+                val thumbHeightPx = 36.dp.toPx()
+                val gapPx = 4.dp.toPx()
+                val clearancePx = gapPx + thumbWidthPx / 2f
+                val innerCornerPx = 4.dp.toPx()
+                val dotRadiusPx = 1.5.dp.toPx()
+                val centerY = size.height / 2f
+                val trackTop = centerY - trackHeightPx / 2f
+                val trackBottom = centerY + trackHeightPx / 2f
+                val thumbTop = centerY - thumbHeightPx / 2f
+                val travelPx = (size.width - trackHeightPx).coerceAtLeast(0f)
+                val intervals = if (travelPx / segments >= dotRadiusPx * 4f) segments else 1
+                val leftPath = Path()
+                val rightPath = Path()
+                val thumbRadius = CornerRadius(thumbWidthPx / 2f)
+                val outerCorner = CornerRadius(insetPx)
+                val innerCorner = CornerRadius(innerCornerPx)
+                onDrawBehind {
+                    val fraction = shownStep.toFloat() / segments
+                    val thumbLogicalX = insetPx + travelPx * fraction
+                    val thumbX = if (rtl) size.width - thumbLogicalX else thumbLogicalX
 
-        val radius = 1.5.dp
-        val intervals = if (travel / segments >= radius * 4) segments else 1
-        for (index in 0..intervals) {
-            val x = inset + travel * index / intervals
-            if (x > thumbX - clearance - radius && x < thumbX + clearance + radius) continue
-            val color = if (x < thumbX) colors.onPrimary else colors.onSurfaceVariant
-            Spacer(Modifier.offset(x = x - radius).size(radius * 2).background(color, CircleShape))
-        }
-    }
+                    // Active segment (start -> thumb)
+                    val activeStart = if (rtl) thumbX + clearancePx else 0f
+                    val activeEnd = if (rtl) size.width else thumbX - clearancePx
+                    if (activeEnd > activeStart) {
+                        leftPath.rewind()
+                        leftPath.addRoundRect(
+                            RoundRect(
+                                rect = Rect(activeStart, trackTop, activeEnd, trackBottom),
+                                topLeft = if (rtl) innerCorner else outerCorner,
+                                topRight = if (rtl) outerCorner else innerCorner,
+                                bottomRight = if (rtl) outerCorner else innerCorner,
+                                bottomLeft = if (rtl) innerCorner else outerCorner,
+                            ),
+                        )
+                        drawPath(leftPath, activeColor)
+                    }
+
+                    // Inactive segment (thumb -> end)
+                    val inactiveStart = if (rtl) 0f else thumbX + clearancePx
+                    val inactiveEnd = if (rtl) thumbX - clearancePx else size.width
+                    if (inactiveEnd > inactiveStart) {
+                        rightPath.rewind()
+                        rightPath.addRoundRect(
+                            RoundRect(
+                                rect = Rect(inactiveStart, trackTop, inactiveEnd, trackBottom),
+                                topLeft = if (rtl) outerCorner else innerCorner,
+                                topRight = if (rtl) innerCorner else outerCorner,
+                                bottomRight = if (rtl) innerCorner else outerCorner,
+                                bottomLeft = if (rtl) outerCorner else innerCorner,
+                            ),
+                        )
+                        drawPath(rightPath, trackColor)
+                    }
+
+                    // Thumb pill
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(thumbX - thumbWidthPx / 2f, thumbTop),
+                        size = Size(thumbWidthPx, thumbHeightPx),
+                        cornerRadius = thumbRadius,
+                    )
+
+                    // Step dots
+                    for (index in 0..intervals) {
+                        val logicalX = insetPx + travelPx * index / intervals
+                        if (logicalX > thumbLogicalX - clearancePx - dotRadiusPx &&
+                            logicalX < thumbLogicalX + clearancePx + dotRadiusPx
+                        ) continue
+                        val x = if (rtl) size.width - logicalX else logicalX
+                        val dotColor = if (logicalX < thumbLogicalX) onActiveDot else onTrackDot
+                        drawCircle(dotColor, radius = dotRadiusPx, center = Offset(x, centerY))
+                    }
+                }
+            },
+    )
 }

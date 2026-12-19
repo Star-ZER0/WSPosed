@@ -161,7 +161,7 @@ internal fun LogsScreen(
             if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
             if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
                 item("mode") { WearSectionHeader(spec, s(R.string.ui_log_mode)) }
-                items(listOf(false, true), key = { "mode:$it" }) { verbose ->
+                items(listOf(false, true), key = { "mode:$it" }, contentType = { "radio-choice" }) { verbose ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
                         RadioButton(
                             selected = state.logVerbose == verbose,
@@ -172,7 +172,7 @@ internal fun LogsScreen(
                     }
                 }
                 item("level") { WearSectionHeader(spec, s(R.string.ui_filter)) }
-                items(listOf("", "V", "D", "I", "W", "E", "F"), key = { "level:$it" }) { level ->
+                items(listOf("", "V", "D", "I", "W", "E", "F"), key = { "level:$it" }, contentType = { "radio-choice" }) { level ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
                         RadioButton(
                             selected = levelFilter == level, onSelect = { submit(true) { levelFilter = level } }, enabled = enabled,
@@ -183,7 +183,7 @@ internal fun LogsScreen(
                 }
             }
             if (menu == "display") WearMenuPanel(if (raw) 5 else 4, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
-                items(listOf(false, true), key = { "raw:$it" }) { value ->
+                items(listOf(false, true), key = { "raw:$it" }, contentType = { "radio-choice" }) { value ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
                         RadioButton(
                             selected = raw == value, onSelect = { submit(false) { raw = value } }, enabled = enabled,
@@ -230,7 +230,17 @@ internal fun LogsScreen(
                     if (entries.isEmpty()) Icons.AutoMirrored.Rounded.Article else Icons.Rounded.SearchOff,
                     s(if (entries.isEmpty()) R.string.ui_log_empty else R.string.ui_no_results))
             }
-            items(visible, key = { it.key }) { entry ->
+            items(
+                visible,
+                key = { it.key },
+                contentType = { entry ->
+                    when {
+                        entry.section != null -> "log-section"
+                        raw -> "log-raw"
+                        else -> "log-parsed"
+                    }
+                },
+            ) { entry ->
                 entry.section?.let { section ->
                     WearRefreshItem(spec) {
                         Text(

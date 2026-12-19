@@ -48,7 +48,7 @@ internal fun rememberWearDocumentContent(
     val context = LocalContext.current
     val repository = remember(context) { ModuleRepository(context) }
     return { spec ->
-        items(content.itemCount, key = { "readme:$it" }) { index ->
+        items(content.itemCount, key = { "readme:$it" }, contentType = { "readme-block" }) { index ->
             WearScaledItem(spec) {
                 CompositionLocalProvider(LocalDocumentRepository provides repository) {
                     content.Item(index)

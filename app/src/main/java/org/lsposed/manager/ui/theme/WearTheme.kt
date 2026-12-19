@@ -49,11 +49,14 @@ internal fun WearManagerTheme(appearance: UiAppearance = UiAppearance(), content
         Configuration(config).apply { setLocale(Locale.forLanguageTag(appearance.language)) }
     }
     val density = LocalDensity.current
+    val scaledDensity = remember(density, appearance.scale) {
+        if (appearance.scale == 1f) density else Density(density.density * appearance.scale, density.fontScale)
+    }
     MaterialTheme(colorScheme = colors, motionScheme = MotionScheme.expressive()) {
         CompositionLocalProvider(
             LocalConfiguration provides localized,
             LocalLayoutDirection provides if (localized.layoutDirection == 1) LayoutDirection.Rtl else LayoutDirection.Ltr,
-            LocalDensity provides Density(density.density * appearance.scale, density.fontScale),
+            LocalDensity provides scaledDensity,
             content = { WearBackground(content) },
         )
     }

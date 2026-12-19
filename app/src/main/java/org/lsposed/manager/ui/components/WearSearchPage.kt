@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,9 +69,11 @@ internal fun WearSearchPage(
         onSubmit(term)
     }
     val listState = rememberTransformingLazyColumnState()
+    val reduceMotion = LocalReduceMotion.current
+    val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     Box(Modifier.imePadding()) {
         WearList(pageTitle = title, onBack = back, listState = listState) { spec ->
-            item("input") {
+            item("input", contentType = "search-input") {
                 WearScaledItem(spec) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicTextField(
@@ -96,20 +99,20 @@ internal fun WearSearchPage(
                     }
                 }
             }
-            if (advancedContent != null) item("advanced") {
+            if (advancedContent != null) item("advanced", contentType = "action") {
                 WearActionButton(spec, Icons.Rounded.Tune, s(R.string.ui_search_advanced), { advanced = !advanced },
                     colors = ButtonDefaults.filledTonalButtonColors())
             }
             if (advanced) advancedContent?.invoke(this, spec)
-            item("history") { WearSectionHeader(spec, s(R.string.ui_search_history)) }
-            if (history.isEmpty()) item("empty") {
+            item("history", contentType = "section-header") { WearSectionHeader(spec, s(R.string.ui_search_history)) }
+            if (history.isEmpty()) item("empty", contentType = "empty") {
                 WearEmptyState(spec, Icons.Rounded.History, s(R.string.ui_search_empty))
             }
-            items(history, key = { "history:$it" }) { previous ->
+            items(history, key = { "history:$it" }, contentType = { "history-item" }) { previous ->
                 WearModuleSwipeActions(
-                    spec, listState.isScrollInProgress, s(R.string.ui_delete_history),
+                    spec, isScrolling, s(R.string.ui_delete_history),
                     { onRemove(previous) }, destructive = true,
-                    modifier = if (LocalReduceMotion.current) Modifier
+                    modifier = if (reduceMotion) Modifier
                         else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                 ) {
                     WearActionButton(Icons.Rounded.History, previous, { submit(previous) })

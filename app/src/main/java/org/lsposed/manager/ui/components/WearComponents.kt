@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Process
 import android.os.UserHandle
+import android.util.LruCache
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -18,12 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -176,9 +177,20 @@ internal fun ApplicationInfo.matches(app: AppKey): Boolean =
 
 private object PackageIconLoaders {
     private val loaders = ConcurrentHashMap<Int, AppIconLoader>()
+    private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
+    private val cache = object : LruCache<String, ImageBitmap>((maxMemoryKb / 16).coerceAtLeast(2048)) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int =
+            ((value.width.toLong() * value.height.toLong() * 4L) / 1024L).toInt().coerceAtLeast(1)
+    }
 
     fun get(context: Context, px: Int): AppIconLoader =
         loaders.getOrPut(px) { AppIconLoader(px, false, context.applicationContext) }
+
+    fun getCached(key: String): ImageBitmap? = cache.get(key)
+
+    fun putCached(key: String, bitmap: ImageBitmap) {
+        cache.put(key, bitmap)
+    }
 }
 
 private fun Context.loadPackageIcon(app: AppKey, info: ApplicationInfo?, px: Int, scope: Boolean): Bitmap? {
@@ -213,19 +225,30 @@ internal fun PackageIcon(
 ) {
     val context = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }
+    val uiMode = LocalConfiguration.current.uiMode
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         val validPackage = app.packageName == "system" && app.userId == 0 || iconPackageName.matches(app.packageName)
         if (app.userId < 0 || px == 0 || !validPackage) {
             placeholder?.invoke()
             return@Box
         }
-        // Discard the previous bitmap immediately, including when only the APK revision changed.
-        val image = key(
-            app, scopeUpdatedAt, info, info?.packageName, info?.uid, info?.sourceDir, info?.publicSourceDir,
-            info?.icon, info?.flags, px, context, LocalConfiguration.current,
+        val cacheKey = remember(
+            app, scopeUpdatedAt, info?.packageName, info?.uid, info?.sourceDir,
+            info?.publicSourceDir, info?.icon, info?.flags, px, uiMode,
         ) {
-            produceState<Bitmap?>(null) {
-                value = withContext(Dispatchers.IO) { context.loadPackageIcon(app, info, px, scopeUpdatedAt != null) }
+            "${app.packageName}:${app.userId}:$scopeUpdatedAt:${info?.uid}:${info?.sourceDir}:${info?.publicSourceDir}:${info?.icon}:${info?.flags}:$px:$uiMode"
+        }
+        val cached = PackageIconLoaders.getCached(cacheKey)
+        val image = if (cached != null) {
+            cached
+        } else {
+            produceState<ImageBitmap?>(null, cacheKey, context) {
+                value = withContext(Dispatchers.IO) {
+                    context.loadPackageIcon(app, info, px, scopeUpdatedAt != null)?.let { bmp ->
+                        bmp.prepareToDraw()
+                        bmp.asImageBitmap().also { PackageIconLoaders.putCached(cacheKey, it) }
+                    }
+                }
             }.value
         }
         if (image == null) {
@@ -233,7 +256,7 @@ internal fun PackageIcon(
             return@Box
         }
         if (!framed) {
-            Image(image.asImageBitmap(), null, Modifier.size(size))
+            Image(image, null, Modifier.size(size))
             return@Box
         }
         // BakaSU Wear CatalogModuleIcon (GPL-3.0), only for an actual application image.
@@ -241,7 +264,7 @@ internal fun PackageIcon(
             Modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(size * (18f / 52f))),
             contentAlignment = Alignment.Center,
         ) {
-            Image(image.asImageBitmap(), null, Modifier.size(size * 0.8f), contentScale = ContentScale.Fit)
+            Image(image, null, Modifier.size(size * 0.8f), contentScale = ContentScale.Fit)
         }
     }
 }

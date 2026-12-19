@@ -48,12 +48,13 @@ internal fun WearEdgeProgressIndicator(progress: () -> Float, modifier: Modifier
                 val measure = PathMeasure().apply { setPath(outline, false) }
                 val total = measure.length
                 val stroke = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val segment = Path()
                 onDrawBehind {
                     if (total <= 0f) return@onDrawBehind
                     drawPath(outline, colors.trackBrush, style = stroke)
                     val fraction = progress().coerceIn(0f, 1f)
                     if (fraction > 0f) {
-                        val segment = Path()
+                        segment.rewind()
                         measure.getSegment(0f, total * fraction, segment, true)
                         drawPath(segment, colors.indicatorBrush, style = stroke)
                     }

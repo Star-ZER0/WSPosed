@@ -1,23 +1,23 @@
 package org.lsposed.manager.ui.components
 
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
@@ -48,8 +48,8 @@ internal fun WearMenuPanel(
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     var closing by remember { mutableStateOf(false) }
     val active = LocalScreenIsActive.current
-    LaunchedEffect(active) {
-        if (!active) {
+    SideEffect {
+        if (!active && (pending != null || closing)) {
             pending = null
             closing = false
         }
@@ -67,23 +67,35 @@ internal fun WearMenuPanel(
         closing = true
     }
     if (active) rememberWearOperationsBackHandler(true, ::back)
-    val transition = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-        ?.transitionState?.collectAsStateWithLifecycle()?.value
-    val backProgress = (transition as? NavigationEventTransitionState.InProgress)
-        ?.takeIf { it.direction == NavigationEventTransitionState.TRANSITIONING_BACK }
-        ?.latestEvent?.progress ?: 0f
-    var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
-    val enterProgress by animateFloatAsState(if (entered) 1f else 0f, tween(180), label = "menu-page-enter")
+    val transitionState = if (!allowPanelGestures) {
+        LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            ?.transitionState?.collectAsStateWithLifecycle()
+    } else null
+    var entered by remember { mutableStateOf(allowPanelGestures) }
+    if (!allowPanelGestures) {
+        LaunchedEffect(Unit) { entered = true }
+    }
+    val enterProgressState = if (!allowPanelGestures) {
+        animateFloatAsState(if (entered) 1f else 0f, tween(180), label = "menu-page-enter")
+    } else null
     Box(
-        Modifier.fillMaxSize().graphicsLayer {
-            if (!allowPanelGestures) {
-                translationX = (1f - enterProgress + backProgress) * size.width
-                alpha = (enterProgress * (1f - backProgress)).coerceIn(0f, 1f)
-                scaleX = 0.96f + 0.04f * enterProgress
-                scaleY = 0.96f + 0.04f * enterProgress
-            }
-        },
+        Modifier.fillMaxSize().then(
+            if (allowPanelGestures) {
+                Modifier
+            } else {
+                Modifier.graphicsLayer {
+                    val enterProgress = enterProgressState?.value ?: 1f
+                    val transition = transitionState?.value
+                    val backProgress = (transition as? NavigationEventTransitionState.InProgress)
+                        ?.takeIf { it.direction == NavigationEventTransitionState.TRANSITIONING_BACK }
+                        ?.latestEvent?.progress ?: 0f
+                    translationX = (1f - enterProgress + backProgress) * size.width
+                    alpha = (enterProgress * (1f - backProgress)).coerceIn(0f, 1f)
+                    scaleX = 0.96f + 0.04f * enterProgress
+                    scaleY = 0.96f + 0.04f * enterProgress
+                }
+            },
+        ),
     ) {
         WearList(
             onBack = if (allowPanelGestures) onParent?.let { ::back } else ::back,
@@ -129,7 +141,7 @@ internal fun WearCommandPanel(
 ) {
     val currentCommands by rememberUpdatedState(commands)
     WearMenuPanel(commands.size, onClose, onClosing, onParent, isBusy, allowPanelGestures = onParent == null) { spec, enabled, submit ->
-        items(commands, key = { it.id }) { command ->
+        items(commands, key = { it.id }, contentType = { "menu-command" }) { command ->
             WearSettingsJumpPageWidget(
                 spec, command.label,
                 onClick = {

@@ -29,11 +29,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -167,8 +166,8 @@ fun WearList(
         label = "wear-panel-close",
         finishedListener = { if (closingPanel && it == 1f && screenActive) onClosePanel?.invoke() },
     )
-    LaunchedEffect(closePanelRequested, screenActive) {
-        if (closePanelRequested && screenActive && onClosePanel != null) {
+    SideEffect {
+        if (closePanelRequested && screenActive && onClosePanel != null && !closingPanel) {
             onPanelClosing?.invoke()
             closingPanel = true
         }
@@ -203,33 +202,29 @@ fun WearList(
     val pageRecess = revealProgress.coerceIn(0f, WearPageRecessLimit)
     val pageScale = wearPanelPageScale(pageRecess)
     // Clear the preview so the closing panel reveals the page beneath it.
-    LaunchedEffect(panelDismissals) {
-        if (panelWasDismissed) {
-            lastDismissal = panelDismissals
-            cancelOpening()
-        }
-    }
     // The opening page publishes its reveal; the hosted menu publishes the reverse on closing.
     // Observe closing frames here, so they recompose and republish even after the finger lifts.
     val closingPull = 1f - closeProgress
     SideEffect {
+        if (panelWasDismissed) {
+            lastDismissal = panelDismissals
+            cancelOpening()
+        }
         if (hasOperationsPanel && screenActive && !panelHosted) {
             panelPull.floatValue = pageRecess.coerceIn(0f, 1f)
         }
         if (onClosePanel != null && screenActive && panelHosted) {
             panelPull.floatValue = closingPull
         }
-    }
-    // An inactive page retains its pull only while its menu is hosted.
-    LaunchedEffect(screenActive, panelHosted) {
+        // An inactive page retains its pull only while its menu is hosted.
         // An outgoing menu must not complete a delayed Back against the newly opened page.
-        if (!screenActive && onClosePanel != null) {
+        if (!screenActive && onClosePanel != null && (closingPanel || draggingPanel || pullOffset.floatValue != 0f || pullProgress.floatValue != 0f)) {
             closingPanel = false
             draggingPanel = false
             pullOffset.floatValue = 0f
             pullProgress.floatValue = 0f
         }
-        if (!screenActive && !panelHosted) {
+        if (!screenActive && !panelHosted && (openingPanel || pullOffset.floatValue != 0f || pullProgress.floatValue != 0f)) {
             cancelOpening()
         }
     }
@@ -252,7 +247,7 @@ fun WearList(
             title = pageTitle,
         )
     }
-    val animatedOffset by animateFloatAsState(
+    val animatedOffset = animateFloatAsState(
         pullOffset.floatValue,
         animationSpec = if (reduceMotion || pullOffset.floatValue != 0f) snap() else tween(180),
         label = "wear-boundary-pull",
@@ -348,7 +343,7 @@ fun WearList(
             Modifier.fillMaxSize().graphicsLayer {
                 translationY = when {
                     panelHosted && onClosePanel != null -> 0f
-                    !hasOperationsPanel || pullProgress.floatValue < 0f -> animatedOffset
+                    !hasOperationsPanel || pullProgress.floatValue < 0f -> animatedOffset.value
                     else -> 0f
                 }
             },

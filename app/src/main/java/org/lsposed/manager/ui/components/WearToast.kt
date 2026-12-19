@@ -14,9 +14,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -144,36 +145,46 @@ internal fun WearToastHost(state: WearToastState) {
 @Composable
 private fun WearRoundToast(message: String, paint: Paint) {
     val colors = MaterialTheme.colorScheme
-    Canvas(
-        Modifier.fillMaxSize().semantics {
-            contentDescription = message
-            liveRegion = LiveRegionMode.Polite
-        },
-    ) {
-        val thickness = 24.dp.toPx()
-        val radius = minOf(size.width, size.height) / 2 - 8.dp.toPx() - thickness / 2
-        val sweep = Math.toDegrees((paint.measureText(message) / radius).toDouble()).toFloat().plus(12f).coerceIn(20f, 140f)
-        val cx = size.width / 2
-        val cy = size.height / 2
-        drawIntoCanvas { canvas ->
-            val band = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-            val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = thickness
-                strokeCap = Paint.Cap.ROUND
-                color = colors.surfaceContainer.copy(alpha = 0.9f).toArgb()
+    val surfaceArgb = colors.surfaceContainer.copy(alpha = 0.9f).toArgb()
+    val outlineArgb = colors.outlineVariant.toArgb()
+    Spacer(
+        Modifier.fillMaxSize()
+            .semantics {
+                contentDescription = message
+                liveRegion = LiveRegionMode.Polite
             }
-            canvas.nativeCanvas.drawArc(band, 90f - sweep / 2, sweep, false, background)
-            val outline = Paint(background).apply {
-                strokeWidth = 0.8.dp.toPx()
-                color = colors.outlineVariant.toArgb()
-            }
-            val outer = RectF(band).apply { inset(-thickness / 2, -thickness / 2) }
-            canvas.nativeCanvas.drawArc(outer, 90f - sweep / 2, sweep, false, outline)
-            val baseline = radius + paint.textSize / 3
-            val path = Path().apply { addArc(cx - baseline, cy - baseline, cx + baseline, cy + baseline, 90f + sweep / 2, -sweep) }
-            val length = baseline * Math.toRadians(sweep.toDouble()).toFloat()
-            canvas.nativeCanvas.drawTextOnPath(message, path, (length - paint.measureText(message)) / 2, 0f, paint)
-        }
-    }
+            .drawWithCache {
+                val thickness = 24.dp.toPx()
+                val radius = minOf(size.width, size.height) / 2 - 8.dp.toPx() - thickness / 2
+                val textWidth = paint.measureText(message)
+                val sweep = Math.toDegrees((textWidth / radius).toDouble()).toFloat().plus(12f).coerceIn(20f, 140f)
+                val cx = size.width / 2
+                val cy = size.height / 2
+                val band = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+                val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = thickness
+                    strokeCap = Paint.Cap.ROUND
+                    color = surfaceArgb
+                }
+                val outline = Paint(background).apply {
+                    strokeWidth = 0.8.dp.toPx()
+                    color = outlineArgb
+                }
+                val outer = RectF(band).apply { inset(-thickness / 2, -thickness / 2) }
+                val baseline = radius + paint.textSize / 3
+                val path = Path().apply {
+                    addArc(cx - baseline, cy - baseline, cx + baseline, cy + baseline, 90f + sweep / 2, -sweep)
+                }
+                val length = baseline * Math.toRadians(sweep.toDouble()).toFloat()
+                val hOffset = (length - textWidth) / 2
+                onDrawBehind {
+                    drawIntoCanvas { canvas ->
+                        canvas.nativeCanvas.drawArc(band, 90f - sweep / 2, sweep, false, background)
+                        canvas.nativeCanvas.drawArc(outer, 90f - sweep / 2, sweep, false, outline)
+                        canvas.nativeCanvas.drawTextOnPath(message, path, hOffset, 0f, paint)
+                    }
+                }
+            },
+    )
 }

@@ -26,9 +26,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -174,8 +174,8 @@ private class PageIndicatorLayout(private val state: PagerState, private val pag
 @Composable
 fun WearScrollIndicator(state: TransformingLazyColumnState) {
     if (LocalConfiguration.current.isScreenRound) {
-        val reverseLayout by produceState(false, state) {
-            snapshotFlow { state.layoutInfo.reverseLayout }.collect { value = it }
+        val reverseLayout by remember(state) {
+            derivedStateOf { state.layoutInfo.reverseLayout }
         }
         MaterialScrollIndicator(state, reverseDirection = reverseLayout)
         return

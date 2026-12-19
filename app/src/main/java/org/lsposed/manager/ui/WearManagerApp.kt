@@ -274,32 +274,34 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                 localNotice.show(s(R.string.ui_file_picker_unavailable))
             }
         }
-        val services = UiServices(
-            openLink = { url ->
-                val uri = url.toUri()
-                if (uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.userInfo == null) {
-                    try { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                    catch (_: ActivityNotFoundException) { unavailableLink = url }
-                    catch (_: SecurityException) { unavailableLink = url }
-                } else unavailableLink = url
-            },
-            copy = { text ->
-                context.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText(s(R.string.app_name), text))
-                toast.show(s(R.string.ui_copied))
-            },
-            exportBackup = { module ->
-                rememberModule(module)
-                val name = "WSPosed-${module?.packageName ?: "backup"}.json.gz"
-                pick { export.launch(name) }
-            },
-            restoreBackup = { module ->
-                rememberModule(module)
-                pick { restore.launch(arrayOf("application/gzip", "application/x-gzip", "application/json", "application/octet-stream")) }
-            },
-             requestConfirmation = ::requestConfirm,
-            notice = { title, text -> notice = UiNotice(title, text) },
-        )
+        val services = remember(context, s, toast, export, restore) {
+            UiServices(
+                openLink = { url ->
+                    val uri = url.toUri()
+                    if (uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                        catch (_: ActivityNotFoundException) { unavailableLink = url }
+                        catch (_: SecurityException) { unavailableLink = url }
+                    } else unavailableLink = url
+                },
+                copy = { text ->
+                    context.getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText(s(R.string.app_name), text))
+                    toast.show(s(R.string.ui_copied))
+                },
+                exportBackup = { module ->
+                    rememberModule(module)
+                    val name = "WSPosed-${module?.packageName ?: "backup"}.json.gz"
+                    pick { export.launch(name) }
+                },
+                restoreBackup = { module ->
+                    rememberModule(module)
+                    pick { restore.launch(arrayOf("application/gzip", "application/x-gzip", "application/json", "application/octet-stream")) }
+                },
+                requestConfirmation = ::requestConfirm,
+                notice = { title, text -> notice = UiNotice(title, text) },
+            )
+        }
         val ambient = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
         WearNavigationScaffold(stack.last()) { menuOpen ->
             WearPageDisplay(stack, menuOpen) { route, navigation ->

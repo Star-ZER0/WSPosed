@@ -4,33 +4,31 @@ package org.lsposed.manager.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.navigationevent.NavigationEventInfo
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigationevent.NavigationEventHandler
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.navigationevent.NavigationEventHandler
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
@@ -107,14 +105,15 @@ internal fun WearOperationsHost(
     var wasOpen by remember { mutableStateOf(menuOpen) }
     val menuClosed = wasOpen && !menuOpen
     val currentDismissals = if (menuClosed) dismissals + 1 else dismissals
-    LaunchedEffect(menuOpen) {
-        if (wasOpen && !menuOpen) {
-            pull.floatValue = 0f
-            dismissals++
+    SideEffect {
+        if (wasOpen != menuOpen) {
+            if (wasOpen && !menuOpen) {
+                pull.floatValue = 0f
+                dismissals++
+            }
+            wasOpen = menuOpen
         }
-        wasOpen = menuOpen
     }
-    var height by remember { mutableFloatStateOf(1f) }
     val screenActive = LocalScreenIsActive.current
     val standalone = LocalWearHintRegistry.current == null
     val currentOpen by rememberUpdatedState(menuOpen)
@@ -152,13 +151,16 @@ internal fun WearOperationsHost(
             if (!menuClosed && menuKey != null && (menuOpen || pull.floatValue > 0f)) {
                 // Keep position while a child page covers the menu, but discard it when the reveal ends.
                 val stateHolder = rememberSaveableStateHolder()
-                val dim = WearPanelMaxDim * (pull.floatValue / WearPanelDimReach).coerceIn(0f, 1f)
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)).clearAndSetSemantics {})
+                Box(
+                    Modifier.fillMaxSize().drawBehind {
+                        val dim = WearPanelMaxDim * (pull.floatValue / WearPanelDimReach).coerceIn(0f, 1f)
+                        drawRect(Color.Black, alpha = dim)
+                    }.clearAndSetSemantics {},
+                )
                 Box(
                     Modifier.fillMaxSize().hierarchicalFocusGroup(active = menuActive && screenActive)
-                        .onSizeChanged { height = it.height.toFloat() }
                         .graphicsLayer {
-                            translationY = if (menuOpen) 0f else (pull.floatValue - 1f) * height
+                            translationY = if (menuOpen) 0f else (pull.floatValue - 1f) * size.height
                         }
                         .clipToBounds().then(if (menuActive) Modifier else Modifier.clearAndSetSemantics {}),
                 ) {

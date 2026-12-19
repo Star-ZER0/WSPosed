@@ -126,6 +126,14 @@ internal fun RepositoryScreen(
     }
     val icons = state.rememberCatalogApps()
     val installed = remember(state.modules) { state.modules.associateBy { it.packageName } }
+    val density = LocalDensity.current
+    val typography = MaterialTheme.typography
+    val repoIconSize = remember(density, typography) {
+        with(density) {
+            (typography.labelMedium.lineHeight.toDp() + typography.labelSmall.lineHeight.toDp())
+                .coerceAtLeast(ButtonDefaults.LargeIconSize)
+        }
+    }
     LaunchedEffect(state.repositoryNetwork) {
         if (state.repository.isEmpty() && !state.repositoryLoading && state.repositoryFailure == null) {
             actions.refreshRepository(forceRefresh = false)
@@ -178,15 +186,12 @@ internal fun RepositoryScreen(
                 }
                 WearEmptyState(spec, Icons.Rounded.SearchOff, s(R.string.ui_no_results))
             }
-            LazySegmentedColumn(modules, { it.packageName }) { module ->
+            LazySegmentedColumn(modules, { it.packageName }, contentType = { "repo-module" }) { module ->
                 val local = installed[module.packageName]
                 WearSettingsJumpPageWidget(
                     spec, module.name, { navigate(Destination("repo_detail", module.packageName)) },
                     iconContent = {
-                        val iconSize = with(LocalDensity.current) {
-                            MaterialTheme.typography.labelMedium.lineHeight.toDp() + MaterialTheme.typography.labelSmall.lineHeight.toDp()
-                        }.coerceAtLeast(ButtonDefaults.LargeIconSize)
-                        RepositoryModuleIcon(module.packageName, icons, iconSize, module.iconUrl)
+                        RepositoryModuleIcon(module.packageName, icons, repoIconSize, module.iconUrl)
                     },
                     largeIcon = true,
                     description = module.displaySummary(local),

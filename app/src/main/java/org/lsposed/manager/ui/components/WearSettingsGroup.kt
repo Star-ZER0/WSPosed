@@ -10,7 +10,12 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 fun <T> TransformingLazyColumnScope.LazySegmentedColumn(
     entries: List<T>,
     key: (T) -> Any,
+    contentType: (T) -> Any? = { "segmented-item" },
     content: @Composable TransformingLazyColumnItemScope.(T) -> Unit,
 ) {
-    items(count = entries.size, key = { key(entries[it]) }) { index -> content(entries[index]) }
+    items(
+        count = entries.size,
+        key = { key(entries[it]) },
+        contentType = { contentType(entries[it]) },
+    ) { index -> content(entries[index]) }
 }
