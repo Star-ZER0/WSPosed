@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   manager:
-    name: Assemble ${{ inputs.build_type }} APK
+    name: Assemble ${{ inputs.build_type }} ${{ inputs.package_module && 'APK and module ZIP' || 'APK' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -45,16 +45,14 @@ jobs:
         with:
           packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
 
-      - name: Build Manager APK
-        if: ${{ !inputs.package_module }}
-        run: ./gradlew :app:${{ inputs.build_type == 'release' && 'assembleRelease' || 'assembleDebug' }}
-
-      - name: Build Manager and module together
-        if: inputs.package_module
+      - name: ${{ inputs.package_module && 'Build Manager and module together' || 'Build Manager APK' }}
         env:
           BUILD_TYPE: ${{ inputs.build_type }}
+          PACKAGE_MODULE: ${{ inputs.package_module || false }}
         run: |
-          if [[ "$BUILD_TYPE" == release ]]; then
+          if [[ "$PACKAGE_MODULE" != true ]]; then
+            ./gradlew ":app:assemble${BUILD_TYPE^}"
+          elif [[ "$BUILD_TYPE" == release ]]; then
             # Prepare the engine in parallel with R8. Packaging requires the signed APK.
             ./gradlew :app:assembleRelease :module:engineManifest
           else

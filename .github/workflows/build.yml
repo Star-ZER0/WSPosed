@@ -19,8 +19,8 @@ permissions:
   contents: read
 
 jobs:
-  manager:
-    name: Build Manager
+  combined:
+    name: Build Manager and Module
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (!github.event.deleted && (github.ref_type == 'branch' || github.event.created))
