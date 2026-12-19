@@ -1,23 +1,18 @@
 package org.lsposed.manager.ui.screens
 
-import org.lsposed.manager.ui.components.WearActionButton
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.graphics.Color
-import androidx.wear.compose.material3.MaterialTheme
-import org.lsposed.manager.data.ModuleEntry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,30 +23,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.lazy.transformedHeight
-import org.lsposed.manager.ui.components.WearMenuPanel
-import androidx.wear.compose.material3.ButtonDefaults
 import org.lsposed.manager.R
 import org.lsposed.manager.data.ManagerActions
 import org.lsposed.manager.data.ManagerState
+import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.data.PackageAction
 import org.lsposed.manager.ui.Destination
 import org.lsposed.manager.ui.UiServices
 import org.lsposed.manager.ui.components.PackageIcon
+import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearAutoMarqueeText
 import org.lsposed.manager.ui.components.WearBadge
 import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearEmptyState
 import org.lsposed.manager.ui.components.WearIconAction
+import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearMenuCommand
+import org.lsposed.manager.ui.components.WearMenuPanel
 import org.lsposed.manager.ui.components.WearModuleSwipeActions
 import org.lsposed.manager.ui.components.WearOperationsHost
 import org.lsposed.manager.ui.components.WearOperationsState
@@ -136,10 +134,22 @@ internal fun ModulesScreen(
             isRefreshing = state.loading && state.modules.isNotEmpty(), isBusy = state.busy || state.loading,
             backToTop = true, listState = listState,
         ) { spec ->
-            if (search != null) item("search") {
+            if (search != null) item("search", contentType = "action") {
                 WearActionButton(spec, Icons.Rounded.Search, query, editSearch, colors = ButtonDefaults.filledTonalButtonColors())
             }
-            if (modules.isEmpty()) item("empty") {
+            if (search == null) item("module-actions", contentType = "button-group") {
+                WearIconButtonGroup(
+                    spec = spec,
+                    actions = buildList {
+                        add(WearIconAction(Icons.Rounded.Search, s(R.string.ui_search_modules), editSearch, primary = true))
+                        if (users.size > 1) {
+                            add(WearIconAction(Icons.Rounded.SwitchAccount, s(R.string.ui_select_user), { menu = "users" }))
+                        }
+                        add(WearIconAction(Icons.Rounded.Refresh, s(R.string.ui_refresh), actions::refresh, enabled = !state.loading))
+                    },
+                )
+            }
+            if (modules.isEmpty()) item("empty", contentType = "empty") {
                 WearEmptyState(spec, if (query.isBlank()) Icons.Rounded.Extension else Icons.Rounded.SearchOff,
                     s(if (query.isBlank()) R.string.ui_no_modules else R.string.ui_no_results))
             }
@@ -176,15 +186,17 @@ internal fun ModulesScreen(
                                 if (legacy) LegacyWarning(s(R.string.ui_legacy_api_badge))
                                 if (!legacy) WearBadge(
                                     "${s(R.string.ui_api)} ${entry.targetApi}",
-                                    horizontalPadding = 2.dp,
-                                    style = MaterialTheme.typography.bodyExtraSmall.copy(fontSize = 10.sp, lineHeight = 11.sp),
+                                    containerColor = if (entry.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = if (entry.enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    horizontalPadding = 5.dp,
+                                    style = MaterialTheme.typography.bodyExtraSmall,
                                 )
                             }
                         },
                         secondaryLabelContent = {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                                 itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
                                 WearAutoMarqueeText(
@@ -202,11 +214,11 @@ internal fun ModulesScreen(
 
 @Composable
 private fun LegacyWarning(text: String) {
-    val ink = Color(0xFF341900)
     WearBadge(
         text,
-        containerColor = Color(0xFFFFAD55),
-        contentColor = ink,
-        horizontalPadding = 4.dp,
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        horizontalPadding = 5.dp,
+        style = MaterialTheme.typography.bodyExtraSmall,
     )
 }

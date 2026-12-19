@@ -36,6 +36,9 @@ import org.lsposed.manager.BuildConfig
 import org.lsposed.manager.R
 import org.lsposed.manager.ui.UiServices
 import org.lsposed.manager.ui.components.WearActionButton
+import org.lsposed.manager.ui.components.WearBadge
+import org.lsposed.manager.ui.components.WearIconAction
+import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearScaledItem
 import org.lsposed.manager.ui.components.WearSettingsTextFieldWidget
@@ -61,19 +64,32 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
                     Image(icon, contentDescription = null, modifier = Modifier.size(iconSize))
                 }
             } }
-            item("identity") { WearScaledItem(spec) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            item("identity", contentType = "identity") { WearScaledItem(spec) {
+                val colors = MaterialTheme.colorScheme
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(s(R.string.app_name), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
+                        color = colors.primary, fontWeight = FontWeight.Bold)
+                    WearBadge(
+                        "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                        style = MaterialTheme.typography.labelMedium,
+                        horizontalPadding = 8.dp,
+                    )
                     Text(Build.MODEL, Modifier.padding(top = 2.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .8f))
+                        color = colors.onSurfaceVariant)
                 }
             } }
             wearGroupGap("identity-gap")
-            item("telegram") { WearActionButton(spec, Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/WSPosed") }, colors = settingsRowColors()) }
-            item("report") { WearActionButton(spec, Icons.Rounded.BugReport, s(R.string.ui_report), { report = !report }, colors = settingsRowColors()) }
+            item("about-actions", contentType = "button-group") {
+                WearIconButtonGroup(
+                    spec = spec,
+                    actions = listOf(
+                        WearIconAction(Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/WSPosed") }, primary = true),
+                        WearIconAction(Icons.Rounded.BugReport, s(R.string.ui_report), { report = !report }),
+                    ),
+                )
+            }
             if (report) {
                 item("description") { WearSettingsTextFieldWidget(spec, s(R.string.ui_problem_description), description,
                     multiline = true, placeholder = s(R.string.ui_problem_description_hint)) }

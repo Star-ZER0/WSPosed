@@ -13,8 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Rule
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.CheckBox
-import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FilterAlt
@@ -35,14 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.foundation.LocalScreenIsActive
@@ -50,8 +42,8 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.CheckboxButton
+import androidx.wear.compose.material3.CheckboxButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -59,6 +51,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import coil.ImageLoader
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.lsposed.manager.R
 import org.lsposed.manager.data.AppKey
 import org.lsposed.manager.data.ManagerActions
@@ -79,6 +72,7 @@ import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearDescriptionText
 import org.lsposed.manager.ui.components.WearEmptyState
 import org.lsposed.manager.ui.components.WearIconAction
+import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoRow
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearLoadFailureContent
@@ -172,7 +166,7 @@ internal fun ScopeScreen(
     val active = LocalScreenIsActive.current
     val listState = rememberTransformingLazyColumnState()
     val isScrolling = remember(listState) { { listState.isScrollInProgress } }
-    val headerItemCount = if (search != null) 3 else 2
+    val headerItemCount = 3
     LaunchedEffect(listState, apps, iconCache, imageLoader, appContext, headerItemCount) {
         if (apps.isEmpty()) return@LaunchedEffect
         snapshotFlow {
@@ -288,9 +282,32 @@ internal fun ScopeScreen(
                     }
                 }
             }
-            item("enable") {
+            item("enable", contentType = "switch") {
                 WearSettingsSwitchWidget(spec, s(R.string.ui_enable_module), module.enabled,
                     { actions.setModuleEnabled(module, it) }, writable)
+            }
+            if (search == null) item("scope-actions", contentType = "button-group") {
+                WearIconButtonGroup(
+                    spec = spec,
+                    actions = listOf(
+                        WearIconAction(
+                            icon = Icons.Rounded.Search,
+                            label = s(R.string.ui_search_apps),
+                            onClick = {
+                                navigate(
+                                    SearchInput(destination).copy(
+                                        user = user, system = showSystem, games = showGames,
+                                        modules = showModules, order = order, reverse = reverse,
+                                    ),
+                                )
+                            },
+                            primary = true,
+                        ),
+                        WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { panel = "filter" }),
+                        WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
+                        WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_operations), { panel = "main" }),
+                    ),
+                )
             }
             items(
                 apps,
@@ -352,7 +369,7 @@ internal fun ScopeScreen(
     }
 }
 
-// Adapted from BakaSU WearAppItem (GPL-3.0), Hanhan_awa.
+// Material 3 Expressive CheckboxButton row for scope targets.
 @Composable
 private fun TransformingLazyColumnItemScope.ScopeAppItem(
     spec: TransformationSpec,
@@ -369,47 +386,43 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
 ) {
     val title = app?.label ?: key.packageName
     val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
-    WearSettingsJumpPageWidget(
-        spec = spec,
-        title = title,
-        onClick = onClick,
-        modifier = Modifier.semantics {
-            role = Role.Checkbox
-            toggleableState = ToggleableState(checked)
-        },
+    val transformed = app == null || key.packageName == "system"
+    val colors = MaterialTheme.colorScheme
+    CheckboxButton(
+        checked = checked,
+        onCheckedChange = { onClick() },
         enabled = enabled,
-        transformed = app == null || key.packageName == "system",
-        colors = if (checked) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
-        largeIcon = true,
-        iconContent = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },
-        titleContent = {
-            Column(Modifier.fillMaxWidth().padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        modifier = (if (transformed) {
+            Modifier.transformedHeight(this, spec)
+                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
+        } else {
+            Modifier
+        }).fillMaxWidth(),
+        transformation = if (transformed) SurfaceTransformation(spec) else null,
+        colors = CheckboxButtonDefaults.checkboxButtonColors(),
+        contentPadding = ButtonDefaults.ButtonWithLargeIconContentPadding,
+        icon = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },
+        label = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 WearAutoMarqueeText(title)
                 WearAutoMarqueeText(
                     packageName,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (checked) colors.onPrimaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyExtraSmall,
                 )
             }
         },
-        secondaryLabelContent = if (recommended) {
+        secondaryLabel = if (recommended) {
             {
-                val colors = MaterialTheme.colorScheme
                 WearBadge(
                     requestedLabel,
-                    horizontalPadding = 2.dp,
+                    horizontalPadding = 6.dp,
                     marquee = true,
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary,
+                    containerColor = if (checked) colors.primary else colors.tertiaryContainer,
+                    contentColor = if (checked) colors.onPrimary else colors.onTertiaryContainer,
                 )
             }
         } else null,
-        trailingContent = {
-            Icon(
-                if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
-                contentDescription = null, modifier = Modifier.size(IconButtonDefaults.SmallIconSize),
-            )
-        },
     )
 }
 

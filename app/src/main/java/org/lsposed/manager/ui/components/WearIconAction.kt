@@ -17,6 +17,7 @@ import androidx.wear.compose.material3.ButtonGroupDefaults
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -38,6 +39,7 @@ fun TransformingLazyColumnItemScope.WearIconButtonGroup(
     spec: TransformationSpec,
     actions: List<WearIconAction>,
 ) {
+    val animatedShapes = IconButtonDefaults.animatedShapes()
     ButtonGroup(
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)
             .minimumVerticalContentPadding(ButtonGroupDefaults.minimumVerticalListContentPadding)
@@ -46,13 +48,29 @@ fun TransformingLazyColumnItemScope.WearIconButtonGroup(
     ) {
         actions.forEach { action ->
             val interaction = remember { MutableInteractionSource() }
-            val modifier = Modifier.animateWidth(interaction).semantics { selected = action.primary }
+            val modifier = Modifier
+                .then(if (action.primary && actions.size > 1) Modifier.weight(1.25f) else Modifier.weight(1f))
+                .animateWidth(interaction)
+                .semantics { selected = action.primary }
             val icon: @Composable BoxScope.() -> Unit = { Icon(action.icon, contentDescription = action.label) }
             if (action.primary) {
-                FilledIconButton(action.onClick, modifier, enabled = action.enabled, interactionSource = interaction, content = icon)
-            }
-            if (!action.primary) {
-                FilledTonalIconButton(action.onClick, modifier, enabled = action.enabled, interactionSource = interaction, content = icon)
+                FilledIconButton(
+                    onClick = action.onClick,
+                    modifier = modifier,
+                    enabled = action.enabled,
+                    shapes = animatedShapes,
+                    interactionSource = interaction,
+                    content = icon,
+                )
+            } else {
+                FilledTonalIconButton(
+                    onClick = action.onClick,
+                    modifier = modifier,
+                    enabled = action.enabled,
+                    shapes = animatedShapes,
+                    interactionSource = interaction,
+                    content = icon,
+                )
             }
         }
     }

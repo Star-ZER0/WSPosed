@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Tune
@@ -81,7 +80,7 @@ fun TransformingLazyColumnItemScope.WearModuleSwipeActions(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val active = LocalScreenIsActive.current
-    val actionShapes = IconButtonDefaults.shapes(RoundedCornerShape(50))
+    val actionShapes = IconButtonDefaults.animatedShapes()
     val currentScrolling by rememberUpdatedState(isScrolling)
     val revealed by remember(state) {
         derivedStateOf { state.currentValue != RevealValue.Covered || state.targetValue != RevealValue.Covered }

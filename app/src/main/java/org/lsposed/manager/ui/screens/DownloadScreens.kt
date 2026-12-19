@@ -44,6 +44,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -213,12 +214,15 @@ private fun WearModuleDownloadScreen(task: DownloadState, icon: @Composable (Dp)
                         style = statusStyle, maxLines = 1)
                     Text(
                         task.progressText(),
-                        style = titleStyle,
+                        style = MaterialTheme.typography.numeralMedium,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                     )
                 }
-                FilledTonalIconButton(onClick = onCancel) {
+                FilledTonalIconButton(
+                    onClick = onCancel,
+                    shapes = IconButtonDefaults.animatedShapes(),
+                ) {
                     Icon(Icons.Rounded.Close, s(R.string.ui_cancel))
                 }
             }

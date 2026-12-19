@@ -55,6 +55,8 @@ import org.lsposed.manager.ui.components.WearAutoMarqueeText
 import org.lsposed.manager.ui.components.WearBadge
 import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearEmptyState
+import org.lsposed.manager.ui.components.WearIconAction
+import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoCard
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearLoadFailureContent
@@ -216,10 +218,31 @@ internal fun LogsScreen(
             onOpenPanel = if (search == null) ({ menu = "main" }) else null,
             hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
         ) { spec ->
-            if (search != null) item("search") {
+            if (search != null) item("search", contentType = "action") {
                 WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search.copy(level = levelFilter)) }, colors = ButtonDefaults.filledTonalButtonColors())
             }
-            if (levelFilter.isNotEmpty()) item("filter") {
+            if (search == null) item("log-actions", contentType = "button-group") {
+                WearIconButtonGroup(
+                    spec = spec,
+                    actions = listOf(
+                        WearIconAction(
+                            icon = Icons.Rounded.Search,
+                            label = s(R.string.ui_search_logs),
+                            onClick = { navigate(SearchInput(Destination("logs"), query = query, level = levelFilter)) },
+                            primary = true,
+                        ),
+                        WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { menu = "filter" }),
+                        WearIconAction(Icons.AutoMirrored.Rounded.ViewList, s(R.string.ui_log_view), { menu = "display" }),
+                        WearIconAction(
+                            icon = Icons.Rounded.Refresh,
+                            label = s(R.string.ui_refresh),
+                            onClick = { actions.refreshLogs(state.logVerbose) },
+                            enabled = state.frameworkAvailable && !busy,
+                        ),
+                    ),
+                )
+            }
+            if (levelFilter.isNotEmpty()) item("filter", contentType = "action") {
                 WearSettingsJumpPageWidget(spec, levelFilter, { menu = "filter" }, icon = Icons.Rounded.FilterAlt, enabled = !busy)
             }
             if (state.logFailure != null) item("failure") {
@@ -274,7 +297,15 @@ internal fun LogsScreen(
                                 }
                             },
                             subtitle = entry.level?.let { level ->
-                                { WearBadge(level, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer) }
+                                {
+                                    val (badgeBg, badgeFg) = when (level) {
+                                        "E", "F", "A" -> colors.errorContainer to colors.onErrorContainer
+                                        "W" -> colors.tertiaryContainer to colors.onTertiaryContainer
+                                        "I" -> colors.primaryContainer to colors.onPrimaryContainer
+                                        else -> colors.secondaryContainer to colors.onSecondaryContainer
+                                    }
+                                    WearBadge(level, containerColor = badgeBg, contentColor = badgeFg)
+                                }
                             },
                             content = {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

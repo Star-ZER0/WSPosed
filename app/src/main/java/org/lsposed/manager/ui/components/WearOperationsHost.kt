@@ -32,6 +32,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
+import androidx.wear.compose.material3.MaterialTheme
 
 internal class WearOperationsState {
     var hintTarget by mutableFloatStateOf(0f)
@@ -77,7 +78,11 @@ internal fun wearPanelReveal(
             opening -> 1f
             else -> (pullPixels / height.coerceAtLeast(1f)).coerceIn(0f, 1f)
         },
-        animationSpec = if (LocalReduceMotion.current || dragging || hosted || dismissed || (pullPixels > 0f && !opening)) snap() else tween(180),
+        animationSpec = if (LocalReduceMotion.current || dragging || hosted || dismissed || (pullPixels > 0f && !opening)) {
+            snap()
+        } else {
+            MaterialTheme.motionScheme.fastSpatialSpec()
+        },
         label = "wear-panel-reveal",
         finishedListener = { if (opening && it == 1f && active) onOpen() },
     )

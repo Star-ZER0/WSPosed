@@ -15,7 +15,7 @@ internal data class UiAppearance(
     val language: String = "",
     val dynamic: Boolean = true,
     val seed: Int = 0xFF4A672D.toInt(),
-    val style: PaletteStyle = PaletteStyle.TonalSpot,
+    val style: PaletteStyle = PaletteStyle.Expressive,
     val spec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2025,
     val blockObscuredTouches: Boolean = true,
     val scale: Float = 1f,

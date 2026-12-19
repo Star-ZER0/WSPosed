@@ -39,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.FilledTonalIconButton
+import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import org.lsposed.manager.R
@@ -83,8 +85,8 @@ internal fun WearSearchPage(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             onKeyboardAction = { submit(query.text.toString()) },
                             modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.Height)
-                                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
-                                .padding(12.dp).semantics { contentDescription = title },
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                                .padding(horizontal = 16.dp, vertical = 12.dp).semantics { contentDescription = title },
                             decorator = { field ->
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (query.text.isEmpty()) Text(s(R.string.ui_search_input), color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -93,7 +95,12 @@ internal fun WearSearchPage(
                                 }
                             },
                         )
-                        FilledTonalIconButton(onClick = { submit(query.text.toString()) }, enabled = query.text.isNotBlank(), modifier = Modifier.size(ButtonDefaults.Height)) {
+                        FilledIconButton(
+                            onClick = { submit(query.text.toString()) },
+                            enabled = query.text.isNotBlank(),
+                            shapes = IconButtonDefaults.animatedShapes(),
+                            modifier = Modifier.size(ButtonDefaults.Height),
+                        ) {
                             Icon(Icons.Rounded.Search, contentDescription = title)
                         }
                     }

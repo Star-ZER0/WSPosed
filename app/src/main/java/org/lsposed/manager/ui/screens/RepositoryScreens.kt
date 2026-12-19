@@ -171,10 +171,26 @@ internal fun RepositoryScreen(
             isRefreshing = loading && state.repository.isNotEmpty(),
             isBusy = loading || state.busy || state.loading, backToTop = true,
         ) { spec ->
-            if (search != null) item("search") {
+            if (search != null) item("search", contentType = "action") {
                 WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
             }
-            if (failure != null) item("retry") {
+            if (search == null) item("repo-actions", contentType = "button-group") {
+                WearIconButtonGroup(
+                    spec = spec,
+                    actions = listOf(
+                        WearIconAction(
+                            icon = Icons.Rounded.Search,
+                            label = s(R.string.ui_search_repository),
+                            onClick = { navigate(SearchInput(Destination("repository"), repositorySort = sort)) },
+                            primary = true,
+                        ),
+                        WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
+                        WearIconAction(Icons.Rounded.Download, s(R.string.ui_downloads), { navigate(DownloadsRoute) }),
+                        WearIconAction(Icons.Rounded.Refresh, s(R.string.ui_refresh), { actions.refreshRepository() }, enabled = !loading),
+                    ),
+                )
+            }
+            if (failure != null) item("retry", contentType = "retry") {
                 WearRetryButton(spec, s(R.string.ui_repo_failed), repositoryFailureReason(failure, s), !loading) {
                     actions.refreshRepository()
                 }
