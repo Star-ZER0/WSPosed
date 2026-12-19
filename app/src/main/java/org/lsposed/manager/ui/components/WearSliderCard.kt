@@ -1,4 +1,4 @@
-// Adapted from BakaSU Wear (GPL-3.0), for Wear LSPosed.
+// Adapted from BakaSU Wear (GPL-3.0), for WSPosed.
 package org.lsposed.manager.ui.components
 
 import androidx.compose.foundation.background

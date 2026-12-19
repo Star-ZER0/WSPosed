@@ -444,7 +444,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     private fun exportFile(prefix: String, extension: String): File {
         val directory = File(context.cacheDir, "export").apply { mkdirs() }
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-        return File(directory, "wear-lsposed-$prefix-$timestamp-${UUID.randomUUID().toString().take(8)}.$extension")
+        return File(directory, "wsposed-$prefix-$timestamp-${UUID.randomUUID().toString().take(8)}.$extension")
     }
 
     private fun writeFd(file: File, action: (ParcelFileDescriptor) -> Unit) {

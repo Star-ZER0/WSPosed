@@ -72,7 +72,7 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
                 }
             } }
             wearGroupGap("identity-gap")
-            item("telegram") { WearActionButton(spec, Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/LSPosed") }, colors = settingsRowColors()) }
+            item("telegram") { WearActionButton(spec, Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/WSPosed") }, colors = settingsRowColors()) }
             item("report") { WearActionButton(spec, Icons.Rounded.BugReport, s(R.string.ui_report), { report = !report }, colors = settingsRowColors()) }
             if (report) {
                 item("description") { WearSettingsTextFieldWidget(spec, s(R.string.ui_problem_description), description,

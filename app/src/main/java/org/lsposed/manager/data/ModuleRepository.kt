@@ -758,7 +758,7 @@ class ModuleRepository internal constructor(context: Context, private val client
 
     private companion object {
         const val TAG = "ModuleRepository"
-        const val USER_AGENT = "WearLSPosedManager"
+        const val USER_AGENT = "WSPosed"
         const val PREF_CDN = "cdn"
         const val PREF_DOH = "dns-over-https"
         const val PRIMARY = "https://modules.lsposed.org/"

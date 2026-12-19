@@ -290,7 +290,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
             },
             exportBackup = { module ->
                 rememberModule(module)
-                val name = "LSPosed-${module?.packageName ?: "backup"}.json.gz"
+                val name = "WSPosed-${module?.packageName ?: "backup"}.json.gz"
                 pick { export.launch(name) }
             },
             restoreBackup = { module ->

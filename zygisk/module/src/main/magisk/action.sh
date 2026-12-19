@@ -16,7 +16,7 @@ if ! wearlspm_cache_path || ! wearlspm_cache_ready; then
 fi
 
 # Use the framework's own parasitic launch trigger, also on watches without a dialer.
-printf 'Cache ready. Opening the LSPosed manager...\n'
+printf 'Cache ready. Opening WSPosed...\n'
 if [ "$(getprop ro.build.version.sdk)" -ge 29 ]; then
     action=android.telephony.action.SECRET_CODE
 else

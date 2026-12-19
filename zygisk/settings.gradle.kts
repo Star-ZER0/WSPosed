@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Zygisk-WearLSPM"
+rootProject.name = "Zygisk-WSPosed"
 include(":module", ":patcher")

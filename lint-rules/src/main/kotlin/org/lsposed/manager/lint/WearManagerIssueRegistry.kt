@@ -9,9 +9,9 @@ internal const val COMPONENTS = "org.lsposed.manager.ui.components"
 class WearManagerIssueRegistry : IssueRegistry() {
     override val api = CURRENT_API
     override val vendor = Vendor(
-        vendorName = "LSPosed",
+        vendorName = "WSPosed",
         identifier = "org.lsposed.manager.lint",
-        feedbackUrl = "https://github.com/Star-ZER0/WearLSPosedManager_priv/issues",
+        feedbackUrl = "https://github.com/Star-ZER0/WSPosed/issues",
     )
     override val issues = listOf(
         WearComponentDetector.DIRECT_PAGER,
