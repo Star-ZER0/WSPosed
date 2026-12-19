@@ -6,30 +6,212 @@ on:
     tags: ['v**']
   workflow_dispatch:
     inputs:
+      target:
+        description: Build target
+        type: choice
+        default: all
+        options: [all, manager, zygisk]
       build_type:
         description: APK build type
         type: choice
-        required: true
         default: debug
-        options:
-          - debug
-          - release
+        options: [debug, release]
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: all
+      build_type:
+        type: string
+        default: debug
+    secrets:
+      KEYSTORE_BASE64:
+        required: false
+      KEYSTORE_PASSWORD:
+        required: false
+      KEY_ALIAS:
+        required: false
+      KEY_PASSWORD:
+        required: false
 
 permissions:
   contents: read
 
+env:
+  BUILD_TYPE: ${{ inputs.build_type || (github.ref_type == 'tag' && 'release' || 'debug') }}
+
 jobs:
-  combined:
-    name: Build Manager and Module
+  manager:
+    name: Build Manager APK
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (!github.event.deleted && (github.ref_type == 'branch' || github.event.created))
-    uses: ./.github/workflows/manager.yml
-    with:
-      package_module: true
-      build_type: ${{ inputs.build_type || (github.ref_type == 'tag' && 'release' || 'debug') }}
-    secrets:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      !github.event.deleted && (inputs.target || 'all') != 'zygisk'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
+
+      - name: Build and export Manager APK
+        run: ./gradlew ":app:assemble${BUILD_TYPE^}"
+
+      - name: Sign and verify release APK
+        if: env.BUILD_TYPE == 'release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}"
+          : "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS}"
+          : "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+
+          keystore=$(mktemp "$RUNNER_TEMP/manager.XXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out out/manager-signed.apk out/manager.apk
+          "$apksigner" verify out/manager-signed.apk
+          mv out/manager-signed.apk out/manager.apk
+
+      - name: Upload Manager build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: manager-build
+          path: out/manager.apk
+          if-no-files-found: error
+
+  zygisk:
+    name: Build Zygisk module contents
+    if: >-
+      !github.event.deleted && (inputs.target || 'all') != 'manager'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-37.0 build-tools;37.0.0
+
+      - name: Build and export Zygisk module contents
+        run: ./zygisk/gradlew -p zygisk :module:exportModule
+
+      - name: Upload Zygisk build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: zygisk-build
+          path: out/module/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  checks:
+    name: Lint and unit tests
+    if: >-
+      !github.event.deleted && (inputs.target || 'all') != 'zygisk'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
+
+      - name: Check packaging tools
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Run Lint and unit tests
+        env:
+          BUILD_TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          tasks=(":app:lint${BUILD_TYPE^}" ":app:test${BUILD_TYPE^}UnitTest" :lint-rules:test)
+          if [[ "$BUILD_TARGET" == all ]]; then
+            tasks+=(:module:check :patcher:check)
+          fi
+          if [[ "$BUILD_TYPE" == release ]]; then
+            tasks+=(:app:verifyReleaseBaselineProfile)
+          fi
+          ./gradlew "${tasks[@]}"
+
+      - name: Upload check reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            lint-rules/build/reports/
+            lint-rules/build/test-results/
+            zygisk/module/build/reports/
+            zygisk/module/build/test-results/
+            zygisk/patcher/build/reports/
+            zygisk/patcher/build/test-results/
+
+  package:
+    name: Package build outputs
+    needs: [manager, zygisk]
+    if: >-
+      always() && !cancelled() && !github.event.deleted &&
+      ((inputs.target || 'all') == 'zygisk' || needs.manager.result == 'success') &&
+      ((inputs.target || 'all') == 'manager' || needs.zygisk.result == 'success')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download Manager build output
+        if: (inputs.target || 'all') != 'zygisk'
+        uses: actions/download-artifact@v8
+        with:
+          name: manager-build
+          path: out/
+
+      - name: Download Zygisk build output
+        if: (inputs.target || 'all') != 'manager'
+        uses: actions/download-artifact@v8
+        with:
+          name: zygisk-build
+          path: out/module/
+
+      - uses: android-actions/setup-android@v4
+        if: (inputs.target || 'all') == 'all'
+        with:
+          packages: build-tools;37.0.0
+
+      - name: Package and verify outputs
+        env:
+          BUILD_TARGET: ${{ inputs.target || 'all' }}
+        run: python3 tools/package.py --target "$BUILD_TARGET"
+
+      - name: Upload Manager APK
+        if: (inputs.target || 'all') != 'zygisk'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/manager.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload module ZIP
+        if: (inputs.target || 'all') != 'manager'
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          if-no-files-found: error

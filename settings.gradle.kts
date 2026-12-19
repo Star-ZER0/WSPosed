@@ -20,7 +20,7 @@ dependencyResolutionManagement {
 rootProject.name = "WSPosed"
 
 // :app is the manager APK; :module is the Magisk module (with its
-// Android bootstrap) that packages it; :patcher is the on-device DEX engine
+// Android bootstrap) that exports its compiled contents; :patcher is the on-device DEX engine
 // shipped inside the module as patcher.jar. buildSrc holds shared build logic.
 include(":app", ":baselineprofile", ":lint-rules")
 include(":module")

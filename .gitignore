@@ -15,6 +15,8 @@ local.properties
 /.DS_Store
 /build/
 /dist/
+/out/
+__pycache__/
 /manager.apk
 /zygisk/buildSrc/build/
 /zygisk/patcher/build/

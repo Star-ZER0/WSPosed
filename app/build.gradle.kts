@@ -60,6 +60,11 @@ android {
         aidl = false
     }
 
+    lint {
+        // The checks job runs full Lint independently of APK assembly.
+        checkReleaseBuilds = false
+    }
+
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
         // Robolectric's native curved-text rendering uses the direct buffer address on JDK 17+.
@@ -165,13 +170,24 @@ abstract class VerifyReleaseBaselineProfile : DefaultTask() {
     }
 }
 
-androidComponents.onVariants(androidComponents.selector().withName("release")) { variant ->
+androidComponents.onVariants { variant ->
+    if (variant.name !in setOf("debug", "release")) return@onVariants
+    val variantTaskName = variant.name.replaceFirstChar { it.uppercaseChar() }
     val outputName = variant.outputs.single().outputFileName
-    val releaseApk = variant.artifacts.get(SingleArtifact.APK).map { it.file(outputName.get()) }
+    val apkFile = variant.artifacts.get(SingleArtifact.APK).map { it.file(outputName.get()) }
+    val exportApk = tasks.register<Copy>("export${variantTaskName}Apk") {
+        group = "build"
+        description = "Export the ${variant.name} manager APK to out/manager.apk."
+        from(apkFile) { rename { "manager.apk" } }
+        into(rootProject.layout.projectDirectory.dir("out"))
+    }
+    tasks.matching { it.name == "assemble$variantTaskName" }.configureEach { dependsOn(exportApk) }
+
+    if (variant.name != "release") return@onVariants
     val verifyProfile = tasks.register<VerifyReleaseBaselineProfile>("verifyReleaseBaselineProfile") {
         group = "verification"
-        apk.set(releaseApk)
+        apk.set(apkFile)
         rules.set(layout.projectDirectory.file("src/main/generated/baselineProfiles/baseline-prof.txt"))
     }
-    tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verifyProfile) }
+    tasks.matching { it.name == "check" }.configureEach { dependsOn(verifyProfile) }
 }
