@@ -3,8 +3,9 @@ package org.lsposed.manager.ui.screens
 
 import org.lsposed.manager.ui.components.WearActionButton
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -40,11 +41,16 @@ import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TextToggleButton
+import androidx.wear.compose.material3.TextToggleButtonDefaults
 import androidx.wear.compose.material3.TitleCard
+import org.lsposed.manager.ui.components.WearOutlinedInfoCard
+import org.lsposed.manager.ui.components.WearScaledItem
 import kotlinx.coroutines.launch
 import org.lsposed.manager.R
 import org.lsposed.manager.data.ManagerActions
@@ -161,7 +167,7 @@ internal fun LogsScreen(
         menuActive = active && search == null && menu.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
-            if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
+            if (menu == "filter") WearMenuPanel(7, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
                 item("mode") { WearSectionHeader(spec, s(R.string.ui_log_mode)) }
                 items(listOf(false, true), key = { "mode:$it" }, contentType = { "radio-choice" }) { verbose ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
@@ -174,13 +180,38 @@ internal fun LogsScreen(
                     }
                 }
                 item("level") { WearSectionHeader(spec, s(R.string.ui_filter)) }
-                items(listOf("", "V", "D", "I", "W", "E", "F"), key = { "level:$it" }, contentType = { "radio-choice" }) { level ->
+                item("level:all") {
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
                         RadioButton(
-                            selected = levelFilter == level, onSelect = { submit(true) { levelFilter = level } }, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth(), transformation = SurfaceTransformation(spec),
-                            label = { WearAutoMarqueeText(level.ifEmpty { s(R.string.ui_all_channels) }) },
+                            selected = levelFilter.isEmpty(),
+                            onSelect = { submit(true) { levelFilter = "" } },
+                            enabled = enabled,
+                            modifier = Modifier.fillMaxWidth(),
+                            transformation = SurfaceTransformation(spec),
+                            label = { WearAutoMarqueeText(s(R.string.ui_all_channels)) },
                         )
+                    }
+                }
+                listOf(listOf("V", "D", "I"), listOf("W", "E", "F")).forEachIndexed { rowIndex, levels ->
+                    item("level-row:$rowIndex", contentType = "level-toggle-row") {
+                        WearScaledItem(spec) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                levels.forEach { level ->
+                                    TextToggleButton(
+                                        checked = levelFilter == level,
+                                        onCheckedChange = { checked -> submit(true) { levelFilter = if (checked) level else "" } },
+                                        enabled = enabled,
+                                        shapes = TextToggleButtonDefaults.variantAnimatedShapes(),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(level)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -233,12 +264,6 @@ internal fun LogsScreen(
                         ),
                         WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { menu = "filter" }),
                         WearIconAction(Icons.AutoMirrored.Rounded.ViewList, s(R.string.ui_log_view), { menu = "display" }),
-                        WearIconAction(
-                            icon = Icons.Rounded.Refresh,
-                            label = s(R.string.ui_refresh),
-                            onClick = { actions.refreshLogs(state.logVerbose) },
-                            enabled = state.frameworkAvailable && !busy,
-                        ),
                     ),
                 )
             }
@@ -277,14 +302,14 @@ internal fun LogsScreen(
                     return@items
                 }
                 if (raw) {
-                    WearInfoCard(spec) {
+                    WearOutlinedInfoCard(spec) {
                         Text(entry.line, if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
                             softWrap = wrap, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                     }
                     return@items
                 }
                 val colors = MaterialTheme.colorScheme
-                WearRefreshItem(spec) {
+                WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)) {
                         TitleCard(
                             onClick = { navigate(Destination("log_detail", tag = entry.key)) },
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), transformation = SurfaceTransformation(spec),
@@ -341,7 +366,7 @@ internal fun LogDetailScreen(state: ManagerState, key: String, onBack: () -> Uni
         }
         item { WearPageHeader(spec, entry.frame?.target ?: entry.title) }
         item {
-            WearInfoCard(spec) {
+            WearOutlinedInfoCard(spec) {
                 Text(entry.line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
         }

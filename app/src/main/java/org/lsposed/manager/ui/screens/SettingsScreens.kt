@@ -69,6 +69,9 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -76,6 +79,7 @@ import androidx.wear.compose.material3.IconToggleButton
 import androidx.wear.compose.material3.IconToggleButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import org.lsposed.manager.ui.components.WearOutlinedInfoCard
 import com.materialkolor.dynamiccolor.ColorSpec
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -144,12 +148,7 @@ internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navig
 }
 
 @Composable
-internal fun settingsRowColors() = ButtonDefaults.filledTonalButtonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    secondaryContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+internal fun settingsRowColors() = ButtonDefaults.filledTonalButtonColors()
 
 @Composable
 internal fun SettingsDetailScreen(
@@ -210,7 +209,7 @@ internal fun SettingsDetailScreen(
                     label = { languageName(it, s(R.string.ui_system_default)) }, leadingContent = {
                         if (contributors.isNotBlank() && contributors !in setOf("null", "невалидно")) {
                             item("translators") {
-                                WearInfoCard(spec) {
+                                WearOutlinedInfoCard(spec) {
                                     TranslationRow(Icons.Filled.Groups, s(R.string.ui_translators), contributors)
                                 }
                             }
@@ -218,7 +217,10 @@ internal fun SettingsDetailScreen(
                         item("translate") {
                             Card(
                                 onClick = { services.openLink("https://github.com/LSPosed/LSPosed_translations") },
-                                modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .transformedHeight(this, spec)
+                                    .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
                                 transformation = SurfaceTransformation(spec),
                                 contentPadding = PaddingValues(10.dp),
                                 shape = MaterialTheme.shapes.large,
@@ -356,7 +358,16 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
                 label = { it.label }, onChoose = { choose(it.name) })
         },
     ) { open ->
-        WearList(pageTitle = s(R.string.ui_theme), onBack = back, tonalFooter = true) { spec ->
+        val scaleModified = pendingScale != appearance.scale
+        WearList(
+            pageTitle = s(R.string.ui_theme),
+            onBack = if (scaleModified) null else back,
+            tonalFooter = !scaleModified,
+            onConfirm = if (scaleModified) ({ onAppearance(appearance.copy(scale = pendingScale)) }) else null,
+            confirmLabel = s(R.string.ui_apply),
+            confirmIcon = Icons.Filled.Check,
+            confirmEnabled = scaleModified,
+        ) { spec ->
             if (supportsDynamicColor) item("dynamic") { WearSettingsSwitchWidget(spec, s(R.string.ui_dynamic_color), appearance.dynamic,
                 { onAppearance(appearance.copy(dynamic = it)) }, secondaryLabel = s(R.string.ui_dynamic_color_description), icon = Icons.Filled.Palette) }
             item("palette") { WearSettingsJumpPageWidget(spec, s(R.string.ui_palette_style), { open(SettingsChoice.Palette) },
@@ -417,24 +428,23 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
                     modified = pendingScale != appearance.scale,
                 )
             }
-            item("scale-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(
-                            icon = Icons.Filled.Check,
-                            label = s(R.string.ui_apply),
-                            onClick = { onAppearance(appearance.copy(scale = pendingScale)) },
-                            enabled = pendingScale != appearance.scale,
-                            primary = true,
-                        ),
-                        WearIconAction(
-                            icon = Icons.Filled.Restore,
-                            label = s(R.string.ui_system_default),
-                            onClick = { pendingScale = 1f },
-                            enabled = pendingScale != 1f,
-                        ),
-                    ),
+            if (pendingScale != 1f) item("scale-reset", contentType = "compact-action") {
+                CompactButton(
+                    onClick = { pendingScale = 1f },
+                    colors = ButtonDefaults.outlinedButtonColors(),
+                    border = ButtonDefaults.outlinedButtonBorder(enabled = true),
+                    modifier = Modifier
+                        .transformedHeight(this, spec)
+                        .minimumVerticalContentPadding(CompactButtonDefaults.minimumVerticalListContentPadding),
+                    transformation = SurfaceTransformation(spec),
+                    icon = {
+                        Icon(
+                            Icons.Filled.Restore,
+                            contentDescription = null,
+                            modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
+                        )
+                    },
+                    label = { Text(s(R.string.ui_system_default)) },
                 )
             }
         }

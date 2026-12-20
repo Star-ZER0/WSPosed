@@ -67,7 +67,7 @@ internal val WearOperationsHintExit = 8.dp
 internal fun animatedWearHintAmount(target: Float): State<Float> {
     return animateFloatAsState(
         target,
-        animationSpec = if (LocalReduceMotion.current) snap() else tween(240, easing = LinearEasing),
+        animationSpec = if (LocalReduceMotion.current) snap() else MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "wear-hint-amount",
     )
 }

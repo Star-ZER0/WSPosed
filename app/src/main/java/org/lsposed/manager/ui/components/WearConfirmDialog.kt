@@ -48,12 +48,13 @@ internal fun WearConfirmDialog(
             onCancel()
         }
     }
+    val transformationSpec = rememberWearTransformationSpec()
     AlertDialog(
         visible = visible && !closed,
         onDismissRequest = cancel,
         verticalArrangement = WearDialogVerticalArrangement,
         contentPadding = wearDialogContentPadding(),
-        transformationSpec = rememberWearTransformationSpec(),
+        transformationSpec = transformationSpec,
         icon = {
             WearDialogIcon(
                 if (destructive) Icons.Rounded.Error else Icons.Rounded.Info,
@@ -84,7 +85,9 @@ internal fun WearConfirmDialog(
         },
     ) {
         if (message.isNotBlank()) item("message") {
-            Text(message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            WearScaledItem(transformationSpec) {
+                Text(message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            }
         }
     }
 }

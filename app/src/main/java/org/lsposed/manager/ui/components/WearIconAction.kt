@@ -53,21 +53,42 @@ fun TransformingLazyColumnItemScope.WearIconButtonGroup(
                 .animateWidth(interaction)
                 .semantics { selected = action.primary }
             val icon: @Composable BoxScope.() -> Unit = { Icon(action.icon, contentDescription = action.label) }
+            val colors = androidx.wear.compose.material3.MaterialTheme.colorScheme
             if (action.primary) {
                 FilledIconButton(
                     onClick = action.onClick,
+                    onLongClick = action.onLongClick,
+                    onLongClickLabel = action.onLongClickLabel,
                     modifier = modifier,
                     enabled = action.enabled,
                     shapes = animatedShapes,
+                    colors = if (action.destructive) {
+                        IconButtonDefaults.filledIconButtonColors(
+                            containerColor = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        )
+                    } else {
+                        IconButtonDefaults.filledIconButtonColors()
+                    },
                     interactionSource = interaction,
                     content = icon,
                 )
             } else {
                 FilledTonalIconButton(
                     onClick = action.onClick,
+                    onLongClick = action.onLongClick,
+                    onLongClickLabel = action.onLongClickLabel,
                     modifier = modifier,
                     enabled = action.enabled,
                     shapes = animatedShapes,
+                    colors = if (action.destructive) {
+                        IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        )
+                    } else {
+                        IconButtonDefaults.filledTonalIconButtonColors()
+                    },
                     interactionSource = interaction,
                     content = icon,
                 )

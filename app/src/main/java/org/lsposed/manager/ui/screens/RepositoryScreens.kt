@@ -49,7 +49,15 @@ import org.lsposed.manager.ui.components.WearSettingsJumpPageWidget
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.compose.foundation.layout.size
+import org.lsposed.manager.ui.components.WearOutlinedInfoCard
 import org.lsposed.manager.ui.components.LazySegmentedColumn
 import org.lsposed.manager.ui.components.WearChoicePage
 import org.lsposed.manager.ui.components.WearCommandPanel
@@ -186,7 +194,6 @@ internal fun RepositoryScreen(
                         ),
                         WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
                         WearIconAction(Icons.Rounded.Download, s(R.string.ui_downloads), { navigate(DownloadsRoute) }),
-                        WearIconAction(Icons.Rounded.Refresh, s(R.string.ui_refresh), { actions.refreshRepository() }, enabled = !loading),
                     ),
                 )
             }
@@ -384,10 +391,25 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                     val isExpanded = key in expanded
                     item(key = "release:$key") { WearSectionHeader(spec, release.name.ifBlank { release.tag }) }
                     item(key = "release_info:$key") {
-                        WearInfoCard(spec) {
-                            if (release.publishedAt.isNotBlank()) Text(release.publishedAt, style = MaterialTheme.typography.labelSmall)
-                            Text(s(R.string.ui_release_channel, s.channelLabel(release.channel)), style = MaterialTheme.typography.labelSmall)
-                            if (release.prerelease) Text(s(R.string.ui_prerelease), style = MaterialTheme.typography.labelSmall)
+                        TitleCard(
+                            title = { Text(release.name.ifBlank { release.tag }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            time = release.publishedAt.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                            subtitle = {
+                                Text(
+                                    listOfNotNull(
+                                        s(R.string.ui_release_channel, s.channelLabel(release.channel)),
+                                        s(R.string.ui_prerelease).takeIf { release.prerelease },
+                                    ).joinToString(" · "),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, spec)
+                                .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
+                            transformation = SurfaceTransformation(spec),
+                        ) {
                             if (isExpanded && release.description.isNotBlank()) {
                                 val description = remember(release.description) {
                                     if (release.description.trimStart().startsWith("<")) {
@@ -403,9 +425,29 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
                         }
                     }
                     if (release.description.isNotBlank()) item(key = "release_expand:$key") {
-                        WearActionButton(spec, Icons.Filled.Description,
-                            s(if (isExpanded) R.string.ui_collapse_release_notes else R.string.ui_release_notes),
-                            { expanded = if (isExpanded) expanded - key else expanded + key })
+                        CompactButton(
+                            onClick = { expanded = if (isExpanded) expanded - key else expanded + key },
+                            colors = if (isExpanded) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.outlinedButtonColors(),
+                            border = if (isExpanded) null else ButtonDefaults.outlinedButtonBorder(enabled = true),
+                            modifier = Modifier
+                                .transformedHeight(this, spec)
+                                .minimumVerticalContentPadding(CompactButtonDefaults.minimumVerticalListContentPadding),
+                            transformation = SurfaceTransformation(spec),
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Description,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    s(if (isExpanded) R.string.ui_collapse_release_notes else R.string.ui_release_notes),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
                     }
                     if (release.assets.isEmpty()) item(key = "no_assets:$key") {
                         WearEmptyState(spec, Icons.Rounded.Download, s(R.string.ui_no_assets))
@@ -423,7 +465,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             null -> Unit
             RepositorySection.INFORMATION -> {
                 item(key = "information") {
-                    WearInfoCard(spec) {
+                    WearOutlinedInfoCard(spec) {
                         Text(module.packageName, style = MaterialTheme.typography.titleSmall)
                         module.displaySummary(local)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         if (version.isNotBlank()) Text(version, style = MaterialTheme.typography.labelSmall)

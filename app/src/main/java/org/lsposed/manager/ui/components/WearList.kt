@@ -16,10 +16,13 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberOverscrollEffect
@@ -66,9 +69,13 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.placeholder
+import androidx.wear.compose.material3.placeholderShimmer
+import androidx.wear.compose.material3.rememberPlaceholderState
 import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.TransformationVariableSpec
@@ -338,8 +345,33 @@ fun WearList(
             bottom = maxOf(scaffoldPadding.calculateBottomPadding(), if (onClosePanel != null) 24.dp else 0.dp),
         )
         if (isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                WearLoadingIndicator(Modifier.semantics { contentDescription = loadingDescription })
+            val placeholderState = rememberPlaceholderState(isVisible = true)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+                    .semantics { contentDescription = loadingDescription },
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                WearLoadingIndicator()
+                repeat(2) {
+                    FilledTonalButton(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .placeholderShimmer(placeholderState),
+                        label = {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth(if (it == 0) 0.72f else 0.56f)
+                                    .height(14.dp)
+                                    .placeholder(placeholderState),
+                            )
+                        },
+                    )
+                }
             }
             return@listContent
         }
@@ -380,19 +412,22 @@ fun WearList(
                     }
                 }
             }
+            val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+            val scaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+            val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
             AnimatedVisibility(
                 visible = isRefreshing,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
                 enter = slideInVertically(
-                    animationSpec = if (reduceMotion) snap() else tween(180),
+                    animationSpec = if (reduceMotion) snap() else spatialSpec,
                     initialOffsetY = { with(density) { -16.dp.roundToPx() } },
-                ) + fadeIn(animationSpec = if (reduceMotion) snap() else tween(180)) +
-                    scaleIn(animationSpec = if (reduceMotion) snap() else tween(180), initialScale = 0.9f),
+                ) + fadeIn(animationSpec = if (reduceMotion) snap() else effectsSpec) +
+                    scaleIn(animationSpec = if (reduceMotion) snap() else scaleSpec, initialScale = 0.9f),
                 exit = slideOutVertically(
-                    animationSpec = if (reduceMotion) snap() else tween(180),
+                    animationSpec = if (reduceMotion) snap() else spatialSpec,
                     targetOffsetY = { with(density) { -16.dp.roundToPx() } },
-                ) + fadeOut(animationSpec = if (reduceMotion) snap() else tween(180)) +
-                    scaleOut(animationSpec = if (reduceMotion) snap() else tween(180), targetScale = 0.9f),
+                ) + fadeOut(animationSpec = if (reduceMotion) snap() else effectsSpec) +
+                    scaleOut(animationSpec = if (reduceMotion) snap() else scaleSpec, targetScale = 0.9f),
             ) {
                 WearLoadingIndicator(
                     Modifier.semantics { contentDescription = loadingDescription },

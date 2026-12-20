@@ -242,18 +242,34 @@ internal fun ScopeScreen(
                 item("games") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_games), showGames, { showGames = it }, enabled) }
                 item("modules") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_modules), showModules, { showModules = it }, enabled) }
                 if (users.size > 1) items(users, key = { "user:$it" }, contentType = { "user-choice" }) { id ->
-                    RadioButton(selected = user == id, onSelect = { user = id }, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
-                        label = { WearAutoMarqueeText(s(R.string.ui_user, id)) })
+                    RadioButton(
+                        selected = user == id,
+                        onSelect = { user = id },
+                        enabled = enabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, spec)
+                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                        transformation = SurfaceTransformation(spec),
+                        label = { WearAutoMarqueeText(s(R.string.ui_user, id)) },
+                    )
                 }
             }
             if (page == "sort") {
                 val orders = listOf(R.string.ui_sort_label, R.string.ui_sort_package, R.string.ui_sort_install, R.string.ui_sort_updated)
                 WearMenuPanel(orders.size + 1, { panel = "" }, onClosing, onParent, state.busy) { spec, enabled, _ ->
                     items(orders, key = { "order:$it" }, contentType = { "sort-choice" }) { id ->
-                        RadioButton(selected = order == id, onSelect = { order = id }, enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
-                            label = { WearAutoMarqueeText(s(id)) })
+                        RadioButton(
+                            selected = order == id,
+                            onSelect = { order = id },
+                            enabled = enabled,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, spec)
+                                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                            transformation = SurfaceTransformation(spec),
+                            label = { WearAutoMarqueeText(s(id)) },
+                        )
                     }
                     item("reverse") { WearSettingsSwitchWidget(spec, s(R.string.ui_sort_reverse), reverse, { reverse = it }, enabled) }
                 }
@@ -305,7 +321,6 @@ internal fun ScopeScreen(
                         ),
                         WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { panel = "filter" }),
                         WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
-                        WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_operations), { panel = "main" }),
                     ),
                 )
             }
@@ -459,7 +474,7 @@ internal fun GlobalScopeScreen(state: ManagerState, actions: ManagerActions, bac
             onOpenPanel = { panel = true }, hasOperationsPanel = true, panelLabel = s(R.string.ui_filter)) { spec ->
             item("help") { WearDescriptionText(spec, s(R.string.ui_global_scope_help)) }
             item("filter") { WearSettingsJumpPageWidget(spec, query.ifBlank { s(R.string.ui_search_apps) }, { panel = true },
-                colors = settingsRowColors(), icon = Icons.Rounded.Search, description = s(if (system) R.string.ui_show_system else R.string.ui_user_app)) }
+                icon = Icons.Rounded.Search, description = s(if (system) R.string.ui_show_system else R.string.ui_user_app)) }
             if (names.isEmpty()) item("empty") {
                 WearEmptyState(spec, Icons.Rounded.SearchOff, s(if (query.isBlank()) R.string.ui_global_scope_empty else R.string.ui_no_results))
             }

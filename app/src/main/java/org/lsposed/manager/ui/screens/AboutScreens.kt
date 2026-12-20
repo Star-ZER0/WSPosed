@@ -2,6 +2,7 @@ package org.lsposed.manager.ui.screens
 
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,15 +31,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.wear.compose.material3.ButtonGroup
+import androidx.wear.compose.material3.ButtonGroupDefaults
+import androidx.wear.compose.material3.FilledIconButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.IconToggleButton
+import androidx.wear.compose.material3.IconToggleButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.transformedHeight
 import org.lsposed.manager.BuildConfig
 import org.lsposed.manager.R
 import org.lsposed.manager.ui.UiServices
-import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearBadge
-import org.lsposed.manager.ui.components.WearIconAction
-import org.lsposed.manager.ui.components.WearIconButtonGroup
+import org.lsposed.manager.ui.components.WearDescriptionText
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearScaledItem
 import org.lsposed.manager.ui.components.WearSettingsTextFieldWidget
@@ -58,7 +66,15 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
     var report by rememberSaveable { mutableStateOf(false) }
     val description = rememberTextFieldState()
     androidx.compose.foundation.layout.Box(Modifier.imePadding()) {
-        WearList(pageTitle = s(R.string.ui_about), onBack = back, tonalFooter = true) { spec ->
+        WearList(
+            pageTitle = s(R.string.ui_about),
+            onBack = if (report) null else back,
+            tonalFooter = !report,
+            onConfirm = if (report) ({ onReport(description.text.toString().trim()) }) else null,
+            confirmLabel = s(R.string.ui_send_report),
+            confirmIcon = Icons.AutoMirrored.Rounded.Send,
+            confirmEnabled = reportEnabled && description.text.isNotBlank(),
+        ) { spec ->
             item("icon") { WearScaledItem(spec) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(icon, contentDescription = null, modifier = Modifier.size(iconSize))
@@ -82,19 +98,38 @@ internal fun AboutScreen(services: UiServices, back: () -> Unit, reportEnabled: 
             } }
             wearGroupGap("identity-gap")
             item("about-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(Icons.Rounded.Group, s(R.string.ui_telegram), { services.openLink("https://t.me/WSPosed") }, primary = true),
-                        WearIconAction(Icons.Rounded.BugReport, s(R.string.ui_report), { report = !report }),
-                    ),
-                )
+                val telegramInteraction = remember { MutableInteractionSource() }
+                val reportInteraction = remember { MutableInteractionSource() }
+                ButtonGroup(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, spec)
+                        .minimumVerticalContentPadding(ButtonGroupDefaults.minimumVerticalListContentPadding),
+                    transformation = SurfaceTransformation(spec),
+                ) {
+                    FilledIconButton(
+                        onClick = { services.openLink("https://t.me/WSPosed") },
+                        modifier = Modifier.weight(1.25f).animateWidth(telegramInteraction),
+                        shapes = IconButtonDefaults.animatedShapes(),
+                        interactionSource = telegramInteraction,
+                    ) {
+                        Icon(Icons.Rounded.Group, contentDescription = s(R.string.ui_telegram))
+                    }
+                    IconToggleButton(
+                        checked = report,
+                        onCheckedChange = { report = it },
+                        modifier = Modifier.weight(1f).animateWidth(reportInteraction),
+                        shapes = IconToggleButtonDefaults.variantAnimatedShapes(),
+                        interactionSource = reportInteraction,
+                    ) {
+                        Icon(Icons.Rounded.BugReport, contentDescription = s(R.string.ui_report))
+                    }
+                }
             }
             if (report) {
                 item("description") { WearSettingsTextFieldWidget(spec, s(R.string.ui_problem_description), description,
                     multiline = true, placeholder = s(R.string.ui_problem_description_hint)) }
-                item("submit-report") { WearActionButton(spec, Icons.AutoMirrored.Rounded.Send, s(R.string.ui_send_report), { onReport(description.text.toString().trim()) },
-                    secondaryText = s(R.string.ui_report_logs_help), enabled = reportEnabled && description.text.isNotBlank()) }
+                item("report-help", contentType = "description") { WearDescriptionText(spec, s(R.string.ui_report_logs_help)) }
             }
         }
     }

@@ -3,12 +3,15 @@ package org.lsposed.manager.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.ArcProgressIndicator
+import androidx.wear.compose.material3.ArcProgressIndicatorDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
@@ -17,7 +20,10 @@ import androidx.wear.compose.material3.ProgressIndicatorDefaults
 fun WearLoadingIndicator(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, contained: Boolean = false) {
     val colors = ProgressIndicatorDefaults.colors(indicatorColor = color)
     if (!contained) {
-        CircularProgressIndicator(modifier = modifier, colors = colors)
+        ArcProgressIndicator(
+            modifier = modifier.size(ArcProgressIndicatorDefaults.recommendedIndeterminateDiameter),
+            colors = colors,
+        )
         return
     }
     CircularProgressIndicator(

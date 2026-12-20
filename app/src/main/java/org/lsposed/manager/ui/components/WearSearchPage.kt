@@ -3,6 +3,7 @@ package org.lsposed.manager.ui.components
 
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,10 +42,13 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import org.lsposed.manager.R
 
@@ -107,8 +111,23 @@ internal fun WearSearchPage(
                 }
             }
             if (advancedContent != null) item("advanced", contentType = "action") {
-                WearActionButton(spec, Icons.Rounded.Tune, s(R.string.ui_search_advanced), { advanced = !advanced },
-                    colors = ButtonDefaults.filledTonalButtonColors())
+                CompactButton(
+                    onClick = { advanced = !advanced },
+                    colors = if (advanced) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.outlinedButtonColors(),
+                    border = if (advanced) null else ButtonDefaults.outlinedButtonBorder(enabled = true),
+                    modifier = Modifier
+                        .transformedHeight(this, spec)
+                        .minimumVerticalContentPadding(CompactButtonDefaults.minimumVerticalListContentPadding),
+                    transformation = SurfaceTransformation(spec),
+                    icon = {
+                        Icon(
+                            Icons.Rounded.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
+                        )
+                    },
+                    label = { Text(s(R.string.ui_search_advanced), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
             }
             if (advanced) advancedContent?.invoke(this, spec)
             item("history", contentType = "section-header") { WearSectionHeader(spec, s(R.string.ui_search_history)) }

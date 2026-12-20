@@ -29,7 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -126,20 +126,20 @@ private val reducedTransitions = run {
 
 private val predictiveTransitions = run {
     val forward = (
-        slideInHorizontally(tween(easing = LinearEasing)) { it } +
-            scaleIn(tween(easing = LinearEasing), initialScale = .9f)
+        slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } +
+            scaleIn(tween(280, easing = FastOutSlowInEasing), initialScale = .92f)
         ) togetherWith (
-        slideOutHorizontally(tween(easing = LinearEasing)) { -it / 4 } +
-            scaleOut(tween(easing = LinearEasing), targetScale = .9f) +
-            fadeOut(tween(easing = LinearEasing), targetAlpha = .5f)
+        slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 4 } +
+            scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = .92f) +
+            fadeOut(tween(240, easing = FastOutSlowInEasing), targetAlpha = .5f)
         )
     val back = (
-        slideInHorizontally(tween(easing = LinearEasing)) { -it / 4 } +
-            scaleIn(tween(easing = LinearEasing), initialScale = .9f) +
-            fadeIn(tween(easing = LinearEasing), initialAlpha = .5f)
+        slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 4 } +
+            scaleIn(tween(280, easing = FastOutSlowInEasing), initialScale = .92f) +
+            fadeIn(tween(240, easing = FastOutSlowInEasing), initialAlpha = .5f)
         ) togetherWith (
-        slideOutHorizontally(tween(easing = LinearEasing)) { it } +
-            scaleOut(tween(easing = LinearEasing), targetScale = .9f)
+        slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } +
+            scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = .92f)
         )
     NavDisplay.transitionSpec { forward } +
         NavDisplay.popTransitionSpec { back } +

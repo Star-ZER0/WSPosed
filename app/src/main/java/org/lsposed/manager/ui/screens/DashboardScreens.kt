@@ -42,6 +42,7 @@ import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.OutlinedCard
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
@@ -141,6 +142,7 @@ internal fun DashboardScreen(
                     containerColor = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer,
                     secondaryColor = colors.onPrimaryContainer,
+                    metric = status.enabledModuleCount.toString(),
                     badge = "${s(R.string.ui_api)} ${status.apiVersion}",
                     badgeContainerColor = colors.primary,
                     badgeContentColor = colors.onPrimary,
@@ -259,23 +261,24 @@ internal fun DashboardScreen(
                 3 -> R.string.ui_runtime_injected
                 else -> R.string.ui_unknown
             }
-            item("dex2oat", contentType = "metric-card") {
-                DashboardMetricCard(spec, Icons.Rounded.FilterList, s(R.string.ui_dex2oat), s(dexStatus))
+            item("dex2oat", contentType = "metric-card-outlined") {
+                DashboardMetricCard(spec, Icons.Rounded.FilterList, s(R.string.ui_dex2oat), s(dexStatus), outlined = true)
             }
-            item("api-protection", contentType = "metric-card") {
+            item("api-protection", contentType = "metric-card-outlined") {
                 DashboardMetricCard(
                     spec,
                     Icons.Filled.Lock,
                     s(R.string.ui_setting_api_protection),
                     s(if (status.apiProtectionRunning) R.string.ui_enabled else R.string.ui_disabled),
+                    outlined = true,
                 )
             }
         }
-        item("package", contentType = "metric-card") {
-            DashboardMetricCard(spec, Icons.Rounded.Apps, s(R.string.ui_manager_package), BuildConfig.APPLICATION_ID)
+        item("package", contentType = "metric-card-outlined") {
+            DashboardMetricCard(spec, Icons.Rounded.Apps, s(R.string.ui_manager_package), BuildConfig.APPLICATION_ID, outlined = true)
         }
-        item("architecture", contentType = "metric-card") {
-            DashboardMetricCard(spec, Icons.Rounded.Memory, s(R.string.ui_architecture), primaryAbi.ifEmpty { s(R.string.ui_unknown) })
+        item("architecture", contentType = "metric-card-outlined") {
+            DashboardMetricCard(spec, Icons.Rounded.Memory, s(R.string.ui_architecture), primaryAbi.ifEmpty { s(R.string.ui_unknown) }, outlined = true)
         }
     }
 }
@@ -289,6 +292,7 @@ private fun TransformingLazyColumnItemScope.DashboardHeroCard(
     containerColor: Color,
     contentColor: Color,
     secondaryColor: Color,
+    metric: String? = null,
     badge: String? = null,
     badgeContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     badgeContentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -310,12 +314,21 @@ private fun TransformingLazyColumnItemScope.DashboardHeroCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.LargeIconSize),
-                tint = contentColor,
-            )
+            if (metric != null) {
+                Text(
+                    metric,
+                    style = MaterialTheme.typography.numeralMedium,
+                    color = contentColor,
+                    maxLines = 1,
+                )
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.LargeIconSize),
+                    tint = contentColor,
+                )
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -356,19 +369,13 @@ private fun TransformingLazyColumnItemScope.DashboardMetricCard(
     icon: ImageVector,
     label: String,
     value: String,
+    outlined: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth()
-            .transformedHeight(this, spec)
-            .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
-        transformation = SurfaceTransformation(spec),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainer,
-            contentColor = colors.onSurface,
-        ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-    ) {
+    val cardModifier = Modifier.fillMaxWidth()
+        .transformedHeight(this, spec)
+        .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
+    val rowContent: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -395,5 +402,22 @@ private fun TransformingLazyColumnItemScope.DashboardMetricCard(
                 )
             }
         }
+    }
+    if (outlined) {
+        OutlinedCard(
+            modifier = cardModifier,
+            transformation = SurfaceTransformation(spec),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        ) { rowContent() }
+    } else {
+        Card(
+            modifier = cardModifier,
+            transformation = SurfaceTransformation(spec),
+            colors = CardDefaults.cardColors(
+                containerColor = colors.surfaceContainer,
+                contentColor = colors.onSurface,
+            ),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        ) { rowContent() }
     }
 }

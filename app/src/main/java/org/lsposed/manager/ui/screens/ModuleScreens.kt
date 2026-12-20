@@ -24,12 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
+import androidx.wear.compose.material3.SplitSwitchButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.lazy.transformedHeight
 import org.lsposed.manager.R
@@ -97,6 +99,7 @@ internal fun ModulesScreen(
     val listState = rememberTransformingLazyColumnState()
     val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     val active = LocalScreenIsActive.current
+    val reduceMotion = LocalReduceMotion.current
     val editSearch = {
         navigate((search ?: SearchInput(Destination("modules"))).copy(user = user, order = order, reverse = reverse))
     }
@@ -117,9 +120,17 @@ internal fun ModulesScreen(
             if (menu != "users") WearCommandPanel(menuCommands, { menu = "" }, onClosing, isBusy = state.busy)
             if (menu == "users") WearMenuPanel(users.size, { menu = "" }, onClosing, { menu = "main" }, state.busy) { spec, enabled, submit ->
                 items(users, key = { "user:$it" }, contentType = { "user-choice" }) { id ->
-                    RadioButton(selected = user == id, onSelect = { submit(true) { user = id } }, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
-                        label = { WearAutoMarqueeText(s(R.string.ui_user, id)) })
+                    RadioButton(
+                        selected = user == id,
+                        onSelect = { submit(true) { user = id } },
+                        enabled = enabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, spec)
+                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
+                        transformation = SurfaceTransformation(spec),
+                        label = { WearAutoMarqueeText(s(R.string.ui_user, id)) },
+                    )
                 }
             }
         },
@@ -155,7 +166,9 @@ internal fun ModulesScreen(
             }
             items(modules, key = { "module:${it.packageName}:${it.userId}" }, contentType = { "module" }) { entry ->
                 WearModuleSwipeActions(
-                    spec, isScrolling, modifier = Modifier.padding(horizontal = 4.dp),
+                    spec, isScrolling,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                        .then(if (reduceMotion) Modifier else Modifier.animateItem()),
                     primary = WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_module_menu), {
                         selectedPackage = entry.packageName
                         selectedUser = entry.userId
@@ -170,18 +183,20 @@ internal fun ModulesScreen(
                         if (users.size > 1) "$version · ${s(R.string.ui_user, entry.userId)}" else version,
                         entry.description.trim(),
                     ).filter(String::isNotBlank).joinToString(" · ")
-                    WearSettingsJumpPageWidget(
-                        spec, entry.label, { navigate(Destination("scope", entry.packageName, entry.userId)) },
-                        transformed = false,
-                        largeIcon = true,
-                        iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.LargeIconSize) },
-                        colors = if (entry.enabled) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
-                        titleContent = {
+                    SplitSwitchButton(
+                        checked = entry.enabled,
+                        onCheckedChange = { actions.setModuleEnabled(entry, it) },
+                        toggleContentDescription = entry.label,
+                        onContainerClick = { navigate(Destination("scope", entry.packageName, entry.userId)) },
+                        enabled = state.canManage,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.SmallIconSize)
                                 WearAutoMarqueeText(entry.label, Modifier.weight(1f))
                                 if (legacy) LegacyWarning(s(R.string.ui_legacy_api_badge))
                                 if (!legacy) WearBadge(
@@ -193,7 +208,7 @@ internal fun ModulesScreen(
                                 )
                             }
                         },
-                        secondaryLabelContent = {
+                        secondaryLabel = {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),

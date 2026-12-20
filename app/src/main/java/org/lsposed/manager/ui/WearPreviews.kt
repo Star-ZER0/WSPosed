@@ -16,6 +16,9 @@ import org.lsposed.manager.data.RepoRelease
 import org.lsposed.manager.data.RepositoryNetworkSettings
 import org.lsposed.manager.data.SettingKey
 import org.lsposed.manager.ui.screens.DashboardScreen
+import org.lsposed.manager.ui.screens.SettingsScreen
+import org.lsposed.manager.ui.screens.ThemeScreen
+import org.lsposed.manager.ui.theme.UiAppearance
 import org.lsposed.manager.ui.theme.WearManagerTheme
 
 @WearPreviewDevices
@@ -24,6 +27,23 @@ import org.lsposed.manager.ui.theme.WearManagerTheme
 private fun OfflineDashboardPreview() {
     WearManagerTheme {
         AppScaffold { DashboardScreen(ManagerState(), PreviewActions, null) {} }
+    }
+}
+
+@WearPreviewDevices
+@WearPreviewFontScales
+@Composable
+private fun SettingsPreview() {
+    WearManagerTheme {
+        AppScaffold { SettingsScreen(UiAppearance(), ManagerState()) {} }
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun ThemePreview() {
+    WearManagerTheme {
+        AppScaffold { ThemeScreen(UiAppearance(), back = {}, onAppearance = {}) }
     }
 }
 

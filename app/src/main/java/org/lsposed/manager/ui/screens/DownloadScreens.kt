@@ -42,13 +42,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AppCard
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.transformedHeight
+import org.lsposed.manager.ui.components.WearOutlinedInfoCard
 import kotlinx.serialization.Serializable
 import org.lsposed.manager.R
 import org.lsposed.manager.data.ManagerState
@@ -94,27 +99,17 @@ internal fun DownloadsScreen(state: ManagerState, onBack: () -> Unit, navigate: 
     WearList(pageTitle = s(R.string.ui_downloads), onBack = onBack, listState = listState) { spec ->
         if (tasks.isEmpty()) item { WearEmptyState(spec, Icons.Rounded.Download, s(R.string.ui_no_downloads)) }
         items(tasks, key = { it.id }, contentType = { "download" }) { task ->
-            // The upstream swipe container owns this transform. There is no delete action here.
-            Box(
-                Modifier.transformedHeight(this, spec).graphicsLayer {
-                    with(spec) { applyContainerTransformation(scrollProgress) }
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                    clip = false
-                }.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-            ) {
-                WearSettingsJumpPageWidget(
-                    spec = spec,
-                    title = task.moduleName.ifBlank { task.asset.name },
-                    onClick = { navigate(DownloadRoute(task.id)) },
-                    transformed = false,
-                    iconContent = {
-                        CatalogAppIcon(task.packageName, icons, ButtonDefaults.IconSize, framed = true)
-                    },
-                    description = listOfNotNull(
-                        task.summary(s), task.version, task.asset.name.takeIf { task.moduleName.isNotBlank() },
-                    ).filter(String::isNotBlank).joinToString(" · "),
-                )
-            }
+            WearSettingsJumpPageWidget(
+                spec = spec,
+                title = task.moduleName.ifBlank { task.asset.name },
+                onClick = { navigate(DownloadRoute(task.id)) },
+                iconContent = {
+                    CatalogAppIcon(task.packageName, icons, ButtonDefaults.IconSize, framed = true)
+                },
+                description = listOfNotNull(
+                    task.summary(s), task.version, task.asset.name.takeIf { task.moduleName.isNotBlank() },
+                ).filter(String::isNotBlank).joinToString(" · "),
+            )
         }
     }
 }
@@ -132,27 +127,58 @@ internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, act
         WearModuleDownloadScreen(task, icon) { actions.cancelDownload(task.id) }
         return
     }
-    WearList(pageTitle = title, onBack = onBack) { spec ->
+    val isCompleted = task?.status == DownloadStatus.COMPLETED
+    val primaryActionEnabled = when {
+        task == null -> false
+        isCompleted -> !state.busy
+        else -> state.downloads.none { it.active && it.matches(task.asset) }
+    }
+    WearList(
+        pageTitle = title,
+        onBack = if (task == null) onBack else null,
+        onConfirm = task?.let {
+            {
+                if (isCompleted) actions.exportDownload(it.id) else actions.retryDownload(it.id)
+            }
+        },
+        confirmLabel = task?.let { s(if (isCompleted) R.string.ui_save_log else R.string.ui_download_retry) },
+        confirmIcon = if (isCompleted) Icons.Rounded.Save else Icons.Rounded.Refresh,
+        confirmEnabled = primaryActionEnabled,
+    ) { spec ->
         if (task == null) {
             item { WearEmptyState(spec, Icons.Rounded.Download, s(R.string.ui_download_record_missing)) }
             return@WearList
         }
-        item {
-            WearInfoCard(spec) {
-                icon(24.dp)
-                Text(task.summary(s))
-                task.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (task.version.isNotBlank()) Text(task.version)
-                val received = readableBytes(task.downloadedBytes).ifEmpty { "0 B" }
-                val total = readableBytes(task.totalBytes).ifEmpty { s(R.string.ui_unknown) }
-                Text("$received / $total")
-                if (task.totalBytes > 0) Text(task.progressText())
+        item("summary") {
+            val received = readableBytes(task.downloadedBytes).ifEmpty { "0 B" }
+            val total = readableBytes(task.totalBytes).ifEmpty { s(R.string.ui_unknown) }
+            AppCard(
+                appName = { Text(task.version.ifBlank { s(R.string.ui_downloads) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                appImage = { icon(CardDefaults.AppImageSize) },
+                title = { Text(task.summary(s), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                time = if (task.totalBytes > 0) ({ Text(task.progressText()) }) else null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .transformedHeight(this, spec)
+                    .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
+                transformation = SurfaceTransformation(spec),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("$received / $total", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    task.fraction?.let { fraction ->
+                        LinearProgressIndicator(
+                            progress = { fraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    task.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                }
             }
         }
-        item {
-            WearInfoCard(spec) {
+        item("file") {
+            WearOutlinedInfoCard(spec) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.AutoMirrored.Rounded.InsertDriveFile, null, Modifier.size(ButtonDefaults.IconSize))
+                    Icon(Icons.AutoMirrored.Rounded.InsertDriveFile, null, Modifier.size(ButtonDefaults.IconSize), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Column(Modifier.weight(1f)) {
                         Text(s(R.string.ui_download_file), style = MaterialTheme.typography.labelMedium)
@@ -166,17 +192,9 @@ internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, act
             val formattedTime = remember(task.startedAt, locale) {
                 DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, locale).format(Date(task.startedAt))
             }
-            WearInfoCard(spec) {
-                Text(formattedTime)
+            WearOutlinedInfoCard(spec) {
+                Text(formattedTime, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        item {
-            if (task.status == DownloadStatus.COMPLETED) {
-                WearActionButton(spec, Icons.Rounded.Save, s(R.string.ui_save_log), { actions.exportDownload(task.id) }, enabled = !state.busy)
-                return@item
-            }
-            WearActionButton(spec, Icons.Rounded.Refresh, s(R.string.ui_download_retry), { actions.retryDownload(task.id) },
-                enabled = state.downloads.none { it.active && it.matches(task.asset) })
         }
     }
 }
