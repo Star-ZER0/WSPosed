@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -297,6 +298,7 @@ private fun TransformingLazyColumnItemScope.DashboardHeroCard(
     badgeContainerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     badgeContentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
 ) {
+    val verticalPadding = 12.dp
     Card(
         modifier = Modifier.fillMaxWidth()
             .transformedHeight(this, spec)
@@ -307,10 +309,10 @@ private fun TransformingLazyColumnItemScope.DashboardHeroCard(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = verticalPadding),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = (CardDefaults.Height - verticalPadding * 2).coerceAtLeast(0.dp)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -372,12 +374,13 @@ private fun TransformingLazyColumnItemScope.DashboardMetricCard(
     outlined: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val verticalPadding = 10.dp
     val cardModifier = Modifier.fillMaxWidth()
         .transformedHeight(this, spec)
         .minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding)
     val rowContent: @Composable () -> Unit = {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = (CardDefaults.Height - verticalPadding * 2).coerceAtLeast(0.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -407,7 +410,7 @@ private fun TransformingLazyColumnItemScope.DashboardMetricCard(
         OutlinedCard(
             modifier = cardModifier,
             transformation = SurfaceTransformation(spec),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
         ) { rowContent() }
     } else {
         Card(
@@ -417,7 +420,7 @@ private fun TransformingLazyColumnItemScope.DashboardMetricCard(
                 containerColor = colors.surfaceContainer,
                 contentColor = colors.onSurface,
             ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = verticalPadding),
         ) { rowContent() }
     }
 }
