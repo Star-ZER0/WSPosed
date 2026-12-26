@@ -56,6 +56,7 @@ import org.lsposed.manager.R
 import org.lsposed.manager.data.AppKey
 import org.lsposed.manager.data.ManagerActions
 import org.lsposed.manager.data.ManagerState
+import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.data.PackageAction
 import org.lsposed.manager.data.TargetApp
 import org.lsposed.manager.ui.Destination
@@ -88,6 +89,8 @@ import org.lsposed.manager.ui.components.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.components.WearSettingsTextFieldWidget
 import org.lsposed.manager.ui.components.moduleApplication
 import org.lsposed.manager.ui.components.uiStrings
+
+internal fun ModuleEntry.withoutUserScope(userId: Int) = scope.filterNotTo(mutableSetOf()) { it.userId == userId }
 
 @Composable
 internal fun ScopeScreen(
@@ -207,15 +210,19 @@ internal fun ScopeScreen(
         )
         "actions" -> if (module == null) emptyList() else listOf(
             WearMenuCommand("recommended", s(R.string.ui_apply_recommended), Icons.Rounded.CheckCircle, {
+                val targetUser = user
                 services.confirm(s(R.string.ui_apply_recommended), s(R.string.ui_recommendation_note),
-                    subject = "${module.label} · ${s(R.string.ui_user, module.userId)}") {
-                    actions.saveScope(module, selected + module.recommendedScope.map { AppKey(it, user) })
+                    subject = "${module.label} · ${s(R.string.ui_user, targetUser)}") {
+                    actions.saveScope(module, selected + module.recommendedScope.map { AppKey(it, targetUser) })
                 }
             }, writable && module.recommendedScope.isNotEmpty()),
             WearMenuCommand("clear", s(R.string.ui_clear_selected), Icons.Rounded.Deselect, {
+                val targetUser = user
                 services.confirm(s(R.string.ui_clear_selected), s(R.string.ui_clear_selected_text),
-                    subject = "${module.label} · ${s(R.string.ui_user, module.userId)}", destructive = true) { actions.saveScope(module, emptySet()) }
-            }, writable && selected.isNotEmpty()),
+                    subject = "${module.label} · ${s(R.string.ui_user, targetUser)}", destructive = true) {
+                    actions.saveScope(module, module.withoutUserScope(targetUser))
+                }
+            }, writable && selected.any { it.userId == user }),
             WearMenuCommand("backup", s(R.string.ui_backup_module), Icons.Rounded.Backup, { services.exportBackup(module) }, writable),
             WearMenuCommand("restore", s(R.string.ui_restore_module), Icons.Rounded.Restore, { services.restoreBackup(module) }, writable),
             WearMenuCommand("reset-request", s(R.string.ui_reset_scope_request), Icons.Rounded.LockReset, {
