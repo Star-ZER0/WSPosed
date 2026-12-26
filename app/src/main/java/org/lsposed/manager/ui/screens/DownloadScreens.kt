@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -52,7 +53,9 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import kotlinx.serialization.Serializable
 import org.lsposed.manager.R
 import org.lsposed.manager.data.ManagerState
+import org.lsposed.manager.data.DownloadFailure
 import org.lsposed.manager.data.DownloadState
+import org.lsposed.manager.data.MAX_DOWNLOAD_BYTES
 import org.lsposed.manager.data.DownloadStatus
 import org.lsposed.manager.data.ManagerActions
 import org.lsposed.manager.ui.components.UiStrings
@@ -82,7 +85,12 @@ internal fun DownloadState.summary(s: UiStrings): String = when (status) {
     DownloadStatus.DOWNLOADING -> "${s(R.string.ui_downloading)} · ${progressText()}"
     DownloadStatus.COMPLETED -> s(R.string.ui_downloaded)
     DownloadStatus.CANCELLED -> s(R.string.ui_download_cancelled)
-    DownloadStatus.FAILED -> s(R.string.ui_download_failed)
+    DownloadStatus.FAILED -> when (failure) {
+        DownloadFailure.INTERRUPTED -> s(R.string.ui_download_interrupted)
+        DownloadFailure.MISSING -> s(R.string.ui_download_missing)
+        DownloadFailure.SIZE_LIMIT -> s(R.string.ui_size_limit, MAX_DOWNLOAD_BYTES / 1024 / 1024)
+        null -> s(R.string.ui_download_failed)
+    }
 }
 
 @Composable
@@ -140,8 +148,10 @@ internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, act
         item {
             WearInfoCard(spec) {
                 icon(24.dp)
-                Text(task.summary(s))
-                task.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Text(
+                    task.summary(s),
+                    color = if (task.status == DownloadStatus.FAILED) MaterialTheme.colorScheme.error else Color.Unspecified,
+                )
                 if (task.version.isNotBlank()) Text(task.version)
                 val received = readableBytes(task.downloadedBytes).ifEmpty { "0 B" }
                 val total = readableBytes(task.totalBytes).ifEmpty { s(R.string.ui_unknown) }

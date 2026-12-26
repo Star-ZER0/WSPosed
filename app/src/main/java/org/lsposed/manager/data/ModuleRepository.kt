@@ -46,6 +46,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+internal const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
+
+internal class SizeLimitException(val limit: Long) : IOException()
+
 /**
  * The official LSPosed module repository. Construction never contacts the network or starts work.
  * Public suspend operations run blocking HTTPS, parsing and file work on [Dispatchers.IO].
@@ -149,7 +153,7 @@ class ModuleRepository internal constructor(context: Context, private val client
         downloadMutex.withLock {
             val source = httpsUrl(asset.url)
             val fileName = safeFileName(asset.name)
-            if (asset.size > MAX_DOWNLOAD_BYTES) throw IOException("Download exceeds the 256 MiB limit")
+            if (asset.size > MAX_DOWNLOAD_BYTES) throw SizeLimitException(MAX_DOWNLOAD_BYTES)
             ensureDirectory(downloadsDir)
             // Keep earlier downloads even when different releases use the same file name.
             val temporary = File.createTempFile("download-", ".part", downloadsDir)
@@ -205,7 +209,8 @@ class ModuleRepository internal constructor(context: Context, private val client
     /** Returns a file digest for display or sharing. It is not a signature verification result. */
     suspend fun sha256(file: File): String = withContext(Dispatchers.IO) {
         require(file.canonicalFile.parentFile == downloadsDir.canonicalFile) { "Not a repository download" }
-        if (!file.isFile || file.length() > MAX_DOWNLOAD_BYTES) throw IOException("Invalid downloaded file")
+        if (!file.isFile) throw IOException("Invalid downloaded file")
+        if (file.length() > MAX_DOWNLOAD_BYTES) throw SizeLimitException(MAX_DOWNLOAD_BYTES)
         val checksum = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(BUFFER_BYTES)
@@ -215,7 +220,7 @@ class ModuleRepository internal constructor(context: Context, private val client
                 val count = input.read(buffer)
                 if (count < 0) break
                 total += count
-                if (total > MAX_DOWNLOAD_BYTES) throw IOException("File exceeds the 256 MiB limit")
+                if (total > MAX_DOWNLOAD_BYTES) throw SizeLimitException(MAX_DOWNLOAD_BYTES)
                 checksum.update(buffer, 0, count)
             }
         }
@@ -448,7 +453,7 @@ class ModuleRepository internal constructor(context: Context, private val client
         checksum: MessageDigest? = null,
         progress: ((Long) -> Unit)? = null,
     ): Long {
-        if (expected > limit) throw IOException("Response exceeds the ${limit / (1024 * 1024)} MiB limit")
+        if (expected > limit) throw SizeLimitException(limit)
         val buffer = ByteArray(BUFFER_BYTES)
         var total = 0L
         var reported = 0L
@@ -465,7 +470,7 @@ class ModuleRepository internal constructor(context: Context, private val client
             checkDeadline(deadline)
             if (count < 0) break
             total += count
-            if (total > limit) throw IOException("Response exceeds the ${limit / (1024 * 1024)} MiB limit")
+            if (total > limit) throw SizeLimitException(limit)
             if (expected >= 0 && total > expected) throw IOException("HTTP length exceeds $expected bytes")
             output.write(buffer, 0, count)
             checksum?.update(buffer, 0, count)
@@ -769,7 +774,6 @@ class ModuleRepository internal constructor(context: Context, private val client
         const val MAX_PAGE_BYTES = 1024L * 1024
         const val MAX_METADATA_BYTES = 20L * 1024 * 1024
         const val MAX_DETAIL_BYTES = 4L * 1024 * 1024
-        const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
         const val CACHE_MAX_AGE_MS = 60L * 60 * 1000
         const val METADATA_TIMEOUT_MS = 45_000L
         const val DOWNLOAD_TIMEOUT_MS = 15L * 60 * 1000

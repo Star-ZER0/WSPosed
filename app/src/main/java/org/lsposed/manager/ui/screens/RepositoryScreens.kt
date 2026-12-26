@@ -342,7 +342,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             val current = state.downloads.firstOrNull { it.packageName == module.packageName }
             if (current != null) item("download") {
                 WearSettingsJumpPageWidget(spec, current.asset.name, { navigate(DownloadRoute(current.id)) },
-                    description = listOfNotNull(current.version, current.summary(s), current.error).joinToString(" · "))
+                    description = listOf(current.version, current.summary(s)).joinToString(" · "))
             }
             item { WearSectionHeader(spec, s(R.string.ui_repo_data)) }
             LazySegmentedColumn(RepositorySection.entries, { it.page }) { option ->

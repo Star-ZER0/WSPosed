@@ -28,6 +28,8 @@ import org.lsposed.manager.R
 
 enum class DownloadStatus { PENDING, DOWNLOADING, COMPLETED, FAILED, CANCELLED }
 
+enum class DownloadFailure { INTERRUPTED, MISSING, SIZE_LIMIT }
+
 @Serializable
 data class DownloadState(
     val id: String,
@@ -41,7 +43,7 @@ data class DownloadState(
     val totalBytes: Long = asset.size,
     val resultName: String? = null,
     val sha256: String? = null,
-    val error: String? = null,
+    val failure: DownloadFailure? = null,
 ) {
     val active get() = status == DownloadStatus.PENDING || status == DownloadStatus.DOWNLOADING
     val fraction get() = totalBytes.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
@@ -77,10 +79,10 @@ internal class DownloadRepository(
     private val mutableDownloads = MutableStateFlow(
         decodeDownloadHistory(history.all["history"]).map { task ->
             when {
-                task.active -> task.copy(status = DownloadStatus.FAILED, error = application.managerString(R.string.ui_download_interrupted))
+                task.active -> task.copy(status = DownloadStatus.FAILED, failure = DownloadFailure.INTERRUPTED)
                 task.status == DownloadStatus.COMPLETED && (task.resultName.isNullOrBlank() ||
                     task.resultName != File(task.resultName).name || !File(repository.downloadsDir, task.resultName).isFile) ->
-                    task.copy(status = DownloadStatus.FAILED, resultName = null, error = application.managerString(R.string.ui_download_missing))
+                    task.copy(status = DownloadStatus.FAILED, resultName = null, failure = DownloadFailure.MISSING)
                 else -> task
             }
         },
@@ -104,7 +106,7 @@ internal class DownloadRepository(
         if (downloads.value.any { it.active && it.matches(task.asset) }) return
         start(task.copy(
             status = DownloadStatus.PENDING, downloadedBytes = 0, totalBytes = task.asset.size,
-            startedAt = System.currentTimeMillis(), error = null, sha256 = null,
+            startedAt = System.currentTimeMillis(), failure = null, sha256 = null,
         ))
     }
 
@@ -117,8 +119,8 @@ internal class DownloadRepository(
         }
         try {
             application.startForegroundService(Intent(application, DownloadService::class.java))
-        } catch (error: RuntimeException) {
-            fail(task.id, error)
+        } catch (_: RuntimeException) {
+            fail(task.id)
         }
     }
 
@@ -131,7 +133,7 @@ internal class DownloadRepository(
             job.invokeOnCompletion { cause ->
                 synchronized(this) {
                     if (jobs.remove(task.id, job) && cause is CancellationException) {
-                        fail(task.id, IOException(application.managerString(R.string.ui_download_interrupted)))
+                        fail(task.id, DownloadFailure.INTERRUPTED)
                     }
                 }
             }
@@ -166,7 +168,9 @@ internal class DownloadRepository(
             throw error
         } catch (error: Exception) {
             synchronized(this) {
-                if (jobs.remove(task.id, owner)) fail(task.id, error)
+                if (jobs.remove(task.id, owner)) {
+                    fail(task.id, if (error is SizeLimitException) DownloadFailure.SIZE_LIMIT else null)
+                }
             }
         }
     }
@@ -182,7 +186,7 @@ internal class DownloadRepository(
     fun interrupt() {
         for (task in downloads.value.filter { it.active }) {
             jobs.remove(task.id)?.cancel()
-            fail(task.id, IOException(application.managerString(R.string.ui_download_interrupted)))
+            fail(task.id, DownloadFailure.INTERRUPTED)
         }
     }
 
@@ -193,16 +197,22 @@ internal class DownloadRepository(
             if (repository.sha256(file) != task.sha256) throw IOException("SHA-256 mismatch")
             return file
         } catch (error: IOException) {
-            synchronized(this) { fail(id, error) }
-            throw error
+            val failure = when {
+                error is SizeLimitException -> DownloadFailure.SIZE_LIMIT
+                !file.isFile -> DownloadFailure.MISSING
+                else -> null
+            }
+            synchronized(this) { fail(id, failure) }
+            if (error is SizeLimitException) throw error
+            throw InputError(if (failure == DownloadFailure.MISSING) R.string.ui_download_missing else R.string.ui_download_failed)
         }
     }
 
-    private fun fail(id: String, error: Exception) {
+    private fun fail(id: String, failure: DownloadFailure? = null) {
         val task = downloads.value.first { it.id == id }
         replace(task.copy(
             status = DownloadStatus.FAILED, resultName = null,
-            error = error.managerMessage(application) ?: error.javaClass.simpleName,
+            failure = failure,
         ))
     }
 
