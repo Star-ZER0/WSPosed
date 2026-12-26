@@ -4,12 +4,17 @@ package org.lsposed.manager.ui.components
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.ButtonGroup
@@ -39,12 +44,29 @@ fun TransformingLazyColumnItemScope.WearIconButtonGroup(
     spec: TransformationSpec,
     actions: List<WearIconAction>,
 ) {
-    val animatedShapes = IconButtonDefaults.animatedShapes()
-    ButtonGroup(
+    if (actions.isEmpty()) return
+    val surface = SurfaceTransformation(spec)
+    BoxWithConstraints(
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)
             .minimumVerticalContentPadding(ButtonGroupDefaults.minimumVerticalListContentPadding)
-            .selectableGroup(),
-        transformation = SurfaceTransformation(spec),
+            .padding(ButtonGroupDefaults.fullWidthPaddings()),
+    ) {
+        // Both neighbours can press at once. Leave room for the icon even on narrow, scaled lists.
+        val usable = maxWidth - ButtonGroupDefaults.Spacing * (actions.size - 1)
+        val narrowest = usable / (actions.size * 1.25f)
+        val expansion = ((narrowest - 24.dp) / 2).coerceIn(0.dp, ButtonGroupDefaults.ExpansionWidth)
+        IconActions(actions, surface, expansion)
+    }
+}
+
+@Composable
+private fun IconActions(actions: List<WearIconAction>, surface: SurfaceTransformation, expansion: Dp) {
+    val animatedShapes = IconButtonDefaults.animatedShapes()
+    ButtonGroup(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        contentPadding = PaddingValues(0.dp),
+        expansionWidth = expansion,
+        transformation = surface,
     ) {
         actions.forEach { action ->
             val interaction = remember { MutableInteractionSource() }
