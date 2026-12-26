@@ -2,6 +2,8 @@
 package org.lsposed.manager.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -13,10 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -63,9 +68,13 @@ internal fun WearConfirmDialog(
         title = { Text(title) },
         text = subject?.let { { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) } },
         confirmButton = {
-            AlertDialogDefaults.ConfirmButton(
+            // Match the Wear 1.7 confirm slot while exposing a real disabled button.
+            FilledIconButton(
+                enabled = confirmEnabled && !closed,
+                modifier = Modifier.rotate(-45f).size(63.dp, 54.dp),
+                shapes = IconButtonDefaults.shapes(CircleShape),
                 onClick = {
-                    if (!confirmEnabled || closed) return@ConfirmButton
+                    if (!confirmEnabled || closed) return@FilledIconButton
                     dismiss()
                     onConfirm()
                 },
@@ -74,7 +83,7 @@ internal fun WearConfirmDialog(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ) else IconButtonDefaults.filledIconButtonColors(),
             ) {
-                Icon(Icons.Rounded.Check, s(R.string.ui_confirm))
+                Icon(Icons.Rounded.Check, s(R.string.ui_confirm), Modifier.rotate(45f))
             }
         },
         dismissButton = {
