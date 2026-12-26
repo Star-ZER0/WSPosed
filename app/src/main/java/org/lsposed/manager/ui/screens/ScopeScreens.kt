@@ -236,8 +236,8 @@ internal fun ScopeScreen(
     }
     WearOperationsHost(
         menuKey = listOf(destination.packageName, destination.userId, page, objectPackage, objectUser),
-        menuOpen = search == null && panel.isNotEmpty(),
-        menuActive = active && search == null && panel.isNotEmpty(), showHint = search == null,
+        menuOpen = panel.isNotEmpty(),
+        menuActive = active && panel.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions", "module")) ({ panel = "main" }) else null
             if (page !in listOf("filter", "sort")) {

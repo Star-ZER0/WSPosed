@@ -111,8 +111,8 @@ internal fun ModulesScreen(
     }
     WearOperationsHost(
         menuKey = listOf("modules", menu, selectedPackage, selectedUser),
-        menuOpen = search == null && menu.isNotEmpty(),
-        menuActive = active && search == null && menu.isNotEmpty(),
+        menuOpen = menu.isNotEmpty(),
+        menuActive = active && menu.isNotEmpty(),
         menuContent = { onClosing ->
             if (menu != "users") WearCommandPanel(menuCommands, { menu = "" }, onClosing, isBusy = state.busy)
             if (menu == "users") WearMenuPanel(users.size, { menu = "" }, onClosing, { menu = "main" }, state.busy) { spec, enabled, submit ->

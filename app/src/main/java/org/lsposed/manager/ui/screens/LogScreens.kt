@@ -157,11 +157,12 @@ internal fun LogsScreen(
         }, state.canManage && entries.isNotEmpty()),
     )
     WearOperationsHost(
-        menuKey = listOf("logs", menu), menuOpen = search == null && menu.isNotEmpty(),
-        menuActive = active && search == null && menu.isNotEmpty(), showHint = search == null,
+        menuKey = listOf("logs", menu), menuOpen = menu.isNotEmpty(),
+        menuActive = active && menu.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
-            if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
+            val filterParent: (() -> Unit)? = if (search == null) ({ menu = "main" }) else null
+            if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, filterParent, busy) { spec, enabled, submit ->
                 item("mode") { WearSectionHeader(spec, s(R.string.ui_log_mode)) }
                 items(listOf(false, true), key = { "mode:$it" }, contentType = { "radio-choice" }) { verbose ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
