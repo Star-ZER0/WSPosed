@@ -160,6 +160,18 @@ data class ManagerState(
 ) {
     val frameworkAvailable: Boolean get() = connected && status?.supported == true
     val canManage: Boolean get() = frameworkAvailable && !busy
+
+    internal fun withRepositoryIndex(modules: List<RepoModule>) = copy(
+        repository = modules,
+        repositoryLoaded = true,
+        repositoryDetails = if (repositoryFailure == null || modules != repository) emptyMap() else repositoryDetails,
+    )
+
+    internal fun finishRepoDetail(packageName: String, request: RepoDetailState, result: RepoDetailState): ManagerState {
+        // An index refresh can replace an in-flight request with an identical looking one.
+        if (repositoryDetails[packageName] !== request) return this
+        return copy(repositoryDetails = repositoryDetails + (packageName to result))
+    }
 }
 
 sealed interface ManagerEffect {

@@ -333,7 +333,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 val modules = repository.modules(forceRefresh) { error ->
                     mutableState.update { it.copy(repositoryFailure = error.managerMessage(context)) }
                 }
-                mutableState.update { it.copy(repository = modules, repositoryLoaded = true) }
+                mutableState.update { it.withRepositoryIndex(modules) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -351,36 +351,25 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     override fun loadRepoModule(packageName: String) {
-        val detail = mutableState.value.repositoryDetails[packageName] ?: RepoDetailState()
-        if (detail.loading) return
-        mutableState.update {
-            it.copy(repositoryDetails = it.repositoryDetails + (packageName to detail.copy(loading = true, failure = null)))
+        val request = RepoDetailState(loading = true)
+        mutableState.update { state ->
+            if (state.repositoryDetails[packageName]?.loading == true) state
+            else state.copy(repositoryDetails = state.repositoryDetails + (packageName to request))
         }
+        if (mutableState.value.repositoryDetails[packageName] !== request) return
         viewModelScope.launch(Dispatchers.IO) {
-            try {
+            val result = try {
+                var failure: String? = null
                 val module = repository.details(packageName, forceRefresh = true) { error ->
-                    mutableState.update {
-                        it.copy(repositoryDetails = it.repositoryDetails +
-                            (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.managerMessage(context))))
-                    }
+                    failure = error.managerMessage(context) ?: context.managerString(R.string.ui_repo_failed)
                 }
-                mutableState.update {
-                    it.copy(repositoryDetails = it.repositoryDetails +
-                        (packageName to it.repositoryDetails.getValue(packageName).copy(module = module)))
-                }
+                RepoDetailState(module = module, failure = failure)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                mutableState.update {
-                    it.copy(repositoryDetails = it.repositoryDetails +
-                        (packageName to it.repositoryDetails.getValue(packageName).copy(failure = error.managerMessage(context) ?: context.managerString(R.string.ui_repo_failed))))
-                }
-            } finally {
-                mutableState.update {
-                    it.copy(repositoryDetails = it.repositoryDetails +
-                        (packageName to it.repositoryDetails.getValue(packageName).copy(loading = false)))
-                }
+                RepoDetailState(failure = error.managerMessage(context) ?: context.managerString(R.string.ui_repo_failed))
             }
+            mutableState.update { it.finishRepoDetail(packageName, request, result) }
         }
     }
 

@@ -258,7 +258,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
     val detail = state.repositoryDetails[destination.packageName]
     val module = detail?.module ?: state.repository.firstOrNull { it.packageName == destination.packageName }
     val reload = { actions.loadRepoModule(destination.packageName) }
-    LaunchedEffect(destination.packageName) {
+    LaunchedEffect(destination.packageName, detail == null) {
         if (detail == null) reload()
     }
     val section = RepositorySection.entries.firstOrNull { it.page == destination.page }
