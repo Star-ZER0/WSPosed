@@ -146,6 +146,13 @@ class ModuleRepository internal constructor(context: Context, private val client
 
     internal data class DownloadedFile(val file: File, val sha256: String)
 
+    internal suspend fun pruneDownloads(legacyNames: Set<String>, retainedNames: () -> Set<String>?) {
+        downloadMutex.withLock {
+            val retained = retainedNames() ?: return
+            pruneDownloadFiles(downloadsDir, retained, legacyNames)
+        }
+    }
+
     internal suspend fun download(
         asset: RepoAsset,
         progress: (Long, Long) -> Unit,
@@ -156,7 +163,7 @@ class ModuleRepository internal constructor(context: Context, private val client
             if (asset.size > MAX_DOWNLOAD_BYTES) throw SizeLimitException(MAX_DOWNLOAD_BYTES)
             ensureDirectory(downloadsDir)
             // Keep earlier downloads even when different releases use the same file name.
-            val temporary = File.createTempFile("download-", ".part", downloadsDir)
+            val temporary = File.createTempFile("wsposed-", ".part", downloadsDir)
             val deadline = deadlineAfter(DOWNLOAD_TIMEOUT_MS)
             val checksum = MessageDigest.getInstance("SHA-256")
             try {
@@ -189,7 +196,7 @@ class ModuleRepository internal constructor(context: Context, private val client
                     }
                 }
                 coroutineContext.ensureActive()
-                val suffix = temporary.name.removePrefix("download-").removeSuffix(".part")
+                val suffix = temporary.name.removeSuffix(".part")
                 val stem = fileName.substringBeforeLast('.')
                 val extension = fileName.substringAfterLast('.')
                 val destination = File(downloadsDir, "$stem-$suffix.$extension")

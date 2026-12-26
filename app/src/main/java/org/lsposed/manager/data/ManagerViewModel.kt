@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,6 +51,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     private var foreground = false
 
     init {
+        viewModelScope.coroutineContext.job.invokeOnCompletion { clearPendingExport() }
         viewModelScope.launch {
             downloads.downloads.collect { tasks -> mutableState.update { it.copy(downloads = tasks) } }
         }
@@ -283,8 +285,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         val file = exportFile(prefix, extension)
         try {
             create(file)
-            pendingExport?.delete()
-            pendingDownload = null
+            clearPendingExport()
             pendingExport = file
             effectChannel.send(ManagerEffect.ExportDocument(file.name, mime))
         } catch (error: Exception) {
@@ -293,15 +294,25 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    override fun saveExport(uri: Uri) = operation {
-        val file = pendingDownload?.let { downloads.verifiedFile(it) }
-            ?: requireNotNull(pendingExport) { context.managerString(R.string.ui_no_export) }
-        val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { context.managerString(R.string.ui_export_write) }
-        output.use { destination -> file.inputStream().use { BoundedStreams.copy(it, destination, MAX_EXPORT_BYTES) } }
+    private fun clearPendingExport() {
+        pendingDownload?.let(downloads::endExport)
         pendingDownload = null
         pendingExport?.delete()
         pendingExport = null
-        effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_exported)))
+    }
+
+    fun cancelExport() = operation(showBusy = false) { clearPendingExport() }
+
+    override fun saveExport(uri: Uri) = operation {
+        try {
+            val file = pendingDownload?.let { downloads.verifiedFile(it) }
+                ?: requireNotNull(pendingExport) { context.managerString(R.string.ui_no_export) }
+            val output = requireNotNull(context.contentResolver.openOutputStream(uri, "wt")) { context.managerString(R.string.ui_export_write) }
+            output.use { destination -> file.inputStream().use { BoundedStreams.copy(it, destination, MAX_EXPORT_BYTES) } }
+            effectChannel.send(ManagerEffect.Feedback(context.managerString(R.string.ui_exported)))
+        } finally {
+            clearPendingExport()
+        }
     }
 
     override fun exportBackup(uri: Uri, module: ModuleEntry?) = operation {
@@ -381,11 +392,9 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     override fun retryDownload(id: String) = downloads.retry(id)
 
     override fun exportDownload(id: String) = operation {
-        val task = downloads.downloads.value.first { it.id == id }
-        val file = requireNotNull(task.resultName)
+        clearPendingExport()
+        val file = downloads.beginExport(id)
         val mime = if (file.endsWith(".apk")) "application/vnd.android.package-archive" else "application/zip"
-        pendingExport?.delete()
-        pendingExport = null
         pendingDownload = id
         effectChannel.send(ManagerEffect.ExportDocument(file, mime))
     }
