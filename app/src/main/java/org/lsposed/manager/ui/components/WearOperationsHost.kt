@@ -112,7 +112,10 @@ internal fun WearOperationsHost(
     val currentDismissals = if (menuClosed) dismissals + 1 else dismissals
     SideEffect {
         if (wasOpen != menuOpen) {
-            if (wasOpen && !menuOpen) {
+            if (menuOpen) {
+                // A shortcut can open a submenu without a preceding pull gesture.
+                pull.floatValue = 1f
+            } else {
                 pull.floatValue = 0f
                 dismissals++
             }
