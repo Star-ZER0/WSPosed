@@ -51,7 +51,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import coil.ImageLoader
-import kotlinx.coroutines.flow.distinctUntilChanged
+import coil.request.Disposable
 import org.lsposed.manager.R
 import org.lsposed.manager.data.AppKey
 import org.lsposed.manager.data.ManagerActions
@@ -170,23 +170,34 @@ internal fun ScopeScreen(
     val listState = rememberTransformingLazyColumnState()
     val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     val headerItemCount = 3
-    LaunchedEffect(listState, apps, iconCache, imageLoader, appContext, headerItemCount) {
-        if (apps.isEmpty()) return@LaunchedEffect
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItems
-            if (visible.isEmpty()) null else visible.first().index to visible.last().index
-        }.distinctUntilChanged().collect { range ->
-            if (range == null) return@collect
-            val start = (range.first - headerItemCount - 4).coerceAtLeast(0)
-            val end = (range.second - headerItemCount + 8).coerceAtMost(apps.lastIndex)
-            for (i in start..end) {
-                val appKey = apps[i].key
-                val lookup = if (appKey.packageName == "system" && appKey.userId == 0) AppKey("android", 0) else appKey
-                val entry = iconCache.find(lookup)
-                if (entry != null && entry.matchesTarget && entry.iconRes != 0) {
-                    imageLoader.enqueue(ScopeIcons.request(appContext, entry))
+    LaunchedEffect(active, module != null, listState, apps, iconCache, imageLoader, appContext) {
+        if (!active || apps.isEmpty() || module == null) return@LaunchedEffect
+        val requests = mutableMapOf<Int, Disposable>()
+        try {
+            snapshotFlow {
+                val visible = listState.layoutInfo.visibleItems
+                if (visible.isEmpty()) return@snapshotFlow IntRange.EMPTY
+                val start = (visible.first().index - headerItemCount - 4).coerceAtLeast(0)
+                val end = (visible.last().index - headerItemCount + 8).coerceAtMost(apps.lastIndex)
+                start..end
+            }.collect { range ->
+                requests.entries.removeAll { (index, request) ->
+                    if (index in range) return@removeAll false
+                    request.dispose()
+                    true
+                }
+                for (index in range) {
+                    if (index in requests) continue
+                    val key = apps[index].key
+                    val lookup = if (key.packageName == "system" && key.userId == 0) AppKey("android", 0) else key
+                    val entry = iconCache.find(lookup) ?: continue
+                    if (entry.matchesTarget && entry.iconRes != 0) {
+                        requests[index] = imageLoader.enqueue(ScopeIcons.request(appContext, entry))
+                    }
                 }
             }
+        } finally {
+            requests.values.forEach { it.dispose() }
         }
     }
     val targetApp = remember(state.apps, objectPackage, objectUser) {
