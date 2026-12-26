@@ -97,6 +97,15 @@ internal fun DashboardScreen(
         item("activation", contentType = "hero-status") {
             val colors = MaterialTheme.colorScheme
             when {
+                status == null && state.connected -> DashboardHeroCard(
+                    spec = spec,
+                    title = s(R.string.ui_read_framework),
+                    subtitle = state.error.orEmpty(),
+                    icon = Icons.Rounded.ErrorOutline,
+                    containerColor = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                    secondaryColor = colors.onErrorContainer,
+                )
                 status == null -> DashboardHeroCard(
                     spec = spec,
                     title = s(R.string.ui_status_no),
@@ -145,6 +154,11 @@ internal fun DashboardScreen(
                     badgeContainerColor = colors.primary,
                     badgeContentColor = colors.onPrimary,
                 )
+            }
+        }
+        if (state.connected && status == null && !state.loading) {
+            item("retry-status") {
+                WearActionButton(spec, Icons.Rounded.Refresh, s(R.string.ui_refresh), actions::refresh)
             }
         }
         if (state.frameworkAvailable) {

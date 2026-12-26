@@ -93,6 +93,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                                 )
                             }
                         } else {
+                            mutableState.update { it.copy(connected = true, loading = true, status = null, error = null) }
                             try {
                                 reload()
                             } catch (cancelled: CancellationException) {
@@ -115,8 +116,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     fun onForegroundChanged(active: Boolean) = operation(showBusy = false) {
         foreground = active
         val current = client ?: return@operation
-        if (active && mutableState.value.status?.supported == true) {
-            current.registerForChanges()
+        if (active && mutableState.value.status?.supported != false) {
             reload()
         } else {
             current.close()
@@ -156,7 +156,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         val current = client ?: return
         mutableState.update { it.copy(loading = true) }
         val status = current.status()
-        mutableState.update { it.copy(connected = true, status = status) }
+        mutableState.update { it.copy(connected = true, status = status, error = null) }
         if (!status.supported) {
             mutableState.update {
                 it.copy(
