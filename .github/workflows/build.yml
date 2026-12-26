@@ -141,7 +141,7 @@ jobs:
         env:
           BUILD_TARGET: ${{ inputs.target || 'all' }}
         run: |
-          tasks=(":app:lint${BUILD_TYPE^}" ":app:test${BUILD_TYPE^}UnitTest" :lint-rules:test)
+          tasks=(":app:lint${BUILD_TYPE^}" :app:test :lint-rules:test)
           if [[ "$BUILD_TARGET" == all ]]; then
             tasks+=(:module:check :patcher:check)
           fi
