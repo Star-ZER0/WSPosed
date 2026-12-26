@@ -55,7 +55,11 @@ def package(out, target, aapt2=None):
         return apk
 
     module = out / "module"
-    require_file(module / "module.prop")
+    for name in sorted(EXECUTABLES | {"module.prop", "common.sh", "META-INF/com/google/android/updater-script"}):
+        require_file(module / name)
+    # Magisk uses the presence of this empty marker to disable automatic mounts.
+    if not (module / "skip_mount").is_file():
+        raise ValueError("Missing build output: skip_mount")
     verify_engine(module)
     properties = (module / "module.prop").read_text()
     if target == "all":

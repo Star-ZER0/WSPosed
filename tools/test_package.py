@@ -23,11 +23,13 @@ class PackageTest(unittest.TestCase):
             (self.module / name).write_bytes(data)
             manifest.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
         (self.module / "engine.sha256").write_text("\n".join(manifest) + "\n")
-        (self.module / "customize.sh").write_text("#!/system/bin/sh\n")
+        for name in ("customize.sh", "common.sh", "post-fs-data.sh", "app_process", "prepare.sh", "action.sh"):
+            (self.module / name).write_text("#!/system/bin/sh\n")
         (self.module / "skip_mount").touch()
         installer = self.module / "META-INF/com/google/android/update-binary"
         installer.parent.mkdir(parents=True)
         installer.write_text("#!/sbin/sh\n")
+        installer.with_name("updater-script").write_text("#MAGISK\n")
         self.aapt2 = self.out / "aapt2"
         self.aapt2.write_text(
             "#!/usr/bin/env python3\n"
