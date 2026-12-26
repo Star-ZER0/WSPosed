@@ -21,6 +21,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.lsposed.manager.BuildConfig
 import org.lsposed.manager.R
 
@@ -48,6 +50,24 @@ data class DownloadState(
         asset.size == other.size && asset.name.substringAfterLast('.').equals(other.name.substringAfterLast('.'), true)
 }
 
+private val historyJson = Json { ignoreUnknownKeys = true }
+
+internal fun decodeDownloadHistory(value: Any?): List<DownloadState> {
+    if (value !is String) return emptyList()
+    val records = try {
+        historyJson.parseToJsonElement(value) as? JsonArray ?: return emptyList()
+    } catch (_: IllegalArgumentException) {
+        return emptyList()
+    }
+    return records.mapNotNull { record ->
+        try {
+            historyJson.decodeFromJsonElement<DownloadState>(record)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }.distinctBy { it.id }
+}
+
 internal class DownloadRepository(
     private val application: Application,
     val repository: ModuleRepository,
@@ -55,10 +75,11 @@ internal class DownloadRepository(
     private val history = application.getSharedPreferences("module-downloads", 0)
     private val jobs = mutableMapOf<String, Job>()
     private val mutableDownloads = MutableStateFlow(
-        Json.decodeFromString<List<DownloadState>>(history.getString("history", "[]")!!).map { task ->
+        decodeDownloadHistory(history.all["history"]).map { task ->
             when {
                 task.active -> task.copy(status = DownloadStatus.FAILED, error = application.managerString(R.string.ui_download_interrupted))
-                task.resultName != null && !File(repository.downloadsDir, task.resultName).isFile ->
+                task.status == DownloadStatus.COMPLETED && (task.resultName.isNullOrBlank() ||
+                    task.resultName != File(task.resultName).name || !File(repository.downloadsDir, task.resultName).isFile) ->
                     task.copy(status = DownloadStatus.FAILED, resultName = null, error = application.managerString(R.string.ui_download_missing))
                 else -> task
             }
