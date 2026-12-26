@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.UserManager
-import androidx.core.content.ContextCompat
 
 /** Defer all credential encrypted storage access in the direct-boot shell host. */
 internal class UserUnlockGate(
@@ -23,10 +23,14 @@ internal class UserUnlockGate(
     fun start() {
         if (delivered) return
         if (!registered) {
-            ContextCompat.registerReceiver(
-                context, receiver, IntentFilter(Intent.ACTION_USER_UNLOCKED),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+            val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                // This broadcast is system-protected. The shell host lacks AndroidX's APK-specific permission.
+                @Suppress("DEPRECATION")
+                context.registerReceiver(receiver, filter)
+            }
             registered = true
         }
         // Register first so an unlock between the check and registration is not lost.
