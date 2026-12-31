@@ -171,26 +171,10 @@ internal fun RepositoryScreen(
             isRefreshing = loading && state.repository.isNotEmpty(),
             isBusy = loading || state.busy || state.loading, backToTop = true,
         ) { spec ->
-            if (search != null) item("search", contentType = "action") {
+            if (search != null) item("search") {
                 WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
             }
-            if (search == null) item("repo-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(
-                            icon = Icons.Rounded.Search,
-                            label = s(R.string.ui_search_repository),
-                            onClick = { navigate(SearchInput(Destination("repository"), repositorySort = sort)) },
-                            primary = true,
-                        ),
-                        WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
-                        WearIconAction(Icons.Rounded.Download, s(R.string.ui_downloads), { navigate(DownloadsRoute) }),
-                        WearIconAction(Icons.Rounded.Refresh, s(R.string.ui_refresh), { actions.refreshRepository() }, enabled = !loading),
-                    ),
-                )
-            }
-            if (failure != null) item("retry", contentType = "retry") {
+            if (failure != null) item("retry") {
                 WearRetryButton(spec, s(R.string.ui_repo_failed), repositoryFailureReason(failure, s), !loading) {
                     actions.refreshRepository()
                 }
@@ -258,7 +242,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
     val detail = state.repositoryDetails[destination.packageName]
     val module = detail?.module ?: state.repository.firstOrNull { it.packageName == destination.packageName }
     val reload = { actions.loadRepoModule(destination.packageName) }
-    LaunchedEffect(destination.packageName, detail == null) {
+    LaunchedEffect(destination.packageName) {
         if (detail == null) reload()
     }
     val section = RepositorySection.entries.firstOrNull { it.page == destination.page }
@@ -342,7 +326,7 @@ internal fun RepositoryDetailScreen(destination: Destination, state: ManagerStat
             val current = state.downloads.firstOrNull { it.packageName == module.packageName }
             if (current != null) item("download") {
                 WearSettingsJumpPageWidget(spec, current.asset.name, { navigate(DownloadRoute(current.id)) },
-                    description = listOf(current.version, current.summary(s)).joinToString(" · "))
+                    description = listOfNotNull(current.version, current.summary(s), current.error).joinToString(" · "))
             }
             item { WearSectionHeader(spec, s(R.string.ui_repo_data)) }
             LazySegmentedColumn(RepositorySection.entries, { it.page }) { option ->

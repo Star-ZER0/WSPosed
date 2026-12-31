@@ -1,30 +1,61 @@
+// Adapted from BakaSU Wear (GPL-3.0), for WSPosed.
 package org.lsposed.manager.ui.components
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Slider
-import androidx.wear.compose.material3.SliderDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
+import kotlin.math.roundToInt
 
 /**
- * Material 3 Expressive Wear slider card using native Wear Compose M3 [Slider].
+ * @author Hanhan_awa
+ * @date 2026/10/1.
+ */
+
+/**
+ * Supports track taps and drags, which Wear Material 3's button-stepped Slider does not.
+ * [onValueChange] runs only when the selected step changes, limiting immediate setting writes.
  */
 @Composable
 internal fun TransformingLazyColumnItemScope.WearSliderCard(
@@ -37,47 +68,184 @@ internal fun TransformingLazyColumnItemScope.WearSliderCard(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
     enabled: Boolean = true,
-    modified: Boolean = false,
 ) {
     WearInfoCard(
         transformationSpec,
-        modifier = Modifier.minimumVerticalContentPadding(CardDefaults.minimumVerticalListContentPadding),
-        shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        shape = WearRowShape,
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(
                 label,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            WearBadge(
+            Text(
                 valueText,
-                containerColor = if (modified) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (modified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.numeralExtraSmall,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
             )
         }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            segmented = false,
-            enabled = enabled,
-            colors = if (modified) SliderDefaults.variantSliderColors() else SliderDefaults.sliderColors(),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        WearStepTrack(value, onValueChange, valueRange, steps, enabled, label, valueText)
     }
+}
+
+@Composable
+private fun WearStepTrack(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    enabled: Boolean,
+    description: String,
+    valueText: String,
+) {
+    val segments = steps + 1
+    val start = valueRange.start
+    val span = valueRange.endInclusive - start
+    fun stepOf(target: Float) = if (span <= 0f) 0 else (((target - start) / span) * segments).roundToInt().coerceIn(0, segments)
+    fun valueAt(step: Int) = start + span * step / segments
+
+    val trackHeight = 20.dp
+    val inset = trackHeight / 2
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val currentStep by rememberUpdatedState(stepOf(value))
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    var dragStep by remember(enabled, segments, valueRange) { mutableStateOf<Int?>(null) }
+    val shownStep = dragStep ?: currentStep
+
+    fun PointerInputScope.selectAt(x: Float, dragging: Boolean) {
+        val fromStart = if (rtl) size.width - x else x
+        val travel = (size.width - trackHeight.toPx()).coerceAtLeast(1f)
+        val fraction = ((fromStart - inset.toPx()) / travel).coerceIn(0f, 1f)
+        val step = (fraction * segments).roundToInt()
+        if (step == (dragStep ?: currentStep)) return
+        if (dragging) dragStep = step
+        currentOnValueChange(valueAt(step))
+    }
+
+    val input = if (!enabled) {
+        Modifier
+    } else {
+        Modifier.pointerInput(segments, valueRange, rtl) {
+            detectTapGestures { selectAt(it.x, dragging = false) }
+        }.pointerInput(segments, valueRange, rtl) {
+            detectHorizontalDragGestures(
+                onDragEnd = { dragStep = null },
+                onDragCancel = { dragStep = null },
+            ) { change, _ -> selectAt(change.position.x, dragging = true) }
+        }
+    }
+    val semantics = Modifier.semantics {
+        contentDescription = description
+        stateDescription = valueText
+        progressBarRangeInfo = ProgressBarRangeInfo(valueAt(shownStep), valueRange, steps)
+        if (!enabled) return@semantics disabled()
+        setProgress { target ->
+            val step = stepOf(target)
+            if (step == currentStep) return@setProgress false
+            currentOnValueChange(valueAt(step))
+            true
+        }
+    }
+
+    val colors = MaterialTheme.colorScheme
+    val contentAlpha = if (enabled) 1f else 0.38f
+    val activeColor = colors.primary.copy(alpha = colors.primary.alpha * contentAlpha)
+    val trackColor = colors.surfaceContainerHigh.copy(alpha = colors.surfaceContainerHigh.alpha * contentAlpha)
+    val onActiveDot = colors.onPrimary.copy(alpha = colors.onPrimary.alpha * contentAlpha)
+    val onTrackDot = colors.onSurfaceVariant.copy(alpha = colors.onSurfaceVariant.alpha * contentAlpha)
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .then(semantics)
+            .then(input)
+            .drawWithCache {
+                val trackHeightPx = trackHeight.toPx()
+                val insetPx = inset.toPx()
+                val thumbWidthPx = 4.dp.toPx()
+                val thumbHeightPx = 36.dp.toPx()
+                val gapPx = 4.dp.toPx()
+                val clearancePx = gapPx + thumbWidthPx / 2f
+                val innerCornerPx = 4.dp.toPx()
+                val dotRadiusPx = 1.5.dp.toPx()
+                val centerY = size.height / 2f
+                val trackTop = centerY - trackHeightPx / 2f
+                val trackBottom = centerY + trackHeightPx / 2f
+                val thumbTop = centerY - thumbHeightPx / 2f
+                val travelPx = (size.width - trackHeightPx).coerceAtLeast(0f)
+                val intervals = if (travelPx / segments >= dotRadiusPx * 4f) segments else 1
+                val leftPath = Path()
+                val rightPath = Path()
+                val thumbRadius = CornerRadius(thumbWidthPx / 2f)
+                val outerCorner = CornerRadius(insetPx)
+                val innerCorner = CornerRadius(innerCornerPx)
+                onDrawBehind {
+                    val fraction = shownStep.toFloat() / segments
+                    val thumbLogicalX = insetPx + travelPx * fraction
+                    val thumbX = if (rtl) size.width - thumbLogicalX else thumbLogicalX
+
+                    // Active segment (start -> thumb)
+                    val activeStart = if (rtl) thumbX + clearancePx else 0f
+                    val activeEnd = if (rtl) size.width else thumbX - clearancePx
+                    if (activeEnd > activeStart) {
+                        leftPath.rewind()
+                        leftPath.addRoundRect(
+                            RoundRect(
+                                rect = Rect(activeStart, trackTop, activeEnd, trackBottom),
+                                topLeft = if (rtl) innerCorner else outerCorner,
+                                topRight = if (rtl) outerCorner else innerCorner,
+                                bottomRight = if (rtl) outerCorner else innerCorner,
+                                bottomLeft = if (rtl) innerCorner else outerCorner,
+                            ),
+                        )
+                        drawPath(leftPath, activeColor)
+                    }
+
+                    // Inactive segment (thumb -> end)
+                    val inactiveStart = if (rtl) 0f else thumbX + clearancePx
+                    val inactiveEnd = if (rtl) thumbX - clearancePx else size.width
+                    if (inactiveEnd > inactiveStart) {
+                        rightPath.rewind()
+                        rightPath.addRoundRect(
+                            RoundRect(
+                                rect = Rect(inactiveStart, trackTop, inactiveEnd, trackBottom),
+                                topLeft = if (rtl) outerCorner else innerCorner,
+                                topRight = if (rtl) innerCorner else outerCorner,
+                                bottomRight = if (rtl) innerCorner else outerCorner,
+                                bottomLeft = if (rtl) outerCorner else innerCorner,
+                            ),
+                        )
+                        drawPath(rightPath, trackColor)
+                    }
+
+                    // Thumb pill
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(thumbX - thumbWidthPx / 2f, thumbTop),
+                        size = Size(thumbWidthPx, thumbHeightPx),
+                        cornerRadius = thumbRadius,
+                    )
+
+                    // Step dots
+                    for (index in 0..intervals) {
+                        val logicalX = insetPx + travelPx * index / intervals
+                        if (logicalX > thumbLogicalX - clearancePx - dotRadiusPx &&
+                            logicalX < thumbLogicalX + clearancePx + dotRadiusPx
+                        ) continue
+                        val x = if (rtl) size.width - logicalX else logicalX
+                        val dotColor = if (logicalX < thumbLogicalX) onActiveDot else onTrackDot
+                        drawCircle(dotColor, radius = dotRadiusPx, center = Offset(x, centerY))
+                    }
+                }
+            },
+    )
 }

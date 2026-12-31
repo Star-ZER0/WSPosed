@@ -76,11 +76,7 @@ internal fun WearMenuPanel(
         LaunchedEffect(Unit) { entered = true }
     }
     val enterProgressState = if (!allowPanelGestures) {
-        animateFloatAsState(
-            targetValue = if (entered) 1f else 0f,
-            animationSpec = androidx.wear.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "menu-page-enter",
-        )
+        animateFloatAsState(if (entered) 1f else 0f, tween(180), label = "menu-page-enter")
     } else null
     Box(
         Modifier.fillMaxSize().then(

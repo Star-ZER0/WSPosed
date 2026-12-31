@@ -35,7 +35,6 @@ internal fun WearNoticeDialog(
             title = title,
             icon = icon,
             text = text,
-            transformationSpec = rememberWearTransformationSpec(),
             contentPadding = wearDialogContentPadding(edgeButton = true),
             edgeButton = {
                 EdgeButton(

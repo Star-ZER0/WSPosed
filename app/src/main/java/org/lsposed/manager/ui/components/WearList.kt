@@ -162,11 +162,7 @@ fun WearList(
     val closeDirection = if (closePanelOnPullDown) 1f else -1f
     val closeProgress by animateFloatAsState(
         if (closingPanel) 1f else (closeDirection * pullProgress.floatValue * threshold / viewportHeight).coerceIn(0f, 1f),
-        animationSpec = if (reduceMotion || draggingPanel || (closeDirection * pullProgress.floatValue > 0f && !closingPanel)) {
-            snap()
-        } else {
-            MaterialTheme.motionScheme.fastSpatialSpec()
-        },
+        animationSpec = if (reduceMotion || draggingPanel || (closeDirection * pullProgress.floatValue > 0f && !closingPanel)) snap() else tween(180),
         label = "wear-panel-close",
         finishedListener = { if (closingPanel && it == 1f && screenActive) onClosePanel?.invoke() },
     )
@@ -253,7 +249,7 @@ fun WearList(
     }
     val animatedOffset = animateFloatAsState(
         pullOffset.floatValue,
-        animationSpec = if (reduceMotion || pullOffset.floatValue != 0f) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
+        animationSpec = if (reduceMotion || pullOffset.floatValue != 0f) snap() else tween(180),
         label = "wear-boundary-pull",
     )
     val currentPanelPull = { if (onClosePanel != null) closeDirection * closeProgress * viewportHeight else panelProgress * viewportHeight }

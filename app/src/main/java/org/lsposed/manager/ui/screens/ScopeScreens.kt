@@ -13,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Rule
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FilterAlt
@@ -33,8 +35,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.wear.compose.foundation.LocalScreenIsActive
@@ -42,8 +50,8 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CheckboxButton
-import androidx.wear.compose.material3.CheckboxButtonDefaults
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -51,12 +59,10 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import coil.ImageLoader
-import coil.request.Disposable
 import org.lsposed.manager.R
 import org.lsposed.manager.data.AppKey
 import org.lsposed.manager.data.ManagerActions
 import org.lsposed.manager.data.ManagerState
-import org.lsposed.manager.data.ModuleEntry
 import org.lsposed.manager.data.PackageAction
 import org.lsposed.manager.data.TargetApp
 import org.lsposed.manager.ui.Destination
@@ -73,7 +79,6 @@ import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearDescriptionText
 import org.lsposed.manager.ui.components.WearEmptyState
 import org.lsposed.manager.ui.components.WearIconAction
-import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoRow
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearLoadFailureContent
@@ -89,8 +94,6 @@ import org.lsposed.manager.ui.components.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.components.WearSettingsTextFieldWidget
 import org.lsposed.manager.ui.components.moduleApplication
 import org.lsposed.manager.ui.components.uiStrings
-
-internal fun ModuleEntry.withoutUserScope(userId: Int) = scope.filterNotTo(mutableSetOf()) { it.userId == userId }
 
 @Composable
 internal fun ScopeScreen(
@@ -169,35 +172,24 @@ internal fun ScopeScreen(
     val active = LocalScreenIsActive.current
     val listState = rememberTransformingLazyColumnState()
     val isScrolling = remember(listState) { { listState.isScrollInProgress } }
-    val headerItemCount = 3
-    LaunchedEffect(active, module != null, listState, apps, iconCache, imageLoader, appContext) {
-        if (!active || apps.isEmpty() || module == null) return@LaunchedEffect
-        val requests = mutableMapOf<Int, Disposable>()
-        try {
-            snapshotFlow {
-                val visible = listState.layoutInfo.visibleItems
-                if (visible.isEmpty()) return@snapshotFlow IntRange.EMPTY
-                val start = (visible.first().index - headerItemCount - 4).coerceAtLeast(0)
-                val end = (visible.last().index - headerItemCount + 8).coerceAtMost(apps.lastIndex)
-                start..end
-            }.collect { range ->
-                requests.entries.removeAll { (index, request) ->
-                    if (index in range) return@removeAll false
-                    request.dispose()
-                    true
-                }
-                for (index in range) {
-                    if (index in requests) continue
-                    val key = apps[index].key
-                    val lookup = if (key.packageName == "system" && key.userId == 0) AppKey("android", 0) else key
-                    val entry = iconCache.find(lookup) ?: continue
-                    if (entry.matchesTarget && entry.iconRes != 0) {
-                        requests[index] = imageLoader.enqueue(ScopeIcons.request(appContext, entry))
-                    }
+    val headerItemCount = if (search != null) 3 else 2
+    LaunchedEffect(listState, apps, iconCache, imageLoader, appContext, headerItemCount) {
+        if (apps.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            val visible = listState.layoutInfo.visibleItems
+            if (visible.isEmpty()) null else visible.first().index to visible.last().index
+        }.distinctUntilChanged().collect { range ->
+            if (range == null) return@collect
+            val start = (range.first - headerItemCount - 4).coerceAtLeast(0)
+            val end = (range.second - headerItemCount + 8).coerceAtMost(apps.lastIndex)
+            for (i in start..end) {
+                val appKey = apps[i].key
+                val lookup = if (appKey.packageName == "system" && appKey.userId == 0) AppKey("android", 0) else appKey
+                val entry = iconCache.find(lookup)
+                if (entry != null && entry.matchesTarget && entry.iconRes != 0) {
+                    imageLoader.enqueue(ScopeIcons.request(appContext, entry))
                 }
             }
-        } finally {
-            requests.values.forEach { it.dispose() }
         }
     }
     val targetApp = remember(state.apps, objectPackage, objectUser) {
@@ -221,19 +213,15 @@ internal fun ScopeScreen(
         )
         "actions" -> if (module == null) emptyList() else listOf(
             WearMenuCommand("recommended", s(R.string.ui_apply_recommended), Icons.Rounded.CheckCircle, {
-                val targetUser = user
                 services.confirm(s(R.string.ui_apply_recommended), s(R.string.ui_recommendation_note),
-                    subject = "${module.label} · ${s(R.string.ui_user, targetUser)}") {
-                    actions.saveScope(module, selected + module.recommendedScope.map { AppKey(it, targetUser) })
+                    subject = "${module.label} · ${s(R.string.ui_user, module.userId)}") {
+                    actions.saveScope(module, selected + module.recommendedScope.map { AppKey(it, user) })
                 }
             }, writable && module.recommendedScope.isNotEmpty()),
             WearMenuCommand("clear", s(R.string.ui_clear_selected), Icons.Rounded.Deselect, {
-                val targetUser = user
                 services.confirm(s(R.string.ui_clear_selected), s(R.string.ui_clear_selected_text),
-                    subject = "${module.label} · ${s(R.string.ui_user, targetUser)}", destructive = true) {
-                    actions.saveScope(module, module.withoutUserScope(targetUser))
-                }
-            }, writable && selected.any { it.userId == user }),
+                    subject = "${module.label} · ${s(R.string.ui_user, module.userId)}", destructive = true) { actions.saveScope(module, emptySet()) }
+            }, writable && selected.isNotEmpty()),
             WearMenuCommand("backup", s(R.string.ui_backup_module), Icons.Rounded.Backup, { services.exportBackup(module) }, writable),
             WearMenuCommand("restore", s(R.string.ui_restore_module), Icons.Rounded.Restore, { services.restoreBackup(module) }, writable),
             WearMenuCommand("reset-request", s(R.string.ui_reset_scope_request), Icons.Rounded.LockReset, {
@@ -247,8 +235,8 @@ internal fun ScopeScreen(
     }
     WearOperationsHost(
         menuKey = listOf(destination.packageName, destination.userId, page, objectPackage, objectUser),
-        menuOpen = panel.isNotEmpty(),
-        menuActive = active && panel.isNotEmpty(), showHint = search == null,
+        menuOpen = search == null && panel.isNotEmpty(),
+        menuActive = active && search == null && panel.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions", "module")) ({ panel = "main" }) else null
             if (page !in listOf("filter", "sort")) {
@@ -300,32 +288,9 @@ internal fun ScopeScreen(
                     }
                 }
             }
-            item("enable", contentType = "switch") {
+            item("enable") {
                 WearSettingsSwitchWidget(spec, s(R.string.ui_enable_module), module.enabled,
                     { actions.setModuleEnabled(module, it) }, writable)
-            }
-            if (search == null) item("scope-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(
-                            icon = Icons.Rounded.Search,
-                            label = s(R.string.ui_search_apps),
-                            onClick = {
-                                navigate(
-                                    SearchInput(destination).copy(
-                                        user = user, system = showSystem, games = showGames,
-                                        modules = showModules, order = order, reverse = reverse,
-                                    ),
-                                )
-                            },
-                            primary = true,
-                        ),
-                        WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { panel = "filter" }),
-                        WearIconAction(Icons.AutoMirrored.Rounded.Sort, s(R.string.ui_sort), { panel = "sort" }),
-                        WearIconAction(Icons.Rounded.MoreHoriz, s(R.string.ui_operations), { panel = "main" }),
-                    ),
-                )
             }
             items(
                 apps,
@@ -387,7 +352,7 @@ internal fun ScopeScreen(
     }
 }
 
-// Material 3 Expressive CheckboxButton row for scope targets.
+// Adapted from BakaSU WearAppItem (GPL-3.0), Hanhan_awa.
 @Composable
 private fun TransformingLazyColumnItemScope.ScopeAppItem(
     spec: TransformationSpec,
@@ -404,43 +369,47 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
 ) {
     val title = app?.label ?: key.packageName
     val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
-    val transformed = app == null || key.packageName == "system"
-    val colors = MaterialTheme.colorScheme
-    CheckboxButton(
-        checked = checked,
-        onCheckedChange = { onClick() },
+    WearSettingsJumpPageWidget(
+        spec = spec,
+        title = title,
+        onClick = onClick,
+        modifier = Modifier.semantics {
+            role = Role.Checkbox
+            toggleableState = ToggleableState(checked)
+        },
         enabled = enabled,
-        modifier = (if (transformed) {
-            Modifier.transformedHeight(this, spec)
-                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
-        } else {
-            Modifier
-        }).fillMaxWidth(),
-        transformation = if (transformed) SurfaceTransformation(spec) else null,
-        colors = CheckboxButtonDefaults.checkboxButtonColors(),
-        contentPadding = ButtonDefaults.ButtonWithLargeIconContentPadding,
-        icon = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },
-        label = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        transformed = app == null || key.packageName == "system",
+        colors = if (checked) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
+        largeIcon = true,
+        iconContent = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },
+        titleContent = {
+            Column(Modifier.fillMaxWidth().padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 WearAutoMarqueeText(title)
                 WearAutoMarqueeText(
                     packageName,
-                    color = if (checked) colors.onPrimaryContainer.copy(alpha = 0.78f) else colors.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyExtraSmall,
                 )
             }
         },
-        secondaryLabel = if (recommended) {
+        secondaryLabelContent = if (recommended) {
             {
+                val colors = MaterialTheme.colorScheme
                 WearBadge(
                     requestedLabel,
-                    horizontalPadding = 6.dp,
+                    horizontalPadding = 2.dp,
                     marquee = true,
-                    containerColor = if (checked) colors.primary else colors.tertiaryContainer,
-                    contentColor = if (checked) colors.onPrimary else colors.onTertiaryContainer,
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
                 )
             }
         } else null,
+        trailingContent = {
+            Icon(
+                if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
+                contentDescription = null, modifier = Modifier.size(IconButtonDefaults.SmallIconSize),
+            )
+        },
     )
 }
 

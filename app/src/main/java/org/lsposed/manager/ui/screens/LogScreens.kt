@@ -55,8 +55,6 @@ import org.lsposed.manager.ui.components.WearAutoMarqueeText
 import org.lsposed.manager.ui.components.WearBadge
 import org.lsposed.manager.ui.components.WearCommandPanel
 import org.lsposed.manager.ui.components.WearEmptyState
-import org.lsposed.manager.ui.components.WearIconAction
-import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoCard
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.components.WearLoadFailureContent
@@ -157,12 +155,11 @@ internal fun LogsScreen(
         }, state.canManage && entries.isNotEmpty()),
     )
     WearOperationsHost(
-        menuKey = listOf("logs", menu), menuOpen = menu.isNotEmpty(),
-        menuActive = active && menu.isNotEmpty(), showHint = search == null,
+        menuKey = listOf("logs", menu), menuOpen = search == null && menu.isNotEmpty(),
+        menuActive = active && search == null && menu.isNotEmpty(), showHint = search == null,
         menuContent = { onClosing ->
             if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
-            val filterParent: (() -> Unit)? = if (search == null) ({ menu = "main" }) else null
-            if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, filterParent, busy) { spec, enabled, submit ->
+            if (menu == "filter") WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
                 item("mode") { WearSectionHeader(spec, s(R.string.ui_log_mode)) }
                 items(listOf(false, true), key = { "mode:$it" }, contentType = { "radio-choice" }) { verbose ->
                     WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
@@ -219,31 +216,10 @@ internal fun LogsScreen(
             onOpenPanel = if (search == null) ({ menu = "main" }) else null,
             hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
         ) { spec ->
-            if (search != null) item("search", contentType = "action") {
+            if (search != null) item("search") {
                 WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search.copy(level = levelFilter)) }, colors = ButtonDefaults.filledTonalButtonColors())
             }
-            if (search == null) item("log-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(
-                            icon = Icons.Rounded.Search,
-                            label = s(R.string.ui_search_logs),
-                            onClick = { navigate(SearchInput(Destination("logs"), query = query, level = levelFilter)) },
-                            primary = true,
-                        ),
-                        WearIconAction(Icons.Rounded.FilterAlt, s(R.string.ui_filter), { menu = "filter" }),
-                        WearIconAction(Icons.AutoMirrored.Rounded.ViewList, s(R.string.ui_log_view), { menu = "display" }),
-                        WearIconAction(
-                            icon = Icons.Rounded.Refresh,
-                            label = s(R.string.ui_refresh),
-                            onClick = { actions.refreshLogs(state.logVerbose) },
-                            enabled = state.frameworkAvailable && !busy,
-                        ),
-                    ),
-                )
-            }
-            if (levelFilter.isNotEmpty()) item("filter", contentType = "action") {
+            if (levelFilter.isNotEmpty()) item("filter") {
                 WearSettingsJumpPageWidget(spec, levelFilter, { menu = "filter" }, icon = Icons.Rounded.FilterAlt, enabled = !busy)
             }
             if (state.logFailure != null) item("failure") {
@@ -298,15 +274,7 @@ internal fun LogsScreen(
                                 }
                             },
                             subtitle = entry.level?.let { level ->
-                                {
-                                    val (badgeBg, badgeFg) = when (level) {
-                                        "E", "F", "A" -> colors.errorContainer to colors.onErrorContainer
-                                        "W" -> colors.tertiaryContainer to colors.onTertiaryContainer
-                                        "I" -> colors.primaryContainer to colors.onPrimaryContainer
-                                        else -> colors.secondaryContainer to colors.onSecondaryContainer
-                                    }
-                                    WearBadge(level, containerColor = badgeBg, contentColor = badgeFg)
-                                }
+                                { WearBadge(level, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer) }
                             },
                             content = {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

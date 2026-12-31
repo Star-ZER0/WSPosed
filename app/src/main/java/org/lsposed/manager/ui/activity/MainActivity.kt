@@ -33,10 +33,7 @@ class MainActivity : ComponentActivity() {
     private val unlockGate by lazy { UserUnlockGate(this, ::showManager) }
     private val toast = WearToastState()
     private val exportDocument = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (managerReady) {
-            val uri = result.data?.data.takeIf { result.resultCode == RESULT_OK }
-            if (uri == null) manager.cancelExport() else manager.saveExport(uri)
-        }
+        if (managerReady && result.resultCode == RESULT_OK) result.data?.data?.let(manager::saveExport)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,12 +73,8 @@ class MainActivity : ComponentActivity() {
                                         putExtra(Intent.EXTRA_TITLE, effect.suggestedName)
                                     })
                                 } catch (_: ActivityNotFoundException) {
-                                    manager.cancelExport()
                                     toast.show(getString(R.string.ui_file_picker_unavailable))
-                                } catch (_: SecurityException) {
-                                    manager.cancelExport()
-                                    toast.show(getString(R.string.ui_file_picker_unavailable))
-                                }
+                                } catch (_: SecurityException) { toast.show(getString(R.string.ui_file_picker_unavailable)) }
                                 null
                             }
                         }

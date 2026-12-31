@@ -4,14 +4,13 @@ package org.lsposed.manager.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,9 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
-import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
@@ -51,15 +50,15 @@ fun Modifier.wearCompactRow(compact: Boolean): Modifier = if (compact) heightIn(
 fun WearBadge(
     text: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
-    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelSmall,
-    horizontalPadding: androidx.compose.ui.unit.Dp = 6.dp,
+    containerColor: Color = MaterialTheme.colorScheme.tertiary,
+    contentColor: Color = MaterialTheme.colorScheme.onTertiary,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyExtraSmall,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 4.dp,
     marquee: Boolean = false,
 ) {
     val badgeModifier = modifier
-        .background(containerColor, CircleShape)
-        .padding(horizontal = horizontalPadding, vertical = 1.dp)
+        .background(containerColor, MaterialTheme.shapes.extraSmall)
+        .padding(horizontal = horizontalPadding)
     if (marquee) {
         WearAutoMarqueeText(text, modifier = badgeModifier, color = contentColor, style = style)
         return
@@ -70,7 +69,6 @@ fun WearBadge(
         color = contentColor,
         style = style,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -136,49 +134,19 @@ fun TransformingLazyColumnItemScope.WearPageHeader(spec: TransformationSpec, tit
     val defaults = ListHeaderDefaults.ContentPadding
     ListHeader(
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)
-            .minimumVerticalContentPadding(
-                ListHeaderDefaults.minimumTopListContentPadding,
-                ListHeaderDefaults.minimumBottomListContentPadding,
-            ),
+            .minimumVerticalContentPadding(ListHeaderDefaults.minimumTopListContentPadding),
         transformation = SurfaceTransformation(spec),
         contentPadding = PaddingValues(side, defaults.calculateTopPadding(), side, defaults.calculateBottomPadding()),
     ) { Text(title, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
-fun TransformingLazyColumnItemScope.WearSectionHeader(
-    spec: TransformationSpec,
-    title: String,
-    icon: ImageVector? = null,
-) {
-    ListSubHeader(
-        modifier = Modifier.fillMaxWidth()
-            .transformedHeight(this, spec)
-            .minimumVerticalContentPadding(
-                ListHeaderDefaults.minimumTopListContentPadding,
-                ListHeaderDefaults.minimumBottomListContentPadding,
-            ),
-        transformation = SurfaceTransformation(spec),
-        icon = icon?.let {
-            {
-                Icon(
-                    it,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        },
-        label = {
-            Text(
-                title,
-                modifier = if (icon == null) Modifier.fillMaxWidth() else Modifier,
-                textAlign = if (icon == null) TextAlign.Center else TextAlign.Start,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-    )
+fun TransformingLazyColumnItemScope.WearSectionHeader(spec: TransformationSpec, title: String) {
+    WearRefreshItem(spec) {
+        ListSubHeader(modifier = Modifier.fillMaxWidth(), transformation = SurfaceTransformation(spec)) {
+            Text(title, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        }
+    }
 }
 
 /** Read-only module card; [compact] matches the padding and height of compact action rows. */

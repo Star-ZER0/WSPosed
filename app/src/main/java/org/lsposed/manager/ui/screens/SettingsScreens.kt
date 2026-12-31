@@ -90,8 +90,6 @@ import org.lsposed.manager.ui.components.LazySegmentedColumn
 import org.lsposed.manager.ui.components.WearActionButton
 import org.lsposed.manager.ui.components.WearChoicePage
 import org.lsposed.manager.ui.components.WearDescriptionText
-import org.lsposed.manager.ui.components.WearIconAction
-import org.lsposed.manager.ui.components.WearIconButtonGroup
 import org.lsposed.manager.ui.components.WearInfoCard
 import org.lsposed.manager.ui.components.WearList
 import org.lsposed.manager.ui.WearPageDisplay
@@ -109,37 +107,26 @@ import org.lsposed.manager.ui.theme.UiScaleRange
 internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navigate: (Destination) -> Unit) {
     val s = uiStrings()
     WearList(pageTitle = s(R.string.ui_settings), backToTop = true) { spec ->
-        item("appearance-header", contentType = "section-header") {
-            WearSectionHeader(spec, s(R.string.ui_theme), icon = Icons.Filled.Palette)
-        }
-        item("language", contentType = "nav-row") { WearSettingsJumpPageWidget(spec, s(R.string.ui_language), { navigate(Destination("preferences", tag = "language")) },
+        item("language") { WearSettingsJumpPageWidget(spec, s(R.string.ui_language), { navigate(Destination("preferences", tag = "language")) },
             icon = Icons.Filled.Language, description = languageName(appearance.language, s(R.string.ui_system_default))) }
-        item("theme", contentType = "nav-row") { WearSettingsJumpPageWidget(spec, s(R.string.ui_theme), { navigate(Destination("preferences", tag = "theme")) },
+        item("theme") { WearSettingsJumpPageWidget(spec, s(R.string.ui_theme), { navigate(Destination("preferences", tag = "theme")) },
             icon = Icons.Filled.Palette, description = appearance.style.label) }
-        if (state.frameworkAvailable) {
-            item("framework-header", contentType = "section-header") {
-                WearSectionHeader(spec, s(R.string.ui_framework), icon = Icons.Rounded.Settings)
-            }
-            item("framework", contentType = "nav-row") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_framework), { navigate(Destination("preferences", tag = "framework")) }, icon = Icons.Rounded.Settings)
-            }
-            item("backup", contentType = "nav-row") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_backup_restore), { navigate(Destination("preferences", tag = "backup")) }, icon = Icons.Filled.SettingsBackupRestore)
-            }
-            item("debug", contentType = "nav-row") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_debug), { navigate(Destination("preferences", tag = "debug")) }, icon = Icons.Filled.BugReport)
-            }
-            item("logs", contentType = "nav-row") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(Destination("logs")) }, icon = Icons.Filled.Description)
-            }
+        if (state.frameworkAvailable) item("framework") {
+            WearSettingsJumpPageWidget(spec, s(R.string.ui_framework), { navigate(Destination("preferences", tag = "framework")) }, icon = Icons.Rounded.Settings)
         }
-        item("system-header", contentType = "section-header") {
-            WearSectionHeader(spec, s(R.string.ui_system), icon = Icons.Filled.Security)
-        }
-        item("repository", contentType = "nav-row") { WearSettingsJumpPageWidget(spec, s(R.string.ui_repo), { navigate(Destination("preferences", tag = "network")) },
+        item("repository") { WearSettingsJumpPageWidget(spec, s(R.string.ui_repo), { navigate(Destination("preferences", tag = "network")) },
             icon = Icons.Filled.Cloud, description = s.channelLabel(state.repositoryNetwork.channel)) }
-        item("system", contentType = "nav-row") { WearSettingsJumpPageWidget(spec, s(R.string.ui_system), { navigate(Destination("preferences", tag = "system")) }, icon = Icons.Filled.Security) }
-        item("about", contentType = "nav-row") { WearSettingsJumpPageWidget(spec, s(R.string.ui_about), { navigate(Destination("about")) }, icon = Icons.Rounded.Info) }
+        if (state.frameworkAvailable) item("backup") {
+            WearSettingsJumpPageWidget(spec, s(R.string.ui_backup_restore), { navigate(Destination("preferences", tag = "backup")) }, icon = Icons.Filled.SettingsBackupRestore)
+        }
+        item("system") { WearSettingsJumpPageWidget(spec, s(R.string.ui_system), { navigate(Destination("preferences", tag = "system")) }, icon = Icons.Filled.Security) }
+        if (state.frameworkAvailable) item("debug") {
+            WearSettingsJumpPageWidget(spec, s(R.string.ui_debug), { navigate(Destination("preferences", tag = "debug")) }, icon = Icons.Filled.BugReport)
+        }
+        if (state.frameworkAvailable) item("logs") {
+            WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(Destination("logs")) }, icon = Icons.Filled.Description)
+        }
+        item("about") { WearSettingsJumpPageWidget(spec, s(R.string.ui_about), { navigate(Destination("about")) }, icon = Icons.Rounded.Info) }
     }
 }
 
@@ -340,8 +327,7 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
     val supportsDynamicColor = Build.VERSION.SDK_INT >= 31
     val expansionState = animateFloatAsState(
         targetValue = if (supportsDynamicColor && appearance.dynamic) 0f else 1f,
-        animationSpec = if (LocalReduceMotion.current) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "manual-accent",
+        animationSpec = if (LocalReduceMotion.current) snap() else tween(240), label = "manual-accent",
     )
     val showAccents by remember { derivedStateOf { expansionState.value > 0f } }
     SettingsChoicePages(
@@ -404,39 +390,12 @@ internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearanc
                     }
                 }
             }
-            item("scale", contentType = "slider-card") {
-                WearSliderCard(
-                    transformationSpec = spec,
-                    icon = Icons.Filled.Tune,
-                    label = s(R.string.ui_page_scale),
-                    valueText = s(R.string.ui_text_scale_value, (pendingScale * 100).roundToInt()),
-                    value = pendingScale,
-                    onValueChange = { pendingScale = it },
-                    valueRange = UiScaleRange,
-                    steps = 14,
-                    modified = pendingScale != appearance.scale,
-                )
-            }
-            item("scale-actions", contentType = "button-group") {
-                WearIconButtonGroup(
-                    spec = spec,
-                    actions = listOf(
-                        WearIconAction(
-                            icon = Icons.Filled.Check,
-                            label = s(R.string.ui_apply),
-                            onClick = { onAppearance(appearance.copy(scale = pendingScale)) },
-                            enabled = pendingScale != appearance.scale,
-                            primary = true,
-                        ),
-                        WearIconAction(
-                            icon = Icons.Filled.Restore,
-                            label = s(R.string.ui_system_default),
-                            onClick = { pendingScale = 1f },
-                            enabled = pendingScale != 1f,
-                        ),
-                    ),
-                )
-            }
+            item("scale") { WearSliderCard(spec, Icons.Filled.Tune, s(R.string.ui_page_scale),
+                s(R.string.ui_text_scale_value, (pendingScale * 100).roundToInt()), pendingScale, { pendingScale = it }, UiScaleRange, 14) }
+            item("apply") { WearActionButton(spec, Icons.Filled.Check, s(R.string.ui_apply),
+                { onAppearance(appearance.copy(scale = pendingScale)) }, enabled = pendingScale != appearance.scale) }
+            item("reset") { WearActionButton(spec, Icons.Filled.Restore, s(R.string.ui_system_default), { pendingScale = 1f },
+                colors = settingsRowColors(), secondaryText = s(R.string.ui_text_scale_value, 100), enabled = pendingScale != 1f) }
         }
     }
 }
