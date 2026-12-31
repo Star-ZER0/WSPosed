@@ -1,24 +1,24 @@
 #!/system/bin/sh
 
-WEARLSPM_DIR=/data/adb/modules/zygisk_wearlspm
+WEARLSPM_DIR=/data/adb/modules/zygisk_wsposed
 LSPOSED_DIR=/data/adb/modules/zygisk_lsposed
 
-wearlspm_log() {
-    log -p i -t WearLSPM "$*" 2>/dev/null || :
+wsposed_log() {
+    log -p i -t WSPosed "$*" 2>/dev/null || :
 }
 
-wearlspm_hash() {
+wsposed_hash() {
     digest=$(sha256sum "$@" 2>/dev/null) || return 1
     digest=${digest%% *}
     [ ${#digest} -eq 64 ] && printf '%s\n' "$digest"
 }
 
-wearlspm_preflight() {
+wsposed_preflight() {
     WEARLSPM_ERROR=
-    if ! wearlspm_paths_ready; then
+    if ! wsposed_paths_ready; then
         WEARLSPM_ERROR='module paths are missing, redirected or not regular files'
     elif [ -e "$WEARLSPM_DIR/disable" ] || [ -e "$WEARLSPM_DIR/remove" ]; then
-        WEARLSPM_ERROR='WearLSPM is disabled or pending removal'
+        WEARLSPM_ERROR='WSPosed is disabled or pending removal'
     elif [ -e "$LSPOSED_DIR/disable" ] || [ -e "$LSPOSED_DIR/remove" ]; then
         WEARLSPM_ERROR='LSPosed is disabled or pending removal'
     elif [ ! -s "$WEARLSPM_DIR/manager.apk" ]; then
@@ -29,9 +29,9 @@ wearlspm_preflight() {
     [ -z "$WEARLSPM_ERROR" ]
 }
 
-wearlspm_ready() {
-    wearlspm_preflight || return 1
-    if ! wearlspm_engine_ready; then
+wsposed_ready() {
+    wsposed_preflight || return 1
+    if ! wsposed_engine_ready; then
         WEARLSPM_ERROR='patcher or bootstrap checksum mismatch'
         return 1
     fi
@@ -39,7 +39,7 @@ wearlspm_ready() {
 
 # Refuse redirected module roots and files before writing caches, changing file
 # labels or mounting the launcher. Nothing may resolve to a system/config path.
-wearlspm_paths_ready() {
+wsposed_paths_ready() {
     for directory in "$WEARLSPM_DIR" "$LSPOSED_DIR"; do
         [ -d "$directory" ] && [ "$(readlink -f "$directory")" = "$directory" ] || return 1
     done
@@ -53,7 +53,7 @@ wearlspm_paths_ready() {
     [ ! -e "$WEARLSPM_DIR/cache" ] || [ -d "$WEARLSPM_DIR/cache" ]
 }
 
-wearlspm_engine_ready() {
+wsposed_engine_ready() {
     # Hash only the two fixed paths and compare the entire manifest byte for byte.
     engine_sums=$(sha256sum "$WEARLSPM_DIR/patcher.jar" "$WEARLSPM_DIR/bootstrap.dex" 2>/dev/null) || return 1
     {
@@ -67,22 +67,22 @@ EOF
         cmp -s "$WEARLSPM_DIR/engine.sha256" -
 }
 
-# Reuse the engine digests just verified by wearlspm_ready.
-wearlspm_cache_path() {
-    WEARLSPM_DAEMON_SHA=$(wearlspm_hash "$LSPOSED_DIR/daemon.apk") || return 1
+# Reuse the engine digests just verified by wsposed_ready.
+wsposed_cache_path() {
+    WEARLSPM_DAEMON_SHA=$(wsposed_hash "$LSPOSED_DIR/daemon.apk") || return 1
     WEARLSPM_KEY=$(printf '%s\n' "$WEARLSPM_DAEMON_SHA" \
-        "$WEARLSPM_PATCHER_SHA" "$WEARLSPM_BOOTSTRAP_SHA" | wearlspm_hash) || return 1
+        "$WEARLSPM_PATCHER_SHA" "$WEARLSPM_BOOTSTRAP_SHA" | wsposed_hash) || return 1
     WEARLSPM_CACHE=$WEARLSPM_DIR/cache/$WEARLSPM_KEY
 }
 
-wearlspm_cache_ready() {
+wsposed_cache_ready() {
     [ ! -L "$WEARLSPM_CACHE" ] &&
         [ ! -L "$WEARLSPM_CACHE/override.dex" ] &&
         [ ! -L "$WEARLSPM_CACHE/daemon.sha256" ] &&
         [ ! -L "$WEARLSPM_CACHE/override.sha256" ] &&
         [ -s "$WEARLSPM_CACHE/override.dex" ] &&
         [ "$(cat "$WEARLSPM_CACHE/daemon.sha256" 2>/dev/null)" = "$WEARLSPM_DAEMON_SHA" ] &&
-        override_sha=$(wearlspm_hash "$WEARLSPM_CACHE/override.dex") &&
+        override_sha=$(wsposed_hash "$WEARLSPM_CACHE/override.dex") &&
         [ "$override_sha" = "$(cat "$WEARLSPM_CACHE/override.sha256" 2>/dev/null)" ]
 }
 

@@ -1,5 +1,5 @@
-id=zygisk_wearlspm
-name=WSPosed
+id=zygisk_wsposed
+name=Zygisk - WSPosed
 version=1.0
 versionCode=1
 author=WSPosed contributors

@@ -28,7 +28,7 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 public final class DexPatch {
     private static final String PATH = "Ljava/nio/file/Path;";
     private static final String PFD = "Landroid/os/ParcelFileDescriptor;";
-    private static final String BOOTSTRAP = "Lcc/star0/zygisk/wearlspm/bootstrap/Main;";
+    private static final String BOOTSTRAP = "Lcc/star0/zygisk/wsposed/bootstrap/Main;";
     private static final String DAEMON_MAIN = "Lorg/lsposed/lspd/Main;";
     private static final String DAEMON_MAIN_METHOD =
         "Lorg/lsposed/lspd/Main;->main([Ljava/lang/String;)V";

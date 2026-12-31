@@ -1,4 +1,4 @@
-package cc.star0.zygisk.wearlspm.build;
+package cc.star0.zygisk.wsposed.build;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

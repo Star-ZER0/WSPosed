@@ -1,6 +1,6 @@
-import cc.star0.zygisk.wearlspm.build.AarClassesJar
-import cc.star0.zygisk.wearlspm.build.Dex
-import cc.star0.zygisk.wearlspm.build.EngineManifest
+import cc.star0.zygisk.wsposed.build.AarClassesJar
+import cc.star0.zygisk.wsposed.build.Dex
+import cc.star0.zygisk.wsposed.build.EngineManifest
 import com.android.build.api.artifact.SingleArtifact
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.bundling.Jar
@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "cc.star0.zygisk.wearlspm"
+    namespace = "cc.star0.zygisk.wsposed"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
 

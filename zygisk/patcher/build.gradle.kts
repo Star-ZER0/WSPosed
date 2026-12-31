@@ -1,4 +1,4 @@
-import cc.star0.zygisk.wearlspm.build.Dex
+import cc.star0.zygisk.wsposed.build.Dex
 
 plugins {
     `java-library`

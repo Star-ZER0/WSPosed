@@ -48,7 +48,7 @@
 > [!TIP]
 > 如需排查模块启动与缓存生成问题，可通过 ADB 查看日志：
 > ```sh
-> adb logcat -d -s WearLSPM
+> adb logcat -d -s WSPosed
 > ```
 
 ---

@@ -5,14 +5,14 @@ MODDIR=${0%/*}
 [ "$MODDIR" = "$WEARLSPM_DIR" ] || exit 0
 
 # Check paths now. The launcher verifies the engine before its first use.
-if ! wearlspm_preflight; then
-    wearlspm_log "inactive: $WEARLSPM_ERROR"
+if ! wsposed_preflight; then
+    wsposed_log "inactive: $WEARLSPM_ERROR"
     exit 0
 fi
 
 bridge=$WEARLSPM_DIR/app_process
 if grep -Fq "$bridge" "$LSPOSED_DIR/lspd"; then
-    wearlspm_log 'launcher bridge is already mounted'
+    wsposed_log 'launcher bridge is already mounted'
     exit 0
 fi
 
@@ -20,7 +20,7 @@ fi
 # its single literal app_process invocation; do not execute it at boot here.
 if [ "$(grep -o '/system/bin/app_process' "$LSPOSED_DIR/lspd" | wc -l)" -ne 1 ] ||
     ! grep -q '^[[:space:]]*exec[[:space:]][[:space:]]*/system/bin/app_process[[:space:]]' "$LSPOSED_DIR/lspd"; then
-    wearlspm_log 'inactive: unrecognized lspd app_process invocation'
+    wsposed_log 'inactive: unrecognized lspd app_process invocation'
     exit 0
 fi
 mkdir -p "$MODDIR/cache" || exit 0
@@ -28,7 +28,7 @@ launcher=$MODDIR/cache/lspd
 # Stage in the same directory for atomic replacement. An interrupted boot can leave
 # its own file behind without preventing the next boot from creating a fresh one.
 staging=$(mktemp "$launcher.XXXXXX") || {
-    wearlspm_log 'inactive: cannot create launcher staging file'
+    wsposed_log 'inactive: cannot create launcher staging file'
     exit 0
 }
 trap 'rm -f "$staging"' EXIT
@@ -41,8 +41,8 @@ mv "$staging" "$launcher" || exit 0
 trap - EXIT HUP INT TERM
 
 if mount -o bind "$launcher" "$LSPOSED_DIR/lspd"; then
-    wearlspm_log 'launcher bridge mounted; automatic patching will run when LSPosed starts'
+    wsposed_log 'launcher bridge mounted; automatic patching will run when LSPosed starts'
 else
-    wearlspm_log 'inactive: could not bind the lspd launcher'
+    wsposed_log 'inactive: could not bind the lspd launcher'
 fi
 

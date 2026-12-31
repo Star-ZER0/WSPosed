@@ -1,7 +1,7 @@
 #!/system/bin/sh
 
 # Called by a copy of upstream lspd. Keep upstream's VM flags and arguments.
-WEARLSPM_DIR=/data/adb/modules/zygisk_wearlspm
+WEARLSPM_DIR=/data/adb/modules/zygisk_wsposed
 LSPOSED_DIR=/data/adb/modules/zygisk_lsposed
 daemon_apk=$LSPOSED_DIR/daemon.apk
 
@@ -11,7 +11,7 @@ daemon_apk=$LSPOSED_DIR/daemon.apk
 # Do this before every fallback as well as the patched launch.
 if grep -Fq "$WEARLSPM_DIR/app_process" "$LSPOSED_DIR/lspd"; then
     if ! umount "$LSPOSED_DIR/lspd"; then
-        log -p e -t WearLSPM 'cannot restore lspd launcher before daemon startup'
+        log -p e -t WSPosed 'cannot restore lspd launcher before daemon startup'
         exit 1
     fi
 fi
@@ -39,16 +39,16 @@ done
 # Debug daemons, changed entry points and unfamiliar classpaths run unchanged.
 [ "$classpath_count" = 1 ] && [ "$entry_count" = 1 ] &&
     [ "$classpath" = "$daemon_apk" ] || stock "$@"
-if ! wearlspm_ready || ! wearlspm_cache_path; then
-    wearlspm_log "using stock daemon: ${WEARLSPM_ERROR:-cannot compute cache key}"
+if ! wsposed_ready || ! wsposed_cache_path; then
+    wsposed_log "using stock daemon: ${WEARLSPM_ERROR:-cannot compute cache key}"
     stock "$@"
 fi
 
 # A subshell inherits the verified input digests and keeps the generator's traps local.
-if ! wearlspm_cache_ready; then
-    if ! ( . "$WEARLSPM_DIR/prepare.sh" && wearlspm_generate ) ||
-        ! wearlspm_preflight || ! wearlspm_cache_ready; then
-        wearlspm_log 'using stock daemon: cache generation or verification failed; see cache/last-error.log'
+if ! wsposed_cache_ready; then
+    if ! ( . "$WEARLSPM_DIR/prepare.sh" && wsposed_generate ) ||
+        ! wsposed_preflight || ! wsposed_cache_ready; then
+        wsposed_log 'using stock daemon: cache generation or verification failed; see cache/last-error.log'
         stock "$@"
     fi
 fi
@@ -61,12 +61,12 @@ while [ "$remaining" -gt 0 ]; do
     case "$argument" in
         -Djava.class.path=*)
             set -- "$@" "-Djava.class.path=$WEARLSPM_CACHE/override.dex:$daemon_apk" \
-                "-Dwearlspm.daemon=$daemon_apk"
+                "-Dwsposed.daemon=$daemon_apk"
             ;;
-        org.lsposed.lspd.Main) set -- "$@" cc.star0.zygisk.wearlspm.bootstrap.Main ;;
+        org.lsposed.lspd.Main) set -- "$@" cc.star0.zygisk.wsposed.bootstrap.Main ;;
         *) set -- "$@" "$argument" ;;
     esac
     remaining=$((remaining - 1))
 done
-wearlspm_log "starting daemon with override $WEARLSPM_KEY"
+wsposed_log "starting daemon with override $WEARLSPM_KEY"
 exec /system/bin/app_process "$@"

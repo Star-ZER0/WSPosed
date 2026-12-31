@@ -3,11 +3,11 @@
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
 
-if ! wearlspm_ready; then
+if ! wsposed_ready; then
     printf 'Inactive: %s\n' "$WEARLSPM_ERROR"
     exit 1
 fi
-if ! wearlspm_cache_path || ! wearlspm_cache_ready; then
+if ! wsposed_cache_path || ! wsposed_cache_ready; then
     printf 'Cache unavailable. Reboot to generate it.\n'
     if [ -s "$MODDIR/cache/last-error.log" ]; then
         printf 'Last generation failure: %s/cache/last-error.log\n' "$MODDIR"

@@ -15,7 +15,7 @@ class PackageTest(unittest.TestCase):
         self.out = Path(self.temp.name)
         self.module = self.out / "module"
         self.module.mkdir()
-        self.properties = "id=zygisk_wearlspm\nversion=1.0\nversionCode=1\ndescription=Module\n"
+        self.properties = "id=zygisk_wsposed\nversion=1.0\nversionCode=1\ndescription=Module\n"
         (self.module / "module.prop").write_text(self.properties)
         manifest = []
         for name in ("patcher.jar", "bootstrap.dex"):
