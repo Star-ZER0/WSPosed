@@ -4,7 +4,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("cc.star0.zygisk.wearlspm:wear-build-logic:1.0")
+        classpath("cc.star0.zygisk.wsposed:wear-build-logic:1.0")
         // AGP supplies built-in Kotlin; align its compiler with the compiler plugins.
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
     }
