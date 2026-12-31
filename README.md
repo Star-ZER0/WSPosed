@@ -4,83 +4,195 @@
 [![Downloads](https://img.shields.io/github/downloads/Star-ZER0/WSPosed/total?color=yellow&label=Downloads)](https://github.com/Star-ZER0/WSPosed/releases)
 [![Telegram](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/WSPosedGroup)
 
-本仓库合并了 WearLSPosedManager 和 Zygisk-WearLSPM，共用一套 Gradle 构建。管理器支持圆屏和方屏 Wear OS 设备。独立运行 APK 可以浏览仓库和离线说明，框架管理功能需要配套模块和兼容的 LSPosed 环境。
+面向 Wear OS 手表的 LSPosed 管理器与配套 Zygisk 寄生模块。WSPosed 仅替换管理器，不做其他操作。
 
-| 目录 | 用途 |
+- **手表原生交互**：基于 Wear Compose Material 3 构建，适配圆屏与方屏，支持表冠滚动、手势返回与页面缩放。
+- **完整框架管理**：支持查看框架状态、启停模块、配置作用域（含多用户与推荐作用域）、备份与恢复（LSPosed v3 格式）、查看与导出日志、管理模块仓库与下载。
+- **寄生模式接入**：配套 Zygisk 模块在开机阶段自动通过缓存的 DEX 覆盖适配 LSPosed 守护进程，并提供模块 Action 入口，无需拨号盘即可唤起管理器。
+- **独立运行模式**：未安装框架或仅安装 `manager.apk` 时，仍可离线浏览说明与在线浏览模块仓库。
+
+---
+
+## 目录
+
+- [环境要求](#环境要求)
+- [安装与使用](#安装与使用)
+- [仓库结构](#仓库结构)
+- [本地构建](#本地构建)
+- [测试与代码检查](#测试与代码检查)
+- [Baseline Profile](#baseline-profile)
+- [翻译同步](#翻译同步)
+- [GitHub Actions](#github-actions)
+- [提交规范与许可证](#提交规范与许可证)
+
+---
+
+## 环境要求
+
+| 项目 | 要求 |
 | --- | --- |
-| `app/` | 管理器、资源和单元测试 |
-| `baselineprofile/` | 启动路径的 Baseline Profile 采集测试 |
-| `lint-rules/` | 管理器的 Android Lint 规则和回归测试 |
-| `zygisk/module/` | 模块文件、Android 引导代码和模块内容导出任务 |
+| 系统版本 | Android 9 (API 28) 及以上 Wear OS 设备 |
+| Root 与框架 | 已安装并启用 **Zygisk LSPosed**（需协议兼容版本：Build 7921 / 7954 / 7971，API 102） |
+| 刷入方式 | 需在系统运行状态下通过 Root 管理器刷入模块（不支持 Recovery 刷入） |
+
+---
+
+## 安装与使用
+
+1. 前往 [Releases](https://github.com/Star-ZER0/WSPosed/releases/latest) 下载最新的 `WSPosed-v<version>.zip`。
+2. 确认设备已安装并启用 Zygisk LSPosed，且无待处理的 LSPosed 更新或卸载操作。
+3. 在 Root 管理器中刷入 `WSPosed-v<version>.zip`。刷入脚本会自动校验引擎文件（`patcher.jar`、`bootstrap.dex`）的 SHA-256 校验和，并安装内置的 `manager.apk`。
+4. **重启设备**以激活模块。首次启动会自动检查并生成适配缓存。
+5. 重启后可通过手表应用列表或 Root 管理器中的模块 **Action** 打开 WSPosed。
+
+> [!TIP]
+> 如需排查模块启动与缓存生成问题，可通过 ADB 查看日志：
+> ```sh
+> adb logcat -d -s WearLSPM
+> ```
+
+---
+
+## 仓库结构
+
+| 目录 / 文件 | 说明 |
+| --- | --- |
+| `app/` | Wear OS 管理器源码、资源与单元测试 |
+| `baselineprofile/` | 应用启动路径的 Baseline Profile 采集测试 |
+| `lint-rules/` | 管理器的自定义 Android Lint 规则与回归测试 |
+| `zygisk/module/` | Zygisk 模块脚本、Android 引导代码与模块导出任务 |
 | `zygisk/patcher/` | 随模块分发的 `patcher.jar` |
-| `zygisk/buildSrc/` | DEX 构建和校验清单生成 |
-| `tools/package.py` | 汇总构建产物、读取 APK 版本和最终 ZIP 打包 |
-| `out/` | Manager APK、编译后的模块目录和最终 ZIP（不提交到 Git） |
+| `zygisk/buildSrc/` | DEX 构建与 `engine.sha256` 校验清单生成插件 |
+| `tools/package.py` | 汇总构建产物、读取 APK 版本并打包最终 ZIP |
+| `tools/sync_translations.py` | 从 `LSPosed_translations` 同步多语言文案 |
+| `out/` | 构建输出目录（`manager.apk`、`module/` 与最终 ZIP，不提交至 Git） |
+
+---
 
 ## 本地构建
 
-`gradle/` 管理应用依赖和共享插件，`zygisk/gradle/` 管理打包工具依赖。两者共用根项目的 Gradle 设置。在根目录运行 `./gradlew wrapper` 可同步更新两份 Wrapper。
+### 构建环境
 
-使用 JDK 21、Android SDK Platform 37.0 和 37.1、Build Tools 37.0.0。设置 `ANDROID_HOME` 或在根目录的 `local.properties` 中指定 `sdk.dir`。
+- **JDK**：21
+- **Android SDK**：Platform `37.0` 和 `37.1`、Build Tools `37.0.0`
+- **Python**：3（用于打包脚本与翻译同步）
+- 通过环境变量 `ANDROID_HOME` 或根目录 `local.properties` 中的 `sdk.dir` 指定 Android SDK 路径。
 
-在仓库根目录运行以下命令。APP 与模块可以由不同进程并行构建，分别写入 `out/manager.apk` 和 `out/module/`，互不覆盖。
+`gradle/` 管理应用依赖与共享插件，`zygisk/gradle/` 管理模块构建工具依赖，两者共用根项目的 Gradle 配置。在根目录执行 `./gradlew wrapper` 可同步更新两份 Wrapper。
+
+### 完整构建（Manager + Zygisk 模块）
+
+APP 与模块可并行构建，分别输出至 `out/manager.apk` 与 `out/module/`，互不覆盖：
 
 ```sh
 ./gradlew :app:assembleDebug :module:exportModule
 python3 tools/package.py --target all
 ```
 
-`:app:assembleDebug` 将 APK 命名为 `manager.apk` 并导出到 `out/`。`:module:exportModule` 只编译引导代码和 DEX 引擎，将模块文件、`patcher.jar`、`bootstrap.dex` 和 `engine.sha256` 导出到 `out/module/`，不接收 APK，也不创建 ZIP。`python3 tools/package.py --target all` 将两者合并为 `out/WSPosed-v<versionName>.zip`，ZIP 根目录包含 `manager.apk`，其中的模块版本名和版本号取自该 APK。打包时检查引擎校验清单并验证内嵌 APK。
+- `:app:assembleDebug`：编译并将 APK 导出为 `out/manager.apk`。
+- `:module:exportModule`：编译引导代码与 DEX 引擎，将模块文件、`patcher.jar`、`bootstrap.dex` 与 `engine.sha256` 导出至 `out/module/`（不打包 ZIP，也不包含 APK）。
+- `python3 tools/package.py --target all`：校验引擎清单与内嵌 APK，将两者合并打包为 `out/WSPosed-v<versionName>.zip`（模块版本名与版本号自动取自 `manager.apk`）。
 
-仅构建 Manager：
+### 单独构建
+
+仅构建 Manager APK：
 
 ```sh
 ./gradlew :app:assembleDebug
 python3 tools/package.py --target manager
 ```
 
-仅构建 Zygisk（不会编译或下载 Manager）：
+仅构建 Zygisk 模块模板（不编译或下载 Manager）：
 
 ```sh
 ./zygisk/gradlew -p zygisk :module:exportModule
 python3 tools/package.py --target zygisk
 ```
 
-仅构建 Zygisk 时，最终打包步骤生成 `out/WSPosed-v<moduleVersion>-template.zip`，版本取自 `module.prop`，不包含 APK。该模板需补入 `manager.apk` 后才能安装；Gradle 本身只导出目录。两种 Gradle 入口都把模块内容写入仓库根目录的 `out/module/`。
+仅构建 Zygisk 时会生成 `out/WSPosed-v<moduleVersion>-template.zip`（版本取自 `module.prop`，不含 `manager.apk`），需手动将 `manager.apk` 补入 ZIP 根目录后方可安装。
 
-运行 `./gradlew :app:lintDebug :app:testDebugUnitTest :lint-rules:test` 检查管理器。运行 `python3 -m unittest discover -s tools -p 'test_*.py'` 检查最终打包工具。
+### Release 构建
+
+本地执行 `./gradlew :app:assembleRelease` 会导出未签名的 `out/manager.apk`。请先使用 `apksigner` 自行签名，再执行 `python3 tools/package.py --target all` 打包，并可运行 `./gradlew :app:verifyReleaseBaselineProfile` 验证 Baseline Profile。
+
+---
+
+## 测试与代码检查
+
+在仓库根目录执行：
+
+```sh
+# 管理器 Lint、单元测试与 Lint 规则回归测试
+./gradlew :lint-rules:test :app:lintDebug :app:testDebugUnitTest
+
+# Zygisk 模块与 patcher 检查
+./gradlew :module:check :patcher:check
+
+# 打包工具单元测试
+python3 -m unittest discover -s tools -p 'test_*.py'
+```
+
+Lint HTML 报告位于 `app/build/reports/lint-results-debug.html`。
+
+### 管理器自定义 Lint 规则
+
+| 规则 ID | 级别 | 约束说明 |
+| --- | --- | --- |
+| `DirectHorizontalPager` | Error | 使用 `WearHorizontalPager`，确保由当前列表正确接管表冠滚动。 |
+| `DirectWearScreenChrome` | Error | 使用 `WearTimeText`、`WearHorizontalPageIndicator` 和 `WearScrollIndicator` 统一适配圆屏与方屏。 |
+| `WearPhoneComponentBoundary` | Error | 仅从 `androidx.wear.compose.material3` 导入 UI 组件（允许使用 `androidx.compose.material.icons` 共享图标）。 |
+| `EmptySegmentedRow` | Warning | 在传入 `LazySegmentedColumn` 或 `SegmentedColumn` 前先过滤 `entries`，避免为隐藏项预留空行。 |
+
+---
 
 ## Baseline Profile
 
-普通构建使用 `app/src/main/generated/baselineProfiles/baseline-prof.txt`，无需连接设备。初始规则按应用启动代码编写，覆盖 `WearApplication`、`MainActivity` 和解锁检查。
+- **日常构建**：直接使用已提交的 `app/src/main/generated/baselineProfiles/baseline-prof.txt`，无需连接设备。
+- **采集更新**：连接已解锁的 Android 13+ 测试设备，在仓库根目录运行：
+  ```sh
+  ./gradlew :app:generateBaselineProfile
+  ```
+  `:baselineprofile` 会通过 `BaselineProfileRule` 采集启动路径，审查同一目录下生成的 `baseline-prof.txt` 与 `startup-prof.txt` 后随应用变更一同提交。
+- **Release 校验**：`:app:verifyReleaseBaselineProfile` 会解码校验 Release APK 中的 `assets/dexopt/baseline.prof` 与 `baseline.profm`，确保包含应用规则及 `MainActivity.onCreate` 启动入口。该任务由 `:app:check` 与 CI 检查 job 自动执行。
 
-更新规则时，连接已解锁的 Android 13 或更高版本测试设备，在仓库根目录运行 `./gradlew :app:generateBaselineProfile`。`:baselineprofile` 通过 `BaselineProfileRule` 采集启动过程。审查同一目录下生成的 `baseline-prof.txt` 和 `startup-prof.txt`，随应用变更一同提交。
+---
 
-`:app:verifyReleaseBaselineProfile` 检查本次 Release APK 的 `assets/dexopt/baseline.prof` 和 `baseline.profm`，对照 DEX 解码规则。缺少应用规则、只有依赖库规则，或未包含 `MainActivity.onCreate` 时，检查失败。该检查由 `:app:check` 和 Release 工作流的检查测试 job 执行，APP 构建 job 只负责产出 APK。
+## 翻译同步
 
-## 管理器 Lint
+除手表特有文案外，管理器所有文案与多语言翻译均原样取自 [LSPosed_translations](https://github.com/LSPosed/LSPosed_translations)，映射关系维护于 `tools/translations.json`。
 
-在仓库根目录运行 `./gradlew :lint-rules:test :app:lintDebug`。检查报告位于 `app/build/reports/lint-results-debug.html`。
+```sh
+# 按当前锁定的 tools/translations.rev 重新生成
+python3 tools/sync_translations.py
 
-| 规则 | 级别 | 写法 |
-| --- | --- | --- |
-| `DirectHorizontalPager` | 错误 | 使用 `WearHorizontalPager`，由当前列表处理表冠滚动。 |
-| `DirectWearScreenChrome` | 错误 | 使用 `WearTimeText`、`WearHorizontalPageIndicator` 和 `WearScrollIndicator` 适配圆屏与方屏。 |
-| `WearPhoneComponentBoundary` | 错误 | 从 `androidx.wear.compose.material3` 导入组件。可使用 `androidx.compose.material.icons` 下的共享图标。 |
-| `EmptySegmentedRow` | 警告 | 在传入 `LazySegmentedColumn` 或 `SegmentedColumn` 前过滤 `entries`，避免为隐藏项预留空行。行内可按条件切换文案和点击行为。 |
+# 拉取上游最新翻译并更新 tools/translations.rev
+python3 tools/sync_translations.py --update
+```
+
+> [!NOTE]
+> 请勿手动编辑 `app/src/main/res/values*/strings.xml`。日常构建直接使用仓库中已提交的资源文件，无需联网。
+
+---
 
 ## GitHub Actions
 
-三个工作流共用 [build.yml](.github/workflows/build.yml) 的构建和打包逻辑。在 GitHub Actions 中选择工作流，点击 **Run workflow** 即可手动构建。
+仓库提供三个工作流，均复用 [build.yml](.github/workflows/build.yml) 的构建与打包逻辑，可在 Actions 页面点击 **Run workflow** 手动触发：
 
-| 工作流 | 构建内容 |
+| 工作流 | 说明 |
 | --- | --- |
-| [Build Manager and Module](.github/workflows/build.yml) | 默认并行运行 APP 构建、Zygisk 构建、Lint 和单元测试三个 job；构建完成后，由独立打包 job 下载两份产物到 `out/`，输出 `manager.apk` 和安装 ZIP。推送分支时自动构建 Debug，创建 `v` 开头的标签时自动构建 Release。手动运行也可选择单独构建 Manager 或 Zygisk。 |
-| [Build Manager](.github/workflows/manager.yml) | 跳过 Zygisk 构建 job，保留 APP 构建、检查测试和最终打包 job；输出 `manager.apk`。 |
-| [Build Zygisk](.github/workflows/zygisk.yml) | 跳过 APP 构建和检查测试 job，保留 Zygisk 构建和最终打包 job；输出模板 ZIP，不再查找或下载其他构建的 APK。 |
+| [Build Manager and Module](.github/workflows/build.yml) | 并行运行 Manager 构建、Zygisk 构建与 Lint/单测检查，完成后由打包 job 汇总输出 `manager.apk` 与可刷入 ZIP。推送任意分支自动构建 Debug，推送 `v*` 标签自动构建 Release。 |
+| [Build Manager](.github/workflows/manager.yml) | 跳过 Zygisk 构建，仅构建并检查 Manager，输出 `manager.apk`。 |
+| [Build Zygisk](.github/workflows/zygisk.yml) | 跳过 Manager 构建与检查，仅构建 Zygisk 模块并输出模板 ZIP。 |
 
-APP、Zygisk 和检查测试 job 没有相互依赖，分别在独立运行器上执行。打包 job 只等待本次选择的构建 job 成功，检查测试在旁边独立运行，失败会使整个工作流失败，报告作为 `check-reports` 上传。中间产物以 `manager-build` 和 `zygisk-build` 传递给打包 job，最终 APK 和 ZIP 单独上传。
+**架构要点**：
+- Manager、Zygisk 与检查测试 job 相互独立并行执行；检查失败会阻断工作流并上传 `check-reports`。
+- 中间产物通过 `manager-build` 与 `zygisk-build` 传递至打包 job，最终 APK 与 ZIP 作为独立产物上传。
+- Release 构建需在仓库 Actions Secrets 中配置：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
 
-Release 构建需要在仓库的 Actions Secrets 中配置 `KEYSTORE_BASE64`（Base64 编码的密钥库）、`KEYSTORE_PASSWORD`、`KEY_ALIAS` 和 `KEY_PASSWORD`。APP 构建 job 在上传中间产物前签名并验证 `out/manager.apk`，打包 job 使用该已签名 APK。
+---
 
-本地运行 `./gradlew :app:assembleRelease` 会导出未签名的 `out/manager.apk`，需先自行签名，再运行最终打包脚本。可另行运行 `./gradlew :app:verifyReleaseBaselineProfile` 检查 Baseline Profile。
+## 提交规范与许可证
+
+- 贡献代码请遵循 [AGENTS.md](AGENTS.md) 中的 Atomic Commit、Conventional Commits（英文提交信息）与 Semantic Versioning 规范。
+- 交流与反馈请加入 [Telegram 群组](https://t.me/WSPosedGroup)。
+- 本项目基于 [GPL-3.0](LICENSE) 许可证开源。
