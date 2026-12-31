@@ -1,6 +1,8 @@
 # WSPosed
 
-仓库地址：[Star-ZER0/WSPosed](https://github.com/Star-ZER0/WSPosed)。
+[![Latest Release](https://img.shields.io/github/v/release/Star-ZER0/WSPosed?color=orange&label=Download)](https://github.com/Star-ZER0/WSPosed/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Star-ZER0/WSPosed/total?color=yellow&label=Downloads)](https://github.com/Star-ZER0/WSPosed/releases)
+[![Telegram](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/WSPosedGroup)
 
 本仓库合并了 WearLSPosedManager 和 Zygisk-WearLSPM，共用一套 Gradle 构建。管理器支持圆屏和方屏 Wear OS 设备。独立运行 APK 可以浏览仓库和离线说明，框架管理功能需要配套模块和兼容的 LSPosed 环境。
 
