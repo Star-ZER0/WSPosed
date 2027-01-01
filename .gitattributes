@@ -1,6 +1,6 @@
 gradlew text eol=lf
 gradlew.bat text eol=crlf
-/gradle/wrapper/gradle-wrapper.jar binary
+/manager/gradle/wrapper/gradle-wrapper.jar binary
 /zygisk/gradle/wrapper/gradle-wrapper.jar binary
 /zygisk/module/src/main/magisk/** text eol=lf
 *.sh text eol=lf

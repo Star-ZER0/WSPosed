@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = 'https://github.com/LSPosed/LSPosed_translations.git'
 CACHE = ROOT / '.gradle/LSPosed_translations'
 PIN = ROOT / 'tools/translations.rev'
-RES = ROOT / 'app/src/main/res'
+RES = ROOT / 'manager/app/src/main/res'
 OUTPUT_NAME = 'strings.xml'
 
 

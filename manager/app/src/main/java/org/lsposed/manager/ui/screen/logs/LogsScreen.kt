@@ -1,0 +1,321 @@
+// Adapted from BakaSU Wear's WearLogsPage (GPL-3.0), Hanhan_awa.
+package org.lsposed.manager.ui.screen.logs
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VerticalAlignTop
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.wear.compose.foundation.LocalScreenIsActive
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.RadioButton
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TitleCard
+import kotlinx.coroutines.launch
+import org.lsposed.manager.R
+import org.lsposed.manager.data.model.ManagerState
+import org.lsposed.manager.ui.UiServices
+import org.lsposed.manager.ui.component.WearActionButton
+import org.lsposed.manager.ui.component.WearAutoMarqueeText
+import org.lsposed.manager.ui.component.WearBadge
+import org.lsposed.manager.ui.component.WearCommandPanel
+import org.lsposed.manager.ui.component.WearEmptyState
+import org.lsposed.manager.ui.component.WearInfoCard
+import org.lsposed.manager.ui.component.WearList
+import org.lsposed.manager.ui.component.WearLoadFailureContent
+import org.lsposed.manager.ui.component.WearMenuCommand
+import org.lsposed.manager.ui.component.WearMenuPanel
+import org.lsposed.manager.ui.component.WearOperationsHost
+import org.lsposed.manager.ui.component.WearRefreshItem
+import org.lsposed.manager.ui.component.WearSectionHeader
+import org.lsposed.manager.ui.component.isAtWearListStart
+import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
+import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
+import org.lsposed.manager.ui.component.uiStrings
+import org.lsposed.manager.ui.navigation.Destination
+import org.lsposed.manager.ui.navigation.SearchInput
+import org.lsposed.manager.ui.viewmodel.ManagerActions
+
+@Composable
+internal fun LogsScreen(
+    state: ManagerState,
+    actions: ManagerActions,
+    services: UiServices,
+    navigate: (NavKey) -> Unit,
+    onBack: () -> Unit,
+    search: SearchInput? = null,
+) {
+    val s = uiStrings()
+    val mode = s(if (state.logVerbose) R.string.ui_verbose_log else R.string.ui_normal_log)
+    var menu by rememberSaveable { mutableStateOf("") }
+    val query = search?.query.orEmpty()
+    var levelFilter by rememberSaveable(state.logVerbose) { mutableStateOf(search?.level.orEmpty()) }
+    var wrap by rememberSaveable { mutableStateOf(true) }
+    var raw by rememberSaveable { mutableStateOf(false) }
+    val list = rememberTransformingLazyColumnState()
+    val scope = rememberCoroutineScope()
+    val sourceEntries = remember(state.logText, state.logVerbose) { parseLogEntries(state.logText, state.logVerbose) }
+    // Parsed cards put the newest record first; raw mode preserves the service's line order.
+    val entries = remember(sourceEntries, raw) {
+        if (raw) sourceEntries else sourceEntries.asReversed()
+    }
+    val visible = remember(entries, query, levelFilter) {
+        entries.filter { entry ->
+            (levelFilter.isEmpty() || levelFilter == entry.level) && entry.line.contains(query.trim(), ignoreCase = true)
+        }
+    }
+    LaunchedEffect(state.frameworkAvailable) {
+        if (state.frameworkAvailable && !state.logLoaded && !state.logLoading && state.logFailure == null) actions.refreshLogs(state.logVerbose)
+    }
+    val tolerance = with(LocalDensity.current) { 2.dp.roundToPx() }
+    val top = remember(list, tolerance) { derivedStateOf { list.isAtWearListStart(tolerance) } }.value
+    var previous by remember { mutableStateOf(visible) }
+    SideEffect {
+        if (previous != visible && top && !list.isScrollInProgress) list.requestScrollToItem(0)
+        previous = visible
+    }
+    val busy = state.busy || state.logLoading
+    val active = LocalScreenIsActive.current
+    val commands = listOf(
+        WearMenuCommand(
+            "search",
+            s(R.string.ui_search_logs),
+            Icons.Rounded.Search,
+            { navigate(SearchInput(Destination("logs"), query = query, level = levelFilter)) },
+        ),
+        WearMenuCommand(
+            "filter",
+            s(R.string.ui_filter),
+            Icons.Rounded.FilterAlt,
+            { menu = "filter" },
+            closeBeforeAction = false,
+            description = listOf(mode, levelFilter).filter(String::isNotEmpty).joinToString(" · "),
+        ),
+        WearMenuCommand("display", s(R.string.ui_log_view), Icons.AutoMirrored.Rounded.ViewList, { menu = "display" }, closeBeforeAction = false),
+        WearMenuCommand(
+            "refresh",
+            s(R.string.ui_refresh),
+            Icons.Rounded.Refresh,
+            { actions.refreshLogs(state.logVerbose) },
+            state.frameworkAvailable,
+        ),
+        WearMenuCommand("save", s(R.string.ui_save_log), Icons.Rounded.Save, actions::shareLogs, state.canManage),
+        WearMenuCommand("clear", s(R.string.ui_clear_log), Icons.Rounded.DeleteSweep, {
+            services.confirm(s(R.string.ui_clear_log), s(R.string.ui_clear_log_consequence), subject = mode, destructive = true) { actions.clearLogs(state.logVerbose) }
+        }, state.canManage && entries.isNotEmpty()),
+    )
+    WearOperationsHost(
+        menuKey = listOf("logs", menu),
+        menuOpen = search == null && menu.isNotEmpty(),
+        menuActive = active && search == null && menu.isNotEmpty(),
+        showHint = search == null,
+        menuContent = { onClosing ->
+            if (menu == "main" || menu.isEmpty()) WearCommandPanel(commands, { menu = "" }, onClosing, isBusy = busy)
+            if (menu == "filter") {
+                WearMenuPanel(11, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
+                    item("mode") { WearSectionHeader(spec, s(R.string.ui_log_mode)) }
+                    items(listOf(false, true), key = { "mode:$it" }, contentType = { "radio-choice" }) { verbose ->
+                        WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
+                            RadioButton(
+                                selected = state.logVerbose == verbose,
+                                onSelect = { submit(true) { actions.refreshLogs(verbose) } },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                                transformation = SurfaceTransformation(spec),
+                                label = { WearAutoMarqueeText(s(if (verbose) R.string.ui_verbose_log else R.string.ui_normal_log)) },
+                            )
+                        }
+                    }
+                    item("level") { WearSectionHeader(spec, s(R.string.ui_filter)) }
+                    items(listOf("", "V", "D", "I", "W", "E", "F"), key = { "level:$it" }, contentType = { "radio-choice" }) { level ->
+                        WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
+                            RadioButton(
+                                selected = levelFilter == level,
+                                onSelect = { submit(true) { levelFilter = level } },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                                transformation = SurfaceTransformation(spec),
+                                label = { WearAutoMarqueeText(level.ifEmpty { s(R.string.ui_all_channels) }) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (menu == "display") {
+                WearMenuPanel(if (raw) 5 else 4, { menu = "" }, onClosing, { menu = "main" }, busy) { spec, enabled, submit ->
+                    items(listOf(false, true), key = { "raw:$it" }, contentType = { "radio-choice" }) { value ->
+                        WearRefreshItem(spec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
+                            RadioButton(
+                                selected = raw == value,
+                                onSelect = { submit(false) { raw = value } },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                                transformation = SurfaceTransformation(spec),
+                                label = { WearAutoMarqueeText(s(if (value) R.string.ui_log_raw else R.string.ui_log_parsed)) },
+                            )
+                        }
+                    }
+                    if (raw) {
+                        item("wrap") {
+                            WearSettingsSwitchWidget(spec, s(R.string.ui_log_wrap), wrap, { wrap = it }, enabled)
+                        }
+                    }
+                    item("top") {
+                        WearSettingsJumpPageWidget(spec, s(R.string.ui_log_top), {
+                            submit(true) { scope.launch { list.scrollToItem(0) } }
+                        }, icon = Icons.Rounded.VerticalAlignTop, enabled = enabled)
+                    }
+                    item("bottom") {
+                        WearSettingsJumpPageWidget(spec, s(R.string.ui_log_bottom), {
+                            submit(true) { scope.launch { list.scrollToItem(list.layoutInfo.totalItemsCount - 1) } }
+                        }, icon = Icons.Rounded.VerticalAlignBottom, enabled = enabled)
+                    }
+                }
+            }
+        },
+    ) {
+        WearList(
+            pageTitle = s(R.string.ui_logs), listState = list,
+            isLoading = state.logLoading && !state.logLoaded,
+            isRefreshing = state.logLoading && state.logLoaded,
+            isBusy = state.busy, onBack = onBack,
+            onOpenPanel = if (search == null) ({ menu = "main" }) else null,
+            hasOperationsPanel = search == null, panelLabel = s(R.string.ui_operations),
+        ) { spec ->
+            if (search != null) {
+                item("search") {
+                    WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search.copy(level = levelFilter)) }, colors = ButtonDefaults.filledTonalButtonColors())
+                }
+            }
+            if (levelFilter.isNotEmpty()) {
+                item("filter") {
+                    WearSettingsJumpPageWidget(spec, levelFilter, { menu = "filter" }, icon = Icons.Rounded.FilterAlt, enabled = !busy)
+                }
+            }
+            if (state.logFailure != null) {
+                item("failure") {
+                    WearLoadFailureContent(spec, state.logFailure, title = s(R.string.ui_log_read_failed))
+                }
+            }
+            if (state.logFailure == null && visible.isEmpty()) {
+                item("empty") {
+                    WearEmptyState(
+                        spec,
+                        if (entries.isEmpty()) Icons.AutoMirrored.Rounded.Article else Icons.Rounded.SearchOff,
+                        s(if (entries.isEmpty()) R.string.ui_log_empty else R.string.ui_no_results),
+                    )
+                }
+            }
+            items(
+                visible,
+                key = { it.key },
+                contentType = { entry ->
+                    when {
+                        entry.section != null -> "log-section"
+                        raw -> "log-raw"
+                        else -> "log-parsed"
+                    }
+                },
+            ) { entry ->
+                entry.section?.let { section ->
+                    WearRefreshItem(spec) {
+                        Text(
+                            "beginning of $section",
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            style = MaterialTheme.typography.bodyExtraSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    return@items
+                }
+                if (raw) {
+                    WearInfoCard(spec) {
+                        Text(
+                            entry.line,
+                            if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
+                            softWrap = wrap,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
+                    return@items
+                }
+                val colors = MaterialTheme.colorScheme
+                WearRefreshItem(spec) {
+                    TitleCard(
+                        onClick = { navigate(Destination("log_detail", tag = entry.key)) },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        transformation = SurfaceTransformation(spec),
+                        title = {
+                            val frame = entry.frame
+                            if (frame == null) {
+                                Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            } else {
+                                WearAutoMarqueeText(frame.target, style = MaterialTheme.typography.titleSmall)
+                            }
+                        },
+                        subtitle = entry.level?.let { level ->
+                            { WearBadge(level, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer) }
+                        },
+                        content = {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                entry.frame?.raw?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (entry.frame == null && entry.message.isNotEmpty()) {
+                                    Text(entry.message, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (entry.time.isNotEmpty()) Text(entry.time, style = MaterialTheme.typography.bodyExtraSmall, color = colors.onSurfaceVariant)
+                            }
+                        },
+                    )
+                }
+            }
+            if (state.logFailure != null) {
+                item("retry") {
+                    WearSettingsJumpPageWidget(
+                        spec,
+                        s(R.string.ui_refresh),
+                        { actions.refreshLogs(state.logVerbose) },
+                        icon = Icons.Rounded.Refresh,
+                        enabled = state.frameworkAvailable && !busy,
+                    )
+                }
+            }
+        }
+    }
+}
