@@ -50,12 +50,15 @@ permissions:
   contents: read
 
 jobs:
-  plan:
-    name: Resolve Build Matrix
+  prepare:
+    name: Prepare Build Matrix and PR Keystore
     if: '!github.event.deleted'
     runs-on: ubuntu-24.04
     outputs:
       build_types: ${{ steps.matrix.outputs.build_types }}
+      keystore: ${{ steps.gen.outputs.keystore }}
+      keystore_password: ${{ steps.gen.outputs.keystore_password }}
+      key_password: ${{ steps.gen.outputs.key_password }}
     steps:
       - name: Determine build types
         id: matrix
@@ -71,16 +74,40 @@ jobs:
             echo 'build_types=["debug","release"]' >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Generate temporary PR keystore
+        if: github.event_name == 'pull_request' && (inputs.target || 'all') != 'zygisk'
+        id: gen
+        run: |
+          KEYSTORE_PASSWORD=$(openssl rand -hex 32)
+          KEY_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          echo "keystore_password=$KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+          echo "key_password=$KEY_PASSWORD" >> "$GITHUB_OUTPUT"
+
+          rm -f pr-key.jks
+          keytool -genkeypair \
+            -alias pr-key \
+            -keyalg RSA -keysize 2048 \
+            -validity 1 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=WSPosed PR Build" \
+            -storetype PKCS12 \
+            -keystore pr-key.jks
+
+          echo "keystore=$(base64 -w 0 pr-key.jks)" >> "$GITHUB_OUTPUT"
+
   manager:
     name: Build Manager APK (${{ matrix.build_type }})
-    needs: [plan]
+    needs: [prepare]
     if: >-
       !github.event.deleted && (inputs.target || 'all') != 'zygisk'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        build_type: ${{ fromJson(needs.plan.outputs.build_types) }}
+        build_type: ${{ fromJson(needs.prepare.outputs.build_types) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,67 +123,86 @@ jobs:
         with:
           packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
 
-      - name: Build and verify Manager APK
+      - name: Write signing key
+        if: matrix.build_type == 'release' && github.event_name != 'pull_request'
         working-directory: manager
         env:
-          BUILD_TYPE: ${{ matrix.build_type }}
-          EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            : "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+            : "${KEY_ALIAS:?Missing KEY_ALIAS}"
+            : "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > key.jks
+            {
+              echo
+              printf 'KEYSTORE_FILE=key.jks\n'
+              printf 'KEYSTORE_PASSWORD=%s\n' "$KEYSTORE_PASSWORD"
+              printf 'KEY_ALIAS=%s\n' "$KEY_ALIAS"
+              printf 'KEY_PASSWORD=%s\n' "$KEY_PASSWORD"
+            } >> gradle.properties
+          elif [ "$REF_TYPE" = "tag" ]; then
+            echo "Missing KEYSTORE_BASE64 for tag release build" >&2
+            exit 1
+          else
+            tmp_store_pass=$(openssl rand -hex 32)
+            tmp_key_pass=$(openssl rand -hex 32)
+            echo "::add-mask::$tmp_store_pass"
+            echo "::add-mask::$tmp_key_pass"
+            rm -f key.jks
+            keytool -genkeypair \
+              -alias ci-temp-key \
+              -keyalg RSA -keysize 2048 \
+              -validity 1 \
+              -storepass "$tmp_store_pass" \
+              -keypass "$tmp_key_pass" \
+              -dname "CN=WSPosed CI Build" \
+              -storetype PKCS12 \
+              -keystore key.jks
+            {
+              echo
+              printf 'KEYSTORE_FILE=key.jks\n'
+              printf 'KEYSTORE_PASSWORD=%s\n' "$tmp_store_pass"
+              printf 'KEY_ALIAS=ci-temp-key\n'
+              printf 'KEY_PASSWORD=%s\n' "$tmp_key_pass"
+            } >> gradle.properties
+          fi
+
+      - name: Write PR signing key
+        if: matrix.build_type == 'release' && github.event_name == 'pull_request'
+        working-directory: manager
+        env:
+          PR_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
+          PR_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
+          PR_KEY_PASSWORD: ${{ needs.prepare.outputs.key_password }}
+        run: |
+          printf '%s' "$PR_KEYSTORE" | base64 --decode > key.jks
+          {
+            echo
+            printf 'KEYSTORE_FILE=key.jks\n'
+            printf 'KEYSTORE_PASSWORD=%s\n' "$PR_KEYSTORE_PASSWORD"
+            printf 'KEY_ALIAS=pr-key\n'
+            printf 'KEY_PASSWORD=%s\n' "$PR_KEY_PASSWORD"
+          } >> gradle.properties
+
+      - name: Build and verify Manager APK
+        working-directory: manager
+        env:
+          BUILD_TYPE: ${{ matrix.build_type }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
           tasks=(":app:assemble${BUILD_TYPE^}")
           args=()
           if [ "$EVENT_NAME" = "pull_request" ]; then
             args+=("-PIS_PR_BUILD=true")
           fi
-
-          keystore=""
-          cleanup() { [ -n "$keystore" ] && rm -f "$keystore"; }
-          trap cleanup EXIT
-
           if [ "$BUILD_TYPE" = "release" ]; then
             tasks+=(":app:verifyReleaseBaselineProfile")
-            if [ -n "$KEYSTORE_BASE64" ] && [ "$EVENT_NAME" != "pull_request" ]; then
-              : "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
-              : "${KEY_ALIAS:?Missing KEY_ALIAS}"
-              : "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
-              keystore=$(mktemp "$RUNNER_TEMP/manager.XXXXXX.jks")
-              printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
-              args+=(
-                "-PKEYSTORE_FILE=$keystore"
-                "-PKEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-                "-PKEY_ALIAS=$KEY_ALIAS"
-                "-PKEY_PASSWORD=$KEY_PASSWORD"
-              )
-            elif [ "$REF_TYPE" = "tag" ]; then
-              echo "Missing KEYSTORE_BASE64 for tag release build" >&2
-              exit 1
-            else
-              tmp_store_pass=$(openssl rand -hex 24)
-              tmp_key_pass=$(openssl rand -hex 24)
-              keystore="$RUNNER_TEMP/pr-key.jks"
-              rm -f "$keystore"
-              keytool -genkeypair \
-                -alias ci-temp-key \
-                -keyalg RSA -keysize 2048 \
-                -validity 1 \
-                -storepass "$tmp_store_pass" \
-                -keypass "$tmp_key_pass" \
-                -dname "CN=WSPosed CI Build" \
-                -storetype PKCS12 \
-                -keystore "$keystore"
-              args+=(
-                "-PKEYSTORE_FILE=$keystore"
-                "-PKEYSTORE_PASSWORD=$tmp_store_pass"
-                "-PKEY_ALIAS=ci-temp-key"
-                "-PKEY_PASSWORD=$tmp_key_pass"
-              )
-            fi
           fi
-
           ./gradlew "${tasks[@]}" "${args[@]}"
 
       - name: Verify release APK signature
@@ -211,17 +257,17 @@ jobs:
 
   package:
     name: Package build outputs (${{ matrix.build_type }})
-    needs: [plan, manager, zygisk]
+    needs: [prepare, manager, zygisk]
     if: >-
       always() && !cancelled() && !github.event.deleted &&
-      needs.plan.result == 'success' &&
+      needs.prepare.result == 'success' &&
       ((inputs.target || 'all') == 'zygisk' || needs.manager.result == 'success') &&
       ((inputs.target || 'all') == 'manager' || needs.zygisk.result == 'success')
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        build_type: ${{ fromJson(needs.plan.outputs.build_types) }}
+        build_type: ${{ fromJson(needs.prepare.outputs.build_types) }}
     steps:
       - uses: actions/checkout@v7
 
