@@ -57,14 +57,17 @@
 
 | 目录 / 文件 | 说明 |
 | --- | --- |
-| `app/` | Wear OS 管理器源码、资源与单元测试 |
-| `baselineprofile/` | 应用启动路径的 Baseline Profile 采集测试 |
-| `lint-rules/` | 管理器的自定义 Android Lint 规则与回归测试 |
+| `manager/` | 独立的 Wear OS 管理器 Gradle 工程（含 `.editorconfig`、Spotless、`sign.example.properties` 与 `AGENTS.md`） |
+| `manager/app/` | Wear OS 管理器源码、资源（按 `protocol/`、`data/<domain>/`、`ui/{activity,navigation,viewmodel,component,screen,theme}/` 分层） |
+| `manager/baselineprofile/` | 应用启动路径的 Baseline Profile 采集测试 |
+| `manager/lint-rules/` | 管理器的自定义 Android Lint 规则 |
+| `zygisk/` | 独立的 Zygisk 模块 Gradle 工程 |
 | `zygisk/module/` | Zygisk 模块脚本、Android 引导代码与模块导出任务 |
 | `zygisk/patcher/` | 随模块分发的 `patcher.jar` |
 | `zygisk/buildSrc/` | DEX 构建与 `engine.sha256` 校验清单生成插件 |
 | `tools/package.py` | 汇总构建产物、读取 APK 版本并打包最终 ZIP |
 | `tools/sync_translations.py` | 从 `LSPosed_translations` 同步多语言文案 |
+| `justfile` | 仓库根目录的统一构建、格式化与检查入口 |
 | `out/` | 构建输出目录（`manager.apk`、`module/` 与最终 ZIP，不提交至 Git） |
 
 ---
@@ -76,16 +79,20 @@
 - **JDK**：21
 - **Android SDK**：Platform `37.0` 和 `37.1`、Build Tools `37.0.0`
 - **Python**：3（用于打包脚本与翻译同步）
-- 通过环境变量 `ANDROID_HOME` 或根目录 `local.properties` 中的 `sdk.dir` 指定 Android SDK 路径。
+- **just**（可选）：用于通过根目录 [justfile](justfile) 一键执行构建与检查命令
+- 通过环境变量 `ANDROID_HOME` 或各子工程下的 `local.properties` 中的 `sdk.dir` 指定 Android SDK 路径。
 
-`gradle/` 管理应用依赖与共享插件，`zygisk/gradle/` 管理模块构建工具依赖，两者共用根项目的 Gradle 配置。在根目录执行 `./gradlew wrapper` 可同步更新两份 Wrapper。
+`manager/` 与 `zygisk/` 是相互独立的 Gradle 工程，构建产物分别输出至仓库根目录的 `out/manager.apk` 与 `out/module/`，互不覆盖。
 
 ### 完整构建（Manager + Zygisk 模块）
 
-APP 与模块可并行构建，分别输出至 `out/manager.apk` 与 `out/module/`，互不覆盖：
-
 ```sh
-./gradlew :app:assembleDebug :module:exportModule
+# 使用 justfile 一键构建并打包
+just build
+
+# 或手动分别构建
+(cd manager && ./gradlew :app:assembleDebug)
+(cd zygisk && ./gradlew :module:exportModule)
 python3 tools/package.py --target all
 ```
 
@@ -98,41 +105,52 @@ python3 tools/package.py --target all
 仅构建 Manager APK：
 
 ```sh
-./gradlew :app:assembleDebug
+(cd manager && ./gradlew :app:assembleDebug)
 python3 tools/package.py --target manager
 ```
 
 仅构建 Zygisk 模块模板（不编译或下载 Manager）：
 
 ```sh
-./zygisk/gradlew -p zygisk :module:exportModule
+(cd zygisk && ./gradlew :module:exportModule)
 python3 tools/package.py --target zygisk
 ```
 
 仅构建 Zygisk 时会生成 `out/WSPosed-v<moduleVersion>-template.zip`（版本取自 `module.prop`，不含 `manager.apk`），需手动将 `manager.apk` 补入 ZIP 根目录后方可安装。
 
-### Release 构建
+### Release 构建与签名
 
-本地执行 `./gradlew :app:assembleRelease` 会导出未签名的 `out/manager.apk`。请先使用 `apksigner` 自行签名，再执行 `python3 tools/package.py --target all` 打包，并可运行 `./gradlew :app:verifyReleaseBaselineProfile` 验证 Baseline Profile。
+复制 `manager/sign.example.properties` 为 `manager/sign.properties` 并填入签名信息（或通过 Gradle `-P` 参数传入），然后执行：
+
+```sh
+(cd manager && ./gradlew :app:assembleRelease :app:verifyReleaseBaselineProfile)
+(cd zygisk && ./gradlew :module:exportModule)
+python3 tools/package.py --target all
+```
+
+未配置签名信息时，`:app:assembleRelease` 仍可生成未签名的 `out/manager.apk`，随后可自行使用 `apksigner` 签名再打包。
 
 ---
 
 ## 测试与代码检查
 
-在仓库根目录执行：
+在仓库根目录执行 `just check`，或分别执行：
 
 ```sh
-# 管理器 Lint、单元测试与 Lint 规则回归测试
-./gradlew :lint-rules:test :app:lintDebug :app:testDebugUnitTest
+# 管理器代码格式、Lint 与单元测试
+(cd manager && ./gradlew spotlessCheck :lint-rules:test :app:lintDebug :app:testDebugUnitTest)
+
+# 自动格式化管理器 Kotlin / Gradle 代码
+(cd manager && ./gradlew spotlessApply)
 
 # Zygisk 模块与 patcher 检查
-./gradlew :module:check :patcher:check
+(cd zygisk && ./gradlew :module:check :patcher:check)
 
 # 打包工具单元测试
 python3 -m unittest discover -s tools -p 'test_*.py'
 ```
 
-Lint HTML 报告位于 `app/build/reports/lint-results-debug.html`。
+Lint HTML 报告位于 `manager/app/build/reports/lint-results-debug.html`。
 
 ### 管理器自定义 Lint 规则
 
@@ -147,8 +165,8 @@ Lint HTML 报告位于 `app/build/reports/lint-results-debug.html`。
 
 ## Baseline Profile
 
-- **日常构建**：直接使用已提交的 `app/src/main/generated/baselineProfiles/baseline-prof.txt`，无需连接设备。
-- **采集更新**：连接已解锁的 Android 13+ 测试设备，在仓库根目录运行：
+- **日常构建**：直接使用已提交的 `manager/app/src/main/generated/baselineProfiles/baseline-prof.txt`，无需连接设备。
+- **采集更新**：连接已解锁的 Android 13+ 测试设备，在 `manager/` 目录运行：
   ```sh
   ./gradlew :app:generateBaselineProfile
   ```
@@ -170,29 +188,28 @@ python3 tools/sync_translations.py --update
 ```
 
 > [!NOTE]
-> 请勿手动编辑 `app/src/main/res/values*/strings.xml`。日常构建直接使用仓库中已提交的资源文件，无需联网。
+> 请勿手动编辑 `manager/app/src/main/res/values*/strings.xml`。日常构建直接使用仓库中已提交的资源文件，无需联网。
 
 ---
 
 ## GitHub Actions
 
-仓库提供三个工作流，均复用 [build.yml](.github/workflows/build.yml) 的构建与打包逻辑，可在 Actions 页面点击 **Run workflow** 手动触发：
+仓库工作流均按职责拆分，可在 Actions 页面手动触发：
 
 | 工作流 | 说明 |
 | --- | --- |
-| [Build Manager and Module](.github/workflows/build.yml) | 并行运行 Manager 构建、Zygisk 构建与 Lint/单测检查，完成后由打包 job 汇总输出 `manager.apk` 与可刷入 ZIP。推送任意分支自动构建 Debug，推送 `v*` 标签自动构建 Release。 |
-| [Build Manager](.github/workflows/manager.yml) | 跳过 Zygisk 构建，仅构建并检查 Manager，输出 `manager.apk`。 |
-| [Build Zygisk](.github/workflows/zygisk.yml) | 跳过 Manager 构建与检查，仅构建 Zygisk 模块并输出模板 ZIP。 |
+| [Build Manager and Module](.github/workflows/build.yml) | 并行运行 Manager 构建、Zygisk 构建与检查任务，完成后汇总打包 `manager.apk` 与可刷入 ZIP；支持 `push`（按路径过滤）与 `pull_request`。 |
+| [Lints Check](.github/workflows/lints-check.yml) | 在每次 `push` 与 `pull_request` 上运行 ShellCheck、CRLF 换行符检查、工具单测、Spotless 格式检查与 Manager Lint。 |
+| [Release](.github/workflows/release.yml) | 推送 `v*` 标签自动触发 Release 构建并发布 GitHub Release（自动识别带 `-` 的预发布标签）。 |
+| [Build Manager](.github/workflows/manager.yml) | 仅构建并检查 Manager，输出 `manager.apk`。 |
+| [Build Zygisk](.github/workflows/zygisk.yml) | 仅构建 Zygisk 模块并输出模板 ZIP。 |
 
-**架构要点**：
-- Manager、Zygisk 与检查测试 job 相互独立并行执行；检查失败会阻断工作流并上传 `check-reports`。
-- 中间产物通过 `manager-build` 与 `zygisk-build` 传递至打包 job，最终 APK 与 ZIP 作为独立产物上传。
-- Release 构建需在仓库 Actions Secrets 中配置：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+Release 构建需在仓库 Actions Secrets 中配置：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
 
 ---
 
 ## 提交规范与许可证
 
-- 贡献代码请遵循 [AGENTS.md](AGENTS.md) 中的 Atomic Commit、Conventional Commits（英文提交信息）与 Semantic Versioning 规范。
+- 贡献代码请遵循 [AGENTS.md](AGENTS.md)、[manager/AGENTS.md](manager/AGENTS.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md) 中的规范。
 - 交流与反馈请加入 [Telegram 群组](https://t.me/WSPosedGroup)。
 - 本项目基于 [GPL-3.0](LICENSE) 许可证开源。

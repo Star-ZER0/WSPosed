@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a bug in WSPosed Manager or Zygisk module
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem Description
+      description: Clearly describe the issue and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Wear OS Version
+      placeholder: e.g. Pixel Watch 3, Wear OS 5 (Android 14)
+    validations:
+      required: true
+  - type: input
+    id: lsposed
+    attributes:
+      label: LSPosed & Root Solution Version
+      placeholder: e.g. Zygisk LSPosed Build 7971, Magisk / KernelSU / BakaSU
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Attach exported manager logs or `adb logcat -d -s WSPosed` output.
+      render: text
+    validations:
+      required: true
