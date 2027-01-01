@@ -6,6 +6,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,7 +38,7 @@ class DownloadService : Service() {
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(managerString(R.string.ui_downloading))
             .setOnlyAlertOnce(true).setOngoing(true)
-        startForeground(1, builder.build())
+        ServiceCompat.startForeground(this, 1, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         observer?.cancel()
         observer = scope.launch {
             queue.downloads.map { tasks ->
@@ -47,10 +49,12 @@ class DownloadService : Service() {
                     stopSelfResult(startId)
                     return@collect
                 }
-                startForeground(
+                ServiceCompat.startForeground(
+                    this@DownloadService,
                     1,
                     builder.setContentText(progress.first)
                         .setProgress(100, progress.second ?: 0, progress.second == null).build(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
                 )
             }
         }
