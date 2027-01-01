@@ -60,6 +60,8 @@ jobs:
         working-directory: manager
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -74,5 +76,51 @@ jobs:
       - name: Check Manager Format
         run: ./gradlew spotlessCheck --no-configuration-cache
 
-      - name: Check Manager Lint
+      - name: Check Manager Lint and Unit Tests
         run: ./gradlew :lint-rules:test :app:lintDebug :app:testDebugUnitTest
+
+      - name: Upload Manager check reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: manager-check-reports
+          path: |
+            manager/app/build/reports/
+            manager/app/build/test-results/
+            manager/lint-rules/build/reports/
+            manager/lint-rules/build/test-results/
+          if-no-files-found: ignore
+
+  zygisk-check:
+    name: Zygisk Checks
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: zygisk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-37.0 build-tools;37.0.0
+
+      - name: Run Zygisk checks
+        run: ./gradlew :module:check :patcher:check
+
+      - name: Upload Zygisk check reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zygisk-check-reports
+          path: |
+            zygisk/module/build/reports/
+            zygisk/module/build/test-results/
+            zygisk/patcher/build/reports/
+            zygisk/patcher/build/test-results/
+          if-no-files-found: ignore

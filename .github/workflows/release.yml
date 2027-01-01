@@ -24,13 +24,13 @@ jobs:
       - name: Download Manager APK
         uses: actions/download-artifact@v8
         with:
-          name: manager-apk
+          name: manager-apk-release
           path: dist
 
       - name: Download module ZIP
         uses: actions/download-artifact@v8
         with:
-          name: module-zip
+          name: module-zip-release
           path: dist
 
       - name: Check prerelease tag
