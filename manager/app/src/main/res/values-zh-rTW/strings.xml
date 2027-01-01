@@ -66,6 +66,7 @@
     <string name="ui_normal_log">模組日誌</string>
     <string name="ui_not_installed_summary">LSPosed 未安裝</string>
     <string name="ui_open_app">執行</string>
+    <string name="ui_other_app">在其他應用程式中檢視</string>
     <string name="ui_page_scale">介面縮放</string>
     <string name="ui_palette_style">調色盤風格</string>
     <string name="ui_problem_description_hint">簡述遇到的問題</string>

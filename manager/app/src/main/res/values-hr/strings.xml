@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Zapisi Modula</string>
     <string name="ui_not_installed_summary">LSPosed nije instaliran</string>
     <string name="ui_open_app">Pokreni ga</string>
+    <string name="ui_other_app">Pogledaj u drugoj aplikaciji</string>
     <string name="ui_page_scale">Mjerilo stranice</string>
     <string name="ui_palette_style">Stil palete</string>
     <string name="ui_problem_description_hint">Ukratko opišite problem</string>

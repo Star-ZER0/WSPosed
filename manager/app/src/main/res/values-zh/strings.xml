@@ -66,6 +66,7 @@
     <string name="ui_normal_log">模块日志</string>
     <string name="ui_not_installed_summary">LSPosed 未安装</string>
     <string name="ui_open_app">启动</string>
+    <string name="ui_other_app">在其他应用中查看</string>
     <string name="ui_page_scale">界面缩放</string>
     <string name="ui_palette_style">调色板风格</string>
     <string name="ui_problem_description_hint">简述遇到的问题</string>

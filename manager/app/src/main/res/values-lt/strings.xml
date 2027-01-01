@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Modulių žurnalai</string>
     <string name="ui_not_installed_summary">LSPosed nėra įdiegta</string>
     <string name="ui_open_app">Paleiskite jį</string>
+    <string name="ui_other_app">Peržiūrėti kitoje programoje</string>
     <string name="ui_page_scale">Sąsajos mastelis</string>
     <string name="ui_palette_style">Paletės stilius</string>
     <string name="ui_problem_description_hint">Trumpai aprašykite problemą</string>

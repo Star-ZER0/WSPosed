@@ -66,6 +66,7 @@
     <string name="ui_normal_log">모듈 로그</string>
     <string name="ui_not_installed_summary">LSPosed가 설치되어 있지 않습니다</string>
     <string name="ui_open_app">실행</string>
+    <string name="ui_other_app">다른 앱에서 보기</string>
     <string name="ui_page_scale">페이지 배율</string>
     <string name="ui_palette_style">팔레트 스타일</string>
     <string name="ui_problem_description_hint">문제를 간단히 설명해 주세요</string>

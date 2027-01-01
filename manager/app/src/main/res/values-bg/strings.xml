@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Дневници на модулите</string>
     <string name="ui_not_installed_summary">LSPosed не е инсталиран</string>
     <string name="ui_open_app">Стартирайте го</string>
+    <string name="ui_other_app">Преглед в друго приложение</string>
     <string name="ui_page_scale">Мащаб на страницата</string>
     <string name="ui_palette_style">Стил на палитрата</string>
     <string name="ui_problem_description_hint">Накратко опишете проблема</string>

@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Registros de los módulos</string>
     <string name="ui_not_installed_summary">LSPosed no está instalado</string>
     <string name="ui_open_app">Abrir</string>
+    <string name="ui_other_app">Ver en otra aplicación</string>
     <string name="ui_page_scale">Escala de página</string>
     <string name="ui_palette_style">Estilo de paleta</string>
     <string name="ui_problem_description_hint">Describa brevemente el problema</string>

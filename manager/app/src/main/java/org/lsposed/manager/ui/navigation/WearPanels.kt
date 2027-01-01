@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
@@ -496,21 +495,6 @@ internal fun ScopeActionsScreen(
             ),
             OperationsAction("backup", s(R.string.ui_backup_module), Icons.Rounded.Backup, { services.exportBackup(module) }, enabled = writable),
             OperationsAction("restore", s(R.string.ui_restore_module), Icons.Rounded.Restore, { services.restoreBackup(module) }, enabled = writable),
-            OperationsAction(
-                "reset-request",
-                s(R.string.ui_reset_scope_request),
-                Icons.Rounded.LockReset,
-                {
-                    services.confirm(
-                        s(R.string.ui_reset_scope_request),
-                        s(R.string.ui_reset_scope_request_consequence),
-                        subject = "${module.label} · ${s(R.string.ui_user, module.userId)}",
-                    ) {
-                        actions.resetScopeRequestBlock(module)
-                    }
-                },
-                enabled = writable,
-            ),
         )
     }
     WearList(pageTitle = s(R.string.ui_scope_menu), onBack = onBack, tonalFooter = true, isBusy = state.busy) { spec ->

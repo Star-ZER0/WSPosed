@@ -66,6 +66,7 @@
     <string name="ui_normal_log">گزارش‌های ماژول‌ها</string>
     <string name="ui_not_installed_summary">LSPosed نصب نشده</string>
     <string name="ui_open_app">اجرای برنامه</string>
+    <string name="ui_other_app">مشاهده در برنامه دیگر</string>
     <string name="ui_page_scale">مقیاس صفحه</string>
     <string name="ui_palette_style">سبک پالت</string>
     <string name="ui_problem_description_hint">مشکل را به‌طور خلاصه توضیح دهید</string>

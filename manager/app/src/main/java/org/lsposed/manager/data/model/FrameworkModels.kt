@@ -6,7 +6,7 @@ data class AppKey(val packageName: String, val userId: Int)
 
 data class WearUser(val id: Int, val name: String)
 
-enum class PackageAction { LAUNCH, SETTINGS, FORCE_STOP, COMPILE, UNINSTALL }
+enum class PackageAction { LAUNCH, OTHER_APP, SETTINGS, FORCE_STOP, COMPILE, UNINSTALL }
 
 data class FrameworkStatus(
     val versionName: String = "",

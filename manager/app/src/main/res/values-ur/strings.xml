@@ -66,6 +66,7 @@
     <string name="ui_normal_log">ماڈیولز نوشتہ جات</string>
     <string name="ui_not_installed_summary">LSPosed انسٹال نہیں ہے۔</string>
     <string name="ui_open_app">اسے لانچ کریں۔</string>
+    <string name="ui_other_app">دوسری ایپ میں دیکھیں</string>
     <string name="ui_page_scale">صفحہ اسکیل</string>
     <string name="ui_palette_style">پیلیٹ اسٹائل</string>
     <string name="ui_problem_description_hint">مختصراً مسئلہ بیان کریں</string>

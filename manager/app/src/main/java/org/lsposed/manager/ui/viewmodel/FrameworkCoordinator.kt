@@ -101,6 +101,11 @@ internal class FrameworkCoordinator(private val runner: ManagerOperationRunner) 
         when (action) {
             PackageAction.LAUNCH -> current.launchPackage(app)
 
+            PackageAction.OTHER_APP -> current.startActivity(
+                Intent(Intent.ACTION_SHOW_APP_INFO).putExtra(Intent.EXTRA_PACKAGE_NAME, app.packageName),
+                app.userId,
+            )
+
             PackageAction.SETTINGS -> current.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${app.packageName}".toUri()),
                 app.userId,

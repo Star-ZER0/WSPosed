@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Журнали модулів</string>
     <string name="ui_not_installed_summary">LSPosed не встановлено</string>
     <string name="ui_open_app">Запустити</string>
+    <string name="ui_other_app">Переглянути в іншому додатку</string>
     <string name="ui_page_scale">Масштаб сторінок</string>
     <string name="ui_palette_style">Стиль палітри</string>
     <string name="ui_problem_description_hint">Стисло опишіть проблему</string>

@@ -66,6 +66,7 @@
     <string name="ui_normal_log">سجلات الإضافات</string>
     <string name="ui_not_installed_summary">LSPosed ليس مثبتا</string>
     <string name="ui_open_app">تشغيل التطبيق</string>
+    <string name="ui_other_app">عرض في تطبيق اخر</string>
     <string name="ui_page_scale">مقياس الصفحة</string>
     <string name="ui_palette_style">نمط لوحة الألوان</string>
     <string name="ui_problem_description_hint">صِف المشكلة بإيجاز</string>

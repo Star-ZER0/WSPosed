@@ -2,10 +2,13 @@ package org.lsposed.manager.ui.screen.module
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.StopCircle
 import org.lsposed.manager.BuildConfig
@@ -41,10 +44,45 @@ internal fun moduleCommands(
     }
     add(
         WearActionMenuItem(
+            "other-app",
+            s(R.string.ui_other_app),
+            Icons.Rounded.Apps,
+            { actions.packageAction(module.key, PackageAction.OTHER_APP) },
+            enabled = state.canManage,
+        ),
+    )
+    add(
+        WearActionMenuItem(
             "repository",
             s(R.string.ui_repository),
             Icons.Rounded.Cloud,
             { navigate(WearRoute.RepositoryDetail(module.packageName)) },
+        ),
+    )
+    add(
+        WearActionMenuItem(
+            "info",
+            s(R.string.ui_app_details),
+            Icons.Rounded.Info,
+            { actions.packageAction(module.key, PackageAction.SETTINGS) },
+            enabled = state.canManage,
+        ),
+    )
+    add(
+        WearActionMenuItem(
+            "reset-request",
+            s(R.string.ui_reset_scope_request),
+            Icons.Rounded.LockReset,
+            {
+                services.confirm(
+                    s(R.string.ui_reset_scope_request),
+                    s(R.string.ui_reset_scope_request_consequence),
+                    subject = "${module.label} · ${s(R.string.ui_user, module.userId)}",
+                ) {
+                    actions.resetScopeRequestBlock(module)
+                }
+            },
+            enabled = state.canManage,
         ),
     )
     add(
@@ -127,6 +165,24 @@ internal fun appCommands(
                 ),
             )
         }
+        add(
+            WearActionMenuItem(
+                "other-app",
+                s(R.string.ui_other_app),
+                Icons.Rounded.Apps,
+                { actions.packageAction(app.key, PackageAction.OTHER_APP) },
+                enabled = state.canManage,
+            ),
+        )
+        add(
+            WearActionMenuItem(
+                "info",
+                s(R.string.ui_app_details),
+                Icons.Rounded.Info,
+                { actions.packageAction(app.key, PackageAction.SETTINGS) },
+                enabled = state.canManage,
+            ),
+        )
         add(
             WearActionMenuItem(
                 "force-stop",

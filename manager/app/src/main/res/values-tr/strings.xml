@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Modül Günlükleri</string>
     <string name="ui_not_installed_summary">LSPosed yüklü değil</string>
     <string name="ui_open_app">Başlat</string>
+    <string name="ui_other_app">Diğer uygulamada görüntüle</string>
     <string name="ui_page_scale">Sayfa ölçeği</string>
     <string name="ui_palette_style">Palet stili</string>
     <string name="ui_problem_description_hint">Sorunu kısaca açıklayın</string>

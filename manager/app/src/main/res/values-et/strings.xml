@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Moodulite logid</string>
     <string name="ui_not_installed_summary">LSPosed ei ole installitud</string>
     <string name="ui_open_app">Ava</string>
+    <string name="ui_other_app">Vaata teises rakenduses</string>
     <string name="ui_page_scale">Lehe mõõtkava</string>
     <string name="ui_palette_style">Paleti stiil</string>
     <string name="ui_problem_description_hint">Kirjeldage lühidalt probleemi</string>

@@ -66,6 +66,7 @@
     <string name="ui_normal_log">บันทึกโมดูล</string>
     <string name="ui_not_installed_summary">ไม่ได้ติดตั้ง LSPosed</string>
     <string name="ui_open_app">เปิดแอป</string>
+    <string name="ui_other_app">ดูในแอปอื่น</string>
     <string name="ui_page_scale">ขนาดการแสดงผล</string>
     <string name="ui_palette_style">รูปแบบจานสี</string>
     <string name="ui_problem_description_hint">อธิบายปัญหาที่พบโดยสรุป</string>

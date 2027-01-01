@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Nhật ký mô-đun</string>
     <string name="ui_not_installed_summary">LSPosed chưa cài đặt</string>
     <string name="ui_open_app">Khởi chạy nó</string>
+    <string name="ui_other_app">Xem trong ứng dụng khác</string>
     <string name="ui_page_scale">Tỷ lệ trang</string>
     <string name="ui_palette_style">Kiểu bảng màu</string>
     <string name="ui_problem_description_hint">Mô tả ngắn gọn vấn đề</string>

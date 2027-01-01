@@ -66,6 +66,7 @@
     <string name="ui_normal_log">לוגים של מודולים</string>
     <string name="ui_not_installed_summary">LSPosed אינו מותקן</string>
     <string name="ui_open_app">הרץ</string>
+    <string name="ui_other_app">הצג באפליקציה אחרת</string>
     <string name="ui_page_scale">קנה מידה של העמוד</string>
     <string name="ui_palette_style">סגנון לוח הצבעים</string>
     <string name="ui_problem_description_hint">תאר בקצרה את הבעיה</string>

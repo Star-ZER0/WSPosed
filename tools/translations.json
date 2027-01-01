@@ -65,6 +65,7 @@
   "ui_normal_log": "nav_item_logs_module",
   "ui_not_installed_summary": "not_install_summary",
   "ui_open_app": "app_launch",
+  "ui_other_app": "modules_other_app",
   "ui_page_scale": "settings_page_scale",
   "ui_palette_style": "settings_palette_style",
   "ui_problem_description_hint": "bug_report_message",

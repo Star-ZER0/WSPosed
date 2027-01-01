@@ -66,6 +66,7 @@
     <string name="ui_normal_log">Modullogger</string>
     <string name="ui_not_installed_summary">LSPosed er ikke installert</string>
     <string name="ui_open_app">Start det</string>
+    <string name="ui_other_app">Se i andre app</string>
     <string name="ui_page_scale">Sideskalering</string>
     <string name="ui_palette_style">Palettstil</string>
     <string name="ui_problem_description_hint">Beskriv problemet kort</string>
