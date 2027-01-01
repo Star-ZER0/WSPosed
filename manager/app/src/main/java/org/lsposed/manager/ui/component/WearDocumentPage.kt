@@ -1,6 +1,7 @@
 // Adapted from BakaSU WearDocumentPage and WearDocumentTheme (GPL-3.0), 826956800.
 package org.lsposed.manager.ui.component
 
+import android.app.Application
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.manager.R
+import org.lsposed.manager.data.download.DownloadRepository
 import org.lsposed.manager.data.model.RepoModule
 import org.lsposed.manager.data.repository.ModuleRepository
 import org.lsposed.manager.ui.component.markdown.DocumentContentState
@@ -48,7 +50,10 @@ internal fun rememberWearDocumentContent(
     }
     val content = remember(document, renderer, LocalDensity.current) { DocumentContentState(document, renderer) }
     val context = LocalContext.current
-    val repository = remember(context) { ModuleRepository(context) }
+    val repository = remember(context) {
+        (context.applicationContext as? Application)?.let { DownloadRepository.get(it).repository }
+            ?: ModuleRepository(context)
+    }
     return { spec ->
         items(content.itemCount, key = { "readme:$it" }, contentType = { "readme-block" }) { index ->
             WearScaledItem(spec) {
