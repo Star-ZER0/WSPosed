@@ -138,7 +138,7 @@ internal fun LogsScreen(
             entry.section?.let { section ->
                 WearRefreshItem(spec) {
                     Text(
-                        "beginning of $section",
+                        section,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         style = MaterialTheme.typography.bodyExtraSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

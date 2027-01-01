@@ -5,6 +5,7 @@ private val timestamp = Regex("""^((?:\d{4}-)?\d\d-\d\d\s+\d\d:\d\d:\d\d[.,]?\d*
 private val source = Regex("""(?:^|\s)([VDIWEFA])/([^/]+)$""")
 private val stackFrame = Regex("""^\s*(at)\s+(.+)$""")
 private val logSection = Regex("""^-+\s+beginning of\s+(.+)$""", RegexOption.IGNORE_CASE)
+private val logMarker = Regex("""^-{2,}\s*[^-\s].*-{2,}$""")
 
 internal data class StackFrame(val target: String, val raw: String)
 
@@ -20,7 +21,11 @@ internal data class LogEntry(val line: String, val occurrence: Int, val verbose:
     val frame = stackFrame.matchEntire(message.ifEmpty { line })?.let {
         StackFrame(it.groupValues[2], message.ifEmpty { line })
     }
-    val section = logSection.matchEntire(line.trim())?.groupValues?.get(1)
+    val section: String? = run {
+        val trimmed = line.trim()
+        logSection.matchEntire(trimmed)?.let { "beginning of ${it.groupValues[1]}" }
+            ?: trimmed.takeIf { logMarker.matches(it) }
+    }
 }
 
 internal fun parseLogEntries(text: String, verbose: Boolean): List<LogEntry> {
