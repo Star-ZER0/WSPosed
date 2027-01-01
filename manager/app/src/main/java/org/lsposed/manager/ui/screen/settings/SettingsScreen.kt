@@ -29,20 +29,21 @@ import org.lsposed.manager.data.model.ManagerState
 import org.lsposed.manager.ui.component.WearList
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
+import org.lsposed.manager.ui.navigation.SettingsPage
 import org.lsposed.manager.ui.navigation.WearPageDisplay
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.repository.channelLabel
 import org.lsposed.manager.ui.theme.UiAppearance
 
 @Composable
-internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navigate: (Destination) -> Unit) {
+internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navigate: (WearRoute) -> Unit) {
     val s = uiStrings()
     WearList(pageTitle = s(R.string.ui_settings), backToTop = true) { spec ->
         item("language") {
             WearSettingsJumpPageWidget(
                 spec,
                 s(R.string.ui_language),
-                { navigate(Destination("preferences", tag = "language")) },
+                { navigate(WearRoute.Settings(SettingsPage.LANGUAGE)) },
                 icon = Icons.Filled.Language,
                 description = languageName(appearance.language, s(R.string.ui_system_default)),
             )
@@ -51,42 +52,42 @@ internal fun SettingsScreen(appearance: UiAppearance, state: ManagerState, navig
             WearSettingsJumpPageWidget(
                 spec,
                 s(R.string.ui_theme),
-                { navigate(Destination("preferences", tag = "theme")) },
+                { navigate(WearRoute.Settings(SettingsPage.THEME)) },
                 icon = Icons.Filled.Palette,
                 description = appearance.style.label,
             )
         }
         if (state.frameworkAvailable) {
             item("framework") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_framework), { navigate(Destination("preferences", tag = "framework")) }, icon = Icons.Rounded.Settings)
+                WearSettingsJumpPageWidget(spec, s(R.string.ui_framework), { navigate(WearRoute.Settings(SettingsPage.FRAMEWORK)) }, icon = Icons.Rounded.Settings)
             }
         }
         item("repository") {
             WearSettingsJumpPageWidget(
                 spec,
                 s(R.string.ui_repo),
-                { navigate(Destination("preferences", tag = "network")) },
+                { navigate(WearRoute.Settings(SettingsPage.NETWORK)) },
                 icon = Icons.Filled.Cloud,
                 description = s.channelLabel(state.repositoryNetwork.channel),
             )
         }
         if (state.frameworkAvailable) {
             item("backup") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_backup_restore), { navigate(Destination("preferences", tag = "backup")) }, icon = Icons.Filled.SettingsBackupRestore)
+                WearSettingsJumpPageWidget(spec, s(R.string.ui_backup_restore), { navigate(WearRoute.Settings(SettingsPage.BACKUP)) }, icon = Icons.Filled.SettingsBackupRestore)
             }
         }
-        item("system") { WearSettingsJumpPageWidget(spec, s(R.string.ui_system), { navigate(Destination("preferences", tag = "system")) }, icon = Icons.Filled.Security) }
+        item("system") { WearSettingsJumpPageWidget(spec, s(R.string.ui_system), { navigate(WearRoute.Settings(SettingsPage.SYSTEM)) }, icon = Icons.Filled.Security) }
         if (state.frameworkAvailable) {
             item("debug") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_debug), { navigate(Destination("preferences", tag = "debug")) }, icon = Icons.Filled.BugReport)
+                WearSettingsJumpPageWidget(spec, s(R.string.ui_debug), { navigate(WearRoute.Settings(SettingsPage.DEBUG)) }, icon = Icons.Filled.BugReport)
             }
         }
         if (state.frameworkAvailable) {
             item("logs") {
-                WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(Destination("logs")) }, icon = Icons.Filled.Description)
+                WearSettingsJumpPageWidget(spec, s(R.string.ui_logs), { navigate(WearRoute.Logs) }, icon = Icons.Filled.Description)
             }
         }
-        item("about") { WearSettingsJumpPageWidget(spec, s(R.string.ui_about), { navigate(Destination("about")) }, icon = Icons.Rounded.Info) }
+        item("about") { WearSettingsJumpPageWidget(spec, s(R.string.ui_about), { navigate(WearRoute.About) }, icon = Icons.Rounded.Info) }
     }
 }
 
@@ -110,13 +111,16 @@ internal enum class SettingsChoice(val title: Int) : NavKey {
     Spec(R.string.ui_color_spec),
 }
 
+@Serializable
+private data object SettingsChoiceRoot : NavKey
+
 @Composable
 internal fun SettingsChoicePages(
     onChoose: (SettingsChoice, String) -> Unit,
     choices: TransformingLazyColumnScope.(TransformationSpec, SettingsChoice, (String) -> Unit) -> Unit,
     parent: @Composable ((SettingsChoice) -> Unit) -> Unit,
 ) {
-    val stack = rememberNavBackStack(Destination("preferences"))
+    val stack = rememberNavBackStack(SettingsChoiceRoot)
     val apply by rememberUpdatedState(onChoose)
     var selection by rememberSaveable { mutableStateOf<Pair<SettingsChoice, String>?>(null) }
     LaunchedEffect(selection) {

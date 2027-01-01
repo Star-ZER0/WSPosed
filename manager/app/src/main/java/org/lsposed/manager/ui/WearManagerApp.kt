@@ -46,13 +46,12 @@ import org.lsposed.manager.ui.component.WearToastHost
 import org.lsposed.manager.ui.component.WearToastState
 import org.lsposed.manager.ui.component.interpolateHint
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.DownloadRoute
-import org.lsposed.manager.ui.navigation.DownloadsRoute
-import org.lsposed.manager.ui.navigation.SearchInput
-import org.lsposed.manager.ui.navigation.SearchResults
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.SettingsPage
 import org.lsposed.manager.ui.navigation.WearNavigationScaffold
 import org.lsposed.manager.ui.navigation.WearPageDisplay
+import org.lsposed.manager.ui.navigation.WearRoute
+import org.lsposed.manager.ui.navigation.requiresFramework
 import org.lsposed.manager.ui.screen.download.DownloadDetailScreen
 import org.lsposed.manager.ui.screen.download.DownloadsScreen
 import org.lsposed.manager.ui.screen.logs.LogDetailScreen
@@ -90,22 +89,10 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
         val localNotice = remember { WearToastState() }
         val currentState by rememberUpdatedState(state)
         val currentActions by rememberUpdatedState(actions)
-        val stack = rememberNavBackStack(Destination("home"))
+        val stack = rememberNavBackStack(WearRoute.Home)
         LaunchedEffect(state.frameworkAvailable, state.loading) {
             if (state.frameworkAvailable || state.loading) return@LaunchedEffect
-            stack.removeAll { route ->
-                val destination = when (route) {
-                    is SearchInput -> route.target
-                    is SearchResults -> route.request.target
-                    is Destination -> route
-                    else -> return@removeAll false
-                }
-                when (destination.page) {
-                    "modules", "scope", "logs", "global_scope" -> true
-                    "preferences" -> destination.tag in setOf("framework", "backup", "debug")
-                    else -> false
-                }
-            }
+            stack.removeAll { route -> route is WearRoute && route.requiresFramework() }
         }
         var confirmation by remember { mutableStateOf<UiConfirmation?>(null) }
         var notice by remember { mutableStateOf<UiNotice?>(null) }
@@ -198,48 +185,45 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                 val back = navigation::back
                 val navigate = navigation::navigate
                 when (route) {
-                    is SearchInput -> SearchScreen(route, back, navigate)
+                    WearRoute.Home -> WearMainPages(state, actions, appearance, services, navigate)
 
-                    is SearchResults -> {
-                        val request = route.request
-                        when (request.target.page) {
-                            "modules" -> ModulesScreen(state, actions, services, navigate, request)
-                            "scope" -> ScopeScreen(request.target, state, actions, services, navigate, request, back)
-                            "logs" -> LogsScreen(state, actions, services, navigate, back, request)
-                            "repository" -> RepositoryScreen(state, actions, navigate, request)
+                    is WearRoute.Scope -> ScopeScreen(route, state, actions, services, navigate, null, back)
+
+                    WearRoute.GlobalScope -> GlobalScopeScreen(state, actions, back)
+
+                    WearRoute.Logs -> LogsScreen(state, actions, services, navigate, back)
+
+                    is WearRoute.LogDetail -> LogDetailScreen(state, route.key, back)
+
+                    is WearRoute.RepositoryDetail -> RepositoryDetailScreen(route, state, actions, services, navigate)
+
+                    WearRoute.Downloads -> DownloadsScreen(state, back, navigate)
+
+                    is WearRoute.DownloadDetail -> DownloadDetailScreen(route, state, actions, back)
+
+                    is WearRoute.Settings -> {
+                        val update: (UiAppearance) -> Unit = { value ->
+                            appearance = value
+                            preferences.writeAppearance(value)
+                        }
+                        when (route.page) {
+                            SettingsPage.THEME -> ThemeScreen(appearance, back, update)
+                            else -> SettingsDetailScreen(route.page, back, appearance, state, actions, services, navigate, update)
                         }
                     }
 
-                    DownloadsRoute -> DownloadsScreen(state, back, navigate)
+                    WearRoute.About -> AboutScreen(services, back, !state.busy, actions::sendBugReport)
 
-                    is DownloadRoute -> DownloadDetailScreen(route, state, actions, back)
+                    is WearRoute.SearchInput -> SearchScreen(route, back, navigate)
 
-                    is Destination -> when (route.page) {
-                        "home" -> WearMainPages(state, actions, appearance, services, navigate)
-
-                        "scope" -> ScopeScreen(route, state, actions, services, navigate, null, back)
-
-                        "logs" -> LogsScreen(state, actions, services, navigate, back)
-
-                        "log_detail" -> LogDetailScreen(state, route.tag, back)
-
-                        "repo_detail", "repo_readme", "repo_releases", "repo_information" ->
-                            RepositoryDetailScreen(route, state, actions, services, navigate)
-
-                        "preferences" -> {
-                            val update: (UiAppearance) -> Unit = { value ->
-                                appearance = value
-                                preferences.writeAppearance(value)
-                            }
-                            when (route.tag) {
-                                "theme" -> ThemeScreen(appearance, back, update)
-                                else -> SettingsDetailScreen(route.tag, back, appearance, state, actions, services, navigate, update)
-                            }
+                    is WearRoute.SearchResults -> {
+                        val request = route.request
+                        when (val target = request.target) {
+                            SearchTarget.Modules -> ModulesScreen(state, actions, services, navigate, request)
+                            is SearchTarget.Scope -> ScopeScreen(WearRoute.Scope(target.packageName, target.userId), state, actions, services, navigate, request, back)
+                            SearchTarget.Logs -> LogsScreen(state, actions, services, navigate, back, request)
+                            SearchTarget.Repository -> RepositoryScreen(state, actions, navigate, request)
                         }
-
-                        "global_scope" -> GlobalScopeScreen(state, actions, back)
-
-                        "about" -> AboutScreen(services, back, !state.busy, actions::sendBugReport)
                     }
                 }
             }

@@ -27,7 +27,7 @@ import org.lsposed.manager.ui.component.readableBytes
 import org.lsposed.manager.ui.component.rememberCatalogApps
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.DownloadRoute
+import org.lsposed.manager.ui.navigation.WearRoute
 
 internal fun DownloadState.progressText(): String = fraction?.let { "${(it * 100).toInt()}%" }
     ?: readableBytes(downloadedBytes).ifEmpty { "0 B" }
@@ -69,7 +69,7 @@ internal fun DownloadsScreen(state: ManagerState, onBack: () -> Unit, navigate: 
                 WearSettingsJumpPageWidget(
                     spec = spec,
                     title = task.moduleName.ifBlank { task.asset.name },
-                    onClick = { navigate(DownloadRoute(task.id)) },
+                    onClick = { navigate(WearRoute.DownloadDetail(task.id)) },
                     transformed = false,
                     iconContent = {
                         CatalogAppIcon(task.packageName, icons, ButtonDefaults.IconSize, framed = true)

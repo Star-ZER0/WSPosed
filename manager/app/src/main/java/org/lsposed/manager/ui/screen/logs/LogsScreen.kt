@@ -65,8 +65,8 @@ import org.lsposed.manager.ui.component.isAtWearListStart
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.SearchInput
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
@@ -76,7 +76,7 @@ internal fun LogsScreen(
     services: UiServices,
     navigate: (NavKey) -> Unit,
     onBack: () -> Unit,
-    search: SearchInput? = null,
+    search: WearRoute.SearchInput? = null,
 ) {
     val s = uiStrings()
     val mode = s(if (state.logVerbose) R.string.ui_verbose_log else R.string.ui_normal_log)
@@ -114,7 +114,7 @@ internal fun LogsScreen(
             "search",
             s(R.string.ui_search_logs),
             Icons.Rounded.Search,
-            { navigate(SearchInput(Destination("logs"), query = query, level = levelFilter)) },
+            { navigate(WearRoute.SearchInput(SearchTarget.Logs, query = query, level = levelFilter)) },
         ),
         WearMenuCommand(
             "filter",
@@ -277,7 +277,7 @@ internal fun LogsScreen(
                 val colors = MaterialTheme.colorScheme
                 WearRefreshItem(spec) {
                     TitleCard(
-                        onClick = { navigate(Destination("log_detail", tag = entry.key)) },
+                        onClick = { navigate(WearRoute.LogDetail(entry.key)) },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         transformation = SurfaceTransformation(spec),
                         title = {

@@ -52,20 +52,21 @@ import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.component.settings.settingsRowColors
 import org.lsposed.manager.ui.component.settings.wearChoicePage
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
+import org.lsposed.manager.ui.navigation.SettingsPage
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.repository.channelLabel
 import org.lsposed.manager.ui.theme.UiAppearance
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
 internal fun SettingsDetailScreen(
-    page: String,
+    page: SettingsPage,
     back: () -> Unit,
     appearance: UiAppearance,
     state: ManagerState,
     actions: ManagerActions,
     services: UiServices,
-    navigate: (Destination) -> Unit,
+    navigate: (WearRoute) -> Unit,
     onAppearance: (UiAppearance) -> Unit,
 ) {
     val s = uiStrings()
@@ -79,13 +80,13 @@ internal fun SettingsDetailScreen(
     @Composable
     fun Detail(open: (SettingsChoice) -> Unit) {
         val title = when (page) {
-            "language" -> R.string.ui_language
-            "framework" -> R.string.ui_framework
-            "network" -> R.string.ui_repository_network
-            "backup" -> R.string.ui_backup_restore
-            "system" -> R.string.ui_system
-            "debug" -> R.string.ui_debug
-            else -> R.string.ui_settings
+            SettingsPage.LANGUAGE -> R.string.ui_language
+            SettingsPage.FRAMEWORK -> R.string.ui_framework
+            SettingsPage.NETWORK -> R.string.ui_repository_network
+            SettingsPage.BACKUP -> R.string.ui_backup_restore
+            SettingsPage.SYSTEM -> R.string.ui_system
+            SettingsPage.DEBUG -> R.string.ui_debug
+            SettingsPage.THEME -> R.string.ui_theme
         }
         WearList(pageTitle = s(title), onBack = back, tonalFooter = true) { spec ->
             @Composable
@@ -110,7 +111,7 @@ internal fun SettingsDetailScreen(
                     actions.setSetting(key, enabled xor (key == SettingKey.VERBOSE_LOG))
                 }, enabled = writable, secondaryLabel = s(description), icon = icon)
             }
-            if (page == "language") {
+            if (page == SettingsPage.LANGUAGE) {
                 val names = s(R.string.ui_translator_names)
                 val contributors = if ('<' in names) s.html(R.string.ui_translator_names) else names
                 wearChoicePage(
@@ -146,7 +147,7 @@ internal fun SettingsDetailScreen(
                     },
                 ) { onAppearance(appearance.copy(language = it)) }
             }
-            if (page == "framework" && state.frameworkAvailable) {
+            if (page == SettingsPage.FRAMEWORK && state.frameworkAvailable) {
                 LazySegmentedColumn(frameworkKeys.filter { it in state.settings.values }, { it.name }) { Setting(it) }
                 if (state.status?.let { it.apiProtectionConfigured != it.apiProtectionRunning } == true) {
                     item("restart") { WearDescriptionText(spec, s(R.string.ui_api_protection_restart)) }
@@ -155,7 +156,7 @@ internal fun SettingsDetailScreen(
                     WearSettingsJumpPageWidget(
                         spec,
                         s(R.string.ui_global_scope),
-                        { navigate(Destination("global_scope")) },
+                        { navigate(WearRoute.GlobalScope) },
                         colors = settingsRowColors(),
                         icon = Icons.Filled.CleaningServices,
                         enabled = writable,
@@ -167,7 +168,7 @@ internal fun SettingsDetailScreen(
                     }
                 }
             }
-            if (page == "network") {
+            if (page == SettingsPage.NETWORK) {
                 item("channel") {
                     WearSettingsJumpPageWidget(
                         spec,
@@ -199,7 +200,7 @@ internal fun SettingsDetailScreen(
                     )
                 }
             }
-            if (page == "backup" && state.frameworkAvailable) {
+            if (page == SettingsPage.BACKUP && state.frameworkAvailable) {
                 item("backup") {
                     WearActionButton(
                         spec,
@@ -223,8 +224,8 @@ internal fun SettingsDetailScreen(
                     )
                 }
             }
-            if (page == "system") {
-                if (state.frameworkAvailable && Build.VERSION.SDK_INT >= 29) {
+            if (page == SettingsPage.SYSTEM) {
+                if (state.frameworkAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     item("icons") {
                         WearSettingsSwitchWidget(
                             spec,
@@ -248,7 +249,7 @@ internal fun SettingsDetailScreen(
                     )
                 }
             }
-            if (page == "debug" && state.frameworkAvailable && debugKeys.any { it in state.settings.values }) {
+            if (page == SettingsPage.DEBUG && state.frameworkAvailable && debugKeys.any { it in state.settings.values }) {
                 LazySegmentedColumn(debugKeys.filter { it in state.settings.values }, { it.name }) { Setting(it) }
                 if (SettingKey.HOOK_DEBUG in state.settings.values) {
                     item("dump") {
@@ -266,7 +267,7 @@ internal fun SettingsDetailScreen(
             }
         }
     }
-    if (page != "network") {
+    if (page != SettingsPage.NETWORK) {
         Detail {}
         return
     }

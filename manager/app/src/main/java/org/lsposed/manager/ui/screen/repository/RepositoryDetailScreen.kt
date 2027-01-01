@@ -55,14 +55,13 @@ import org.lsposed.manager.ui.component.settings.LazySegmentedColumn
 import org.lsposed.manager.ui.component.settings.WearRetryButton
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.DownloadRoute
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.download.summary
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
 internal fun RepositoryDetailScreen(
-    destination: Destination,
+    destination: WearRoute.RepositoryDetail,
     state: ManagerState,
     actions: ManagerActions,
     services: UiServices,
@@ -75,7 +74,7 @@ internal fun RepositoryDetailScreen(
     LaunchedEffect(destination.packageName) {
         if (detail == null) reload()
     }
-    val section = RepositorySection.entries.firstOrNull { it.page == destination.page }
+    val section = RepositorySection.entries.firstOrNull { it.page == destination.section }
     var expanded by rememberSaveable(destination.packageName) { mutableStateOf(emptyList<String>()) }
     val failure = detail?.failure
     val loading = detail == null || detail.loading
@@ -92,7 +91,7 @@ internal fun RepositoryDetailScreen(
     fun requestDownload(release: RepoRelease, asset: RepoAsset) {
         val existing = state.downloads.firstOrNull { it.matches(asset) }
         if (existing != null) {
-            navigate(DownloadRoute(existing.id))
+            navigate(WearRoute.DownloadDetail(existing.id))
             return
         }
         pending = release to asset
@@ -104,7 +103,7 @@ internal fun RepositoryDetailScreen(
                 subject = release.name.ifBlank { release.tag },
                 message = listOf(asset.name, readableBytes(asset.size)).filter(String::isNotEmpty).joinToString("\n"),
                 onDismissRequest = { pending = null },
-                onConfirm = { navigate(DownloadRoute(actions.downloadAsset(module, release, asset))) },
+                onConfirm = { navigate(WearRoute.DownloadDetail(actions.downloadAsset(module, release, asset))) },
             )
         }
     }
@@ -179,17 +178,17 @@ internal fun RepositoryDetailScreen(
                     WearSettingsJumpPageWidget(
                         spec,
                         current.asset.name,
-                        { navigate(DownloadRoute(current.id)) },
+                        { navigate(WearRoute.DownloadDetail(current.id)) },
                         description = listOf(current.version, current.summary(s)).filter(String::isNotBlank).joinToString(" · "),
                     )
                 }
             }
             item { WearSectionHeader(spec, s(R.string.ui_repo_data)) }
-            LazySegmentedColumn(RepositorySection.entries, { it.page }) { option ->
+            LazySegmentedColumn(RepositorySection.entries, { it.page.name }) { option ->
                 WearSettingsJumpPageWidget(
                     spec,
                     s(option.label),
-                    { navigate(destination.copy(page = option.page)) },
+                    { navigate(destination.copy(section = option.page)) },
                     icon = option.icon,
                     description = s(option.summary),
                 )

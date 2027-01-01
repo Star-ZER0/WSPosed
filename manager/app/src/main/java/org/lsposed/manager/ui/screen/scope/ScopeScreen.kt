@@ -87,20 +87,20 @@ import org.lsposed.manager.ui.component.moduleApplication
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.SearchInput
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.module.appCommands
 import org.lsposed.manager.ui.screen.module.moduleCommands
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
 internal fun ScopeScreen(
-    destination: Destination,
+    destination: WearRoute.Scope,
     state: ManagerState,
     actions: ManagerActions,
     services: UiServices,
     navigate: (NavKey) -> Unit,
-    search: SearchInput?,
+    search: WearRoute.SearchInput?,
     back: () -> Unit,
 ) {
     val s = uiStrings()
@@ -202,7 +202,7 @@ internal fun ScopeScreen(
         "main" -> listOf(
             WearMenuCommand("search", s(R.string.ui_search_apps), Icons.Rounded.Search, {
                 navigate(
-                    (search ?: SearchInput(destination)).copy(
+                    (search ?: WearRoute.SearchInput(SearchTarget.Scope(destination.packageName, destination.userId))).copy(
                         user = user,
                         system = showSystem,
                         games = showGames,

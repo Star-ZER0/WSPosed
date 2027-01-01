@@ -17,7 +17,7 @@ import org.lsposed.manager.data.model.TargetApp
 import org.lsposed.manager.ui.UiServices
 import org.lsposed.manager.ui.component.UiStrings
 import org.lsposed.manager.ui.component.WearMenuCommand
-import org.lsposed.manager.ui.navigation.Destination
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 internal fun moduleCommands(
@@ -26,14 +26,14 @@ internal fun moduleCommands(
     actions: ManagerActions,
     services: UiServices,
     s: UiStrings,
-    navigate: (Destination) -> Unit,
+    navigate: (WearRoute) -> Unit,
 ): List<WearMenuCommand> = buildList {
     add(
         WearMenuCommand(
             "repository",
             s(R.string.ui_repository),
             Icons.Rounded.Cloud,
-            { navigate(Destination("repo_detail", module.packageName)) },
+            { navigate(WearRoute.RepositoryDetail(module.packageName)) },
         ),
     )
     add(

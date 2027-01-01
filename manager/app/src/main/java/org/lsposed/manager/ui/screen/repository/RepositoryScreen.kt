@@ -47,10 +47,10 @@ import org.lsposed.manager.ui.component.settings.WearRetryButton
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.settings.wearChoicePage
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.DownloadsRoute
+import org.lsposed.manager.ui.navigation.RepositoryPage
 import org.lsposed.manager.ui.navigation.RepositorySort
-import org.lsposed.manager.ui.navigation.SearchInput
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 internal fun RepoModule.displaySummary(installed: ModuleEntry?): String? {
@@ -84,7 +84,7 @@ internal fun RepositoryScreen(
     state: ManagerState,
     actions: ManagerActions,
     navigate: (NavKey) -> Unit,
-    search: SearchInput? = null,
+    search: WearRoute.SearchInput? = null,
     presentation: WearOperationsState? = null,
 ) {
     val s = uiStrings()
@@ -128,10 +128,10 @@ internal fun RepositoryScreen(
     val loading = state.repositoryLoading
     val commands = listOf(
         WearMenuCommand("search", s(R.string.ui_search_repository), Icons.Rounded.Search, {
-            navigate(SearchInput(Destination("repository"), repositorySort = sort))
+            navigate(WearRoute.SearchInput(SearchTarget.Repository, repositorySort = sort))
         }),
         WearMenuCommand("sort", s(R.string.ui_sort), Icons.AutoMirrored.Rounded.Sort, { panel = "sort" }, closeBeforeAction = false),
-        WearMenuCommand("downloads", s(R.string.ui_downloads), Icons.Rounded.Download, { navigate(DownloadsRoute) }),
+        WearMenuCommand("downloads", s(R.string.ui_downloads), Icons.Rounded.Download, { navigate(WearRoute.Downloads) }),
         WearMenuCommand("refresh", s(R.string.ui_refresh), Icons.Rounded.Refresh, { actions.refreshRepository() }, !loading),
     )
     WearOperationsHost(
@@ -190,7 +190,7 @@ internal fun RepositoryScreen(
                 WearSettingsJumpPageWidget(
                     spec,
                     module.name,
-                    { navigate(Destination("repo_detail", module.packageName)) },
+                    { navigate(WearRoute.RepositoryDetail(module.packageName)) },
                     iconContent = {
                         RepositoryModuleIcon(module.packageName, icons, repoIconSize, module.iconUrl)
                     },
@@ -203,22 +203,10 @@ internal fun RepositoryScreen(
     }
 }
 
-internal enum class RepositorySection(val label: Int, val icon: ImageVector) {
-    README(R.string.ui_readme, Icons.Filled.Description),
-    VERSIONS(R.string.ui_releases, Icons.Rounded.Tag),
-    INFORMATION(R.string.ui_repo_info, Icons.Filled.Info),
-    ;
-
-    val page: String get() = when (this) {
-        README -> "repo_readme"
-        VERSIONS -> "repo_releases"
-        INFORMATION -> "repo_information"
-    }
-    val summary: Int get() = when (this) {
-        README -> R.string.ui_readme_summary
-        VERSIONS -> R.string.ui_release_summary
-        INFORMATION -> R.string.ui_repo_info_summary
-    }
+internal enum class RepositorySection(val page: RepositoryPage, val label: Int, val icon: ImageVector, val summary: Int) {
+    README(RepositoryPage.README, R.string.ui_readme, Icons.Filled.Description, R.string.ui_readme_summary),
+    VERSIONS(RepositoryPage.VERSIONS, R.string.ui_releases, Icons.Rounded.Tag, R.string.ui_release_summary),
+    INFORMATION(RepositoryPage.INFORMATION, R.string.ui_repo_info, Icons.Filled.Info, R.string.ui_repo_info_summary),
 }
 
 // BakaSU WearModuleRepoPage (GPL-3.0), Hanhan_awa, 826956800. Keep the

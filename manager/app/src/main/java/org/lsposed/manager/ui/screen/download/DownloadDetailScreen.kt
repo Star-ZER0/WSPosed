@@ -57,11 +57,11 @@ import org.lsposed.manager.ui.component.WearTimeText
 import org.lsposed.manager.ui.component.readableBytes
 import org.lsposed.manager.ui.component.rememberCatalogApps
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.DownloadRoute
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
-internal fun DownloadDetailScreen(route: DownloadRoute, state: ManagerState, actions: ManagerActions, onBack: () -> Unit) {
+internal fun DownloadDetailScreen(route: WearRoute.DownloadDetail, state: ManagerState, actions: ManagerActions, onBack: () -> Unit) {
     val s = uiStrings()
     val task = state.downloads.firstOrNull { it.id == route.id }
     val icons = state.rememberCatalogApps()

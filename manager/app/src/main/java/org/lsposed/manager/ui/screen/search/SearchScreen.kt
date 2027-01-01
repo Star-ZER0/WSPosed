@@ -17,29 +17,30 @@ import org.lsposed.manager.ui.component.WearSearchPage
 import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.component.settings.wearChoicePage
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.SearchInput
-import org.lsposed.manager.ui.navigation.SearchResults
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.repository.repositorySortChoices
 
 @Composable
-internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (SearchResults) -> Unit) {
+internal fun SearchScreen(request: WearRoute.SearchInput, back: () -> Unit, onSubmit: (WearRoute.SearchResults) -> Unit) {
     val s = uiStrings()
-    val area = request.target.page
+    val target = request.target
     val title = s(
-        when (area) {
-            "modules" -> R.string.ui_search_modules
-            "repository" -> R.string.ui_search_repository
-            "logs" -> R.string.ui_search_logs
-            else -> R.string.ui_search_apps
+        when (target) {
+            SearchTarget.Modules -> R.string.ui_search_modules
+            SearchTarget.Repository -> R.string.ui_search_repository
+            SearchTarget.Logs -> R.string.ui_search_logs
+            is SearchTarget.Scope -> R.string.ui_search_apps
         },
     )
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("wear_search_history", Context.MODE_PRIVATE) }
-    val historyScope = remember(request.target) {
-        when (area) {
-            "repository" -> "repository:${request.target.packageName.ifBlank { "default" }}"
-            "scope" -> "scope:${request.target.packageName}:${request.target.userId}"
-            else -> area
+    val historyScope = remember(target) {
+        when (target) {
+            SearchTarget.Modules -> "modules"
+            SearchTarget.Logs -> "logs"
+            SearchTarget.Repository -> "repository:default"
+            is SearchTarget.Scope -> "scope:${target.packageName}:${target.userId}"
         }
     }
     var history by remember(historyScope) {
@@ -70,7 +71,7 @@ internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (Sea
         onSubmit = { term ->
             updateHistory((listOf(term) + history).distinct().take(10))
             onSubmit(
-                SearchResults(
+                WearRoute.SearchResults(
                     request.copy(
                         query = term,
                         repositorySort = repositorySort,
@@ -85,16 +86,16 @@ internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (Sea
             )
         },
         advancedContent = { spec ->
-            when (area) {
-                "modules" -> {
+            when (target) {
+                SearchTarget.Modules -> {
                     val orders = listOf(R.string.ui_sort_label, R.string.ui_sort_package)
                     wearChoicePage(spec, orders, { it }, order, { s(it) }) { order = it }
                     item("reverse") { WearSettingsSwitchWidget(spec, s(R.string.ui_sort_reverse), reverse, { reverse = it }) }
                 }
 
-                "repository" -> repositorySortChoices(spec, s, repositorySort) { repositorySort = it }
+                SearchTarget.Repository -> repositorySortChoices(spec, s, repositorySort) { repositorySort = it }
 
-                "logs" -> wearChoicePage(
+                SearchTarget.Logs -> wearChoicePage(
                     spec,
                     listOf("", "V", "D", "I", "W", "E", "F"),
                     { it },
@@ -102,7 +103,7 @@ internal fun SearchScreen(request: SearchInput, back: () -> Unit, onSubmit: (Sea
                     label = { it.ifEmpty { s(R.string.ui_all_channels) } },
                 ) { level = it }
 
-                "scope" -> {
+                is SearchTarget.Scope -> {
                     val orders = listOf(R.string.ui_sort_label, R.string.ui_sort_package, R.string.ui_sort_install, R.string.ui_sort_updated)
                     wearChoicePage(spec, orders, { it }, order, { s(it) }) { order = it }
                     item("system") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_system), system, { system = it }) }

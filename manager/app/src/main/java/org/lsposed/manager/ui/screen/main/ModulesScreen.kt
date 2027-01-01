@@ -55,8 +55,8 @@ import org.lsposed.manager.ui.component.WearOperationsState
 import org.lsposed.manager.ui.component.moduleApplication
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
-import org.lsposed.manager.ui.navigation.SearchInput
+import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.module.moduleCommands
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
@@ -66,7 +66,7 @@ internal fun ModulesScreen(
     actions: ManagerActions,
     services: UiServices,
     navigate: (NavKey) -> Unit,
-    search: SearchInput? = null,
+    search: WearRoute.SearchInput? = null,
     presentation: WearOperationsState? = null,
 ) {
     val s = uiStrings()
@@ -101,7 +101,7 @@ internal fun ModulesScreen(
     val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     val active = LocalScreenIsActive.current
     val editSearch = {
-        navigate((search ?: SearchInput(Destination("modules"))).copy(user = user, order = order, reverse = reverse))
+        navigate((search ?: WearRoute.SearchInput(SearchTarget.Modules)).copy(user = user, order = order, reverse = reverse))
     }
     val menuCommands = when (menu) {
         "object" -> target?.let { moduleCommands(it, state, actions, services, s, navigate) }.orEmpty()
@@ -196,7 +196,7 @@ internal fun ModulesScreen(
                         entry.description.trim(),
                     ).filter(String::isNotBlank).joinToString(" · ")
                     WearSettingsJumpPageWidget(
-                        spec, entry.label, { navigate(Destination("scope", entry.packageName, entry.userId)) },
+                        spec, entry.label, { navigate(WearRoute.Scope(entry.packageName, entry.userId)) },
                         transformed = false,
                         largeIcon = true,
                         iconContent = { PackageIcon(entry.key, state.moduleApplication(entry), ButtonDefaults.LargeIconSize) },

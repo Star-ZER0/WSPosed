@@ -85,9 +85,9 @@ internal class WearNavigation(private val stack: NavBackStack<NavKey>, private v
 
     fun navigate(target: NavKey) {
         if (stack.last() !== source || source == target) return
-        if (source is SearchInput && target is SearchResults) {
+        if (source is WearRoute.SearchInput && target is WearRoute.SearchResults) {
             stack.removeAt(stack.lastIndex)
-            val previous = stack.last() as? SearchResults
+            val previous = stack.last() as? WearRoute.SearchResults
             if (previous == target) return
             if (previous?.request?.target == source.target) stack.removeAt(stack.lastIndex)
         }
@@ -102,11 +102,11 @@ internal fun WearPageDisplay(
     content: @Composable (NavKey, WearNavigation) -> Unit,
 ) {
     val top = stack.last()
-    val swipeEnabled = Build.VERSION.SDK_INT >= 36 || !menuOpen
+    val swipeEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA || !menuOpen
     val transitions = when {
         LocalReduceMotion.current -> reducedTransitions
 
-        Build.VERSION.SDK_INT >= 36 -> predictiveTransitions
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA -> predictiveTransitions
 
         // SwipeToDismissScene owns the transition on older watches.
         else -> emptyMap()

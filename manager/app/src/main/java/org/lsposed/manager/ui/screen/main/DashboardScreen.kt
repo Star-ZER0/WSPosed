@@ -28,11 +28,11 @@ import org.lsposed.manager.ui.component.WearList
 import org.lsposed.manager.ui.component.WearSectionHeader
 import org.lsposed.manager.ui.component.settings.LazySegmentedColumn
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.Destination
+import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
-internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, services: UiServices?, navigate: (Destination) -> Unit) {
+internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, services: UiServices?, navigate: (WearRoute) -> Unit) {
     val s = uiStrings()
     val status = state.status
     val issues = buildList {
