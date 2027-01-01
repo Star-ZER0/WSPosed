@@ -305,7 +305,7 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
 
                     is WearRoute.RepositoryDetail -> RepositoryDetailScreen(route, state, actions, services, navigate)
 
-                    WearRoute.Downloads -> DownloadsScreen(state, back, navigate)
+                    WearRoute.Downloads -> DownloadsScreen(state, actions, back, navigate)
 
                     is WearRoute.DownloadDetail -> DownloadDetailScreen(route, state, actions, back)
 

@@ -29,6 +29,8 @@ interface ManagerActions {
     fun loadRepoModule(packageName: String)
     fun downloadAsset(module: RepoModule, release: RepoRelease, asset: RepoAsset): String
     fun cancelDownload(id: String)
+    fun removeDownload(id: String)
+    fun clearDownloads()
     fun retryDownload(id: String)
     fun exportDownload(id: String)
     fun packageAction(app: AppKey, action: PackageAction)

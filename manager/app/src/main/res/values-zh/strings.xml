@@ -205,11 +205,19 @@
     <string name="ui_downloads">下载管理</string>
     <string name="ui_download">下载</string>
     <string name="ui_download_queued">等待下载</string>
+    <string name="ui_download_complete">下载完成</string>
     <string name="ui_download_failed">下载失败</string>
+    <string name="ui_download_failed_content">%1$s 下载失败</string>
+    <string name="ui_download_verify_failed">校验失败</string>
+    <string name="ui_download_verify_failed_content">%1$s 校验失败。</string>
     <string name="ui_download_cancelled">已取消</string>
     <string name="ui_download_retry">重试</string>
     <string name="ui_download_interrupted">下载中断</string>
     <string name="ui_download_missing">文件已不存在</string>
+    <string name="ui_download_remove_title">删除下载任务？</string>
+    <string name="ui_download_remove_message">取消此下载并移除任务？已保存的文件将保留。</string>
+    <string name="ui_download_clear_all">全部清除</string>
+    <string name="ui_download_clear_message">取消并移除所有模块下载任务？已保存的文件将保留。</string>
     <string name="ui_downloading">正在下载</string>
     <string name="ui_downloaded">已下载</string>
     <string name="ui_no_downloads">暂无下载记录</string>
@@ -243,6 +251,7 @@
     <string name="ui_partial_summary">部分框架功能未生效。</string>
     <string name="ui_download_record_missing">下载记录已不存在</string>
     <string name="ui_download_file">文件</string>
+    <string name="ui_download_started">开始时间</string>
     <string name="ui_readme_summary">模块介绍与使用说明</string>
     <string name="ui_release_summary">更新说明与下载</string>
     <string name="ui_repo_info_summary">模块详细信息</string>

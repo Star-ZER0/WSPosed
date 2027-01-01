@@ -80,6 +80,10 @@ internal class RepositoryCoordinator(
 
     fun cancelDownload(id: String) = downloads.cancel(id)
 
+    fun removeDownload(id: String) = downloads.remove(id)
+
+    fun clearDownloads() = downloads.clear()
+
     fun retryDownload(id: String) = downloads.retry(id)
 
     fun exportDownload(id: String) = exporter.exportDownload(id)

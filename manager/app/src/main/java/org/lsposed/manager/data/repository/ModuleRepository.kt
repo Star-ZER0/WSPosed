@@ -158,7 +158,7 @@ class ModuleRepository internal constructor(context: Context, clientBuilder: () 
                 val received = http.connect(client, source, "application/octet-stream", deadline).use { connection ->
                     val length = connection.contentLengthLong
                     if (asset.size > 0 && length >= 0 && length != asset.size) {
-                        throw IOException("HTTP length mismatch: expected ${asset.size} bytes, received $length")
+                        throw DownloadVerificationException("HTTP length mismatch: expected ${asset.size} bytes, received $length")
                     }
                     val total = asset.size.takeIf { it > 0 } ?: length
                     progress(0, total)
@@ -175,12 +175,12 @@ class ModuleRepository internal constructor(context: Context, clientBuilder: () 
                 if (received == 0L) throw IOException("The downloaded file is empty")
                 val actual = RepositoryCache.hex(checksum.digest())
                 if (asset.sha256 != null && !actual.equals(asset.sha256, ignoreCase = true)) {
-                    throw IOException("SHA-256 mismatch")
+                    throw DownloadVerificationException("SHA-256 mismatch")
                 }
                 ZipFile(temporary).use { archive ->
-                    if (archive.size() == 0) throw IOException("Empty ZIP archive")
+                    if (archive.size() == 0) throw DownloadVerificationException("Empty ZIP archive")
                     if (fileName.endsWith(".apk") && archive.getEntry("AndroidManifest.xml") == null) {
-                        throw IOException("Missing APK manifest")
+                        throw DownloadVerificationException("Missing APK manifest")
                     }
                 }
                 coroutineContext.ensureActive()

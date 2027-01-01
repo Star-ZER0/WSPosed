@@ -103,7 +103,7 @@ internal fun RepositoryDetailScreen(
                 subject = release.name.ifBlank { release.tag },
                 message = listOf(asset.name, readableBytes(asset.size)).filter(String::isNotEmpty).joinToString("\n"),
                 onDismissRequest = { pending = null },
-                onConfirm = { navigate(WearRoute.DownloadDetail(actions.downloadAsset(module, release, asset))) },
+                onConfirm = { navigate(WearRoute.DownloadDetail(actions.downloadAsset(module, release, asset), live = true)) },
             )
         }
     }

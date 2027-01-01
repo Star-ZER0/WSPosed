@@ -129,6 +129,8 @@ class ManagerViewModel(application: Application) :
     override fun loadRepoModule(packageName: String) = repository.loadRepoModule(packageName)
     override fun downloadAsset(module: RepoModule, release: RepoRelease, asset: RepoAsset) = repository.downloadAsset(module, release, asset)
     override fun cancelDownload(id: String) = repository.cancelDownload(id)
+    override fun removeDownload(id: String) = repository.removeDownload(id)
+    override fun clearDownloads() = repository.clearDownloads()
     override fun retryDownload(id: String) = repository.retryDownload(id)
     override fun exportDownload(id: String) = repository.exportDownload(id)
 

@@ -110,7 +110,7 @@ internal sealed interface WearRoute : NavKey {
     data object Downloads : WearRoute
 
     @Serializable
-    data class DownloadDetail(val id: String) : WearRoute
+    data class DownloadDetail(val id: String, val live: Boolean = false) : WearRoute
 
     @Serializable
     data class Settings(val page: SettingsPage) : WearRoute

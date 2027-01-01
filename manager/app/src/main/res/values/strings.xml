@@ -206,12 +206,22 @@
     <string name="ui_stars_first">Most stars first</string>
     <string name="ui_downloads">Downloads</string>
     <string name="ui_download">Download</string>
+    <string name="ui_download_percent" translatable="false">%1$d%%</string>
+    <string name="ui_download_size" translatable="false">%1$s / %2$s</string>
     <string name="ui_download_queued">Queued</string>
+    <string name="ui_download_complete">Download complete</string>
     <string name="ui_download_failed">Download failed</string>
+    <string name="ui_download_failed_content">Failed to download %1$s</string>
+    <string name="ui_download_verify_failed">Verification failed</string>
+    <string name="ui_download_verify_failed_content">Verification failed for %1$s.</string>
     <string name="ui_download_cancelled">Cancelled</string>
     <string name="ui_download_retry">Retry</string>
     <string name="ui_download_interrupted">Download interrupted</string>
     <string name="ui_download_missing">File no longer available</string>
+    <string name="ui_download_remove_title">Remove download?</string>
+    <string name="ui_download_remove_message">Cancel this transfer and remove its task? Saved files will be kept.</string>
+    <string name="ui_download_clear_all">Clear all</string>
+    <string name="ui_download_clear_message">Cancel and remove all module download tasks? Saved files will be kept.</string>
     <string name="ui_downloading">Downloading</string>
     <string name="ui_downloaded">Downloaded</string>
     <string name="ui_no_downloads">No downloads</string>
@@ -245,6 +255,7 @@
     <string name="ui_partial_summary">Some framework features are not active.</string>
     <string name="ui_download_record_missing">Download record no longer available</string>
     <string name="ui_download_file">File</string>
+    <string name="ui_download_started">Started</string>
     <string name="ui_readme_summary">Module description and usage</string>
     <string name="ui_release_summary">Release notes and downloads</string>
     <string name="ui_repo_info_summary">Module metadata</string>

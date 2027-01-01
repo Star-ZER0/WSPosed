@@ -8,24 +8,34 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.lsposed.manager.R
+import org.lsposed.manager.data.download.DownloadFailure
+import org.lsposed.manager.data.download.DownloadState
+import org.lsposed.manager.data.download.DownloadStatus
 import org.lsposed.manager.data.model.AppKey
 import org.lsposed.manager.data.model.FrameworkStatus
 import org.lsposed.manager.data.model.ManagerState
@@ -38,7 +48,11 @@ import org.lsposed.manager.data.model.RepositoryNetworkSettings
 import org.lsposed.manager.data.model.SettingKey
 import org.lsposed.manager.data.model.TargetApp
 import org.lsposed.manager.data.model.WearUser
+import org.lsposed.manager.ui.navigation.WearRoute
+import org.lsposed.manager.ui.screen.download.DownloadDetailScreen
+import org.lsposed.manager.ui.screen.download.DownloadsScreen
 import org.lsposed.manager.ui.screen.logs.parseLogEntries
+import org.lsposed.manager.ui.theme.WearManagerTheme
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -240,6 +254,150 @@ class OperationsNavigationTest {
         assertEquals("--part 1 end--", entries[3].section)
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun downloadsScreenSupportsRemoveAndClearAll() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val deleteLabel = context.getString(R.string.ui_delete_history)
+        val confirmLabel = context.getString(R.string.ui_confirm)
+        val clearAllLabel = context.getString(R.string.ui_download_clear_all)
+        val task = DownloadState(
+            id = "dl-1",
+            asset = RepoAsset("demo-1.0.apk", "https://example.com/demo.apk", size = 2048L),
+            packageName = "com.example.mod",
+            moduleName = "Demo Module",
+            version = "1.0",
+            startedAt = 1_700_000_000_000L,
+            status = DownloadStatus.DOWNLOADING,
+            downloadedBytes = 1024L,
+            totalBytes = 2048L,
+        )
+        val removed = mutableListOf<String>()
+        var cleared = false
+        val actions = object : ManagerActions by NoopActions {
+            override fun removeDownload(id: String) {
+                removed += id
+            }
+
+            override fun clearDownloads() {
+                cleared = true
+            }
+        }
+        rule.setContent {
+            WearManagerTheme {
+                DownloadsScreen(ManagerState(downloads = listOf(task)), actions, onBack = {}, navigate = {})
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Demo Module").assertExists()
+        rule.onNodeWithText("50%").assertExists()
+
+        // Swipe-delete action triggers confirmation and passes the captured task ID
+        rule.onNode(hasCustomAction(deleteLabel)).performCustomAccessibilityActionWithLabel(deleteLabel)
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(R.string.ui_download_remove_title)).assertExists()
+        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasContentDescription(confirmLabel))
+        rule.onNodeWithContentDescription(confirmLabel).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("dl-1"), removed)
+
+        // Bottom Clear all action triggers confirmation and clears downloads
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription(clearAllLabel))
+        rule.onNodeWithContentDescription(clearAllLabel).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(R.string.ui_download_clear_message)).assertExists()
+        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasContentDescription(confirmLabel))
+        rule.onNodeWithContentDescription(confirmLabel).performClick()
+        rule.waitForIdle()
+        assertTrue(cleared)
+    }
+
+    @Test
+    fun downloadDetailScreenMatchesBakaSuWearStates() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val startedLabel = context.getString(R.string.ui_download_started)
+        val fileLabel = context.getString(R.string.ui_download_file)
+        val verifyFailedDetail = context.getString(R.string.ui_download_verify_failed_content, "demo-1.0.apk")
+        val retryLabel = context.getString(R.string.ui_download_retry)
+        val failedTask = DownloadState(
+            id = "dl-failed",
+            asset = RepoAsset("demo-1.0.apk", "https://example.com/demo.apk", size = 2048L),
+            packageName = "com.example.mod",
+            moduleName = "Demo Module",
+            version = "1.0",
+            startedAt = 1_700_000_000_000L,
+            status = DownloadStatus.FAILED,
+            downloadedBytes = 1024L,
+            totalBytes = 2048L,
+            failure = DownloadFailure.VERIFY_FAILED,
+        )
+        var retried: String? = null
+        val actions = object : ManagerActions by NoopActions {
+            override fun retryDownload(id: String) {
+                retried = id
+            }
+        }
+        rule.setContent {
+            WearManagerTheme {
+                DownloadDetailScreen(
+                    route = WearRoute.DownloadDetail("dl-failed"),
+                    state = ManagerState(downloads = listOf(failedTask)),
+                    actions = actions,
+                    onBack = {},
+                )
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText(verifyFailedDetail).assertExists()
+        rule.onNodeWithText("1.00 KB / 2.00 KB").assertExists()
+        rule.onNodeWithText("50%").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(fileLabel))
+        rule.onNodeWithText(fileLabel).assertExists()
+        rule.onNodeWithText("demo-1.0.apk").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(startedLabel))
+        rule.onNodeWithText(startedLabel).assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(retryLabel))
+        rule.onNodeWithText(retryLabel).performClick()
+        rule.waitForIdle()
+        assertEquals("dl-failed", retried)
+    }
+
+    @Test
+    fun activeDownloadDetailShowsEdgeProgressScreenWithoutCancelButton() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val downloadingLabel = context.getString(R.string.ui_downloading)
+        val cancelLabel = context.getString(R.string.ui_cancel)
+        val activeTask = DownloadState(
+            id = "dl-active",
+            asset = RepoAsset("demo-1.0.apk", "https://example.com/demo.apk", size = 2048L),
+            packageName = "com.example.mod",
+            moduleName = "Demo Module",
+            version = "1.0",
+            startedAt = 1_700_000_000_000L,
+            status = DownloadStatus.DOWNLOADING,
+            downloadedBytes = 1024L,
+            totalBytes = 2048L,
+        )
+        rule.setContent {
+            WearManagerTheme {
+                DownloadDetailScreen(
+                    route = WearRoute.DownloadDetail("dl-active", live = true),
+                    state = ManagerState(downloads = listOf(activeTask)),
+                    actions = NoopActions,
+                    onBack = {},
+                )
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Demo Module").assertExists()
+        rule.onNodeWithText(downloadingLabel).assertExists()
+        rule.onNodeWithText("50%").assertExists()
+        rule.onNodeWithContentDescription(cancelLabel).assertDoesNotExist()
+    }
+
     private fun hasCustomAction(label: String): SemanticsMatcher = SemanticsMatcher("hasCustomAction($label)") { node ->
         node.config.getOrElseNullable(SemanticsActions.CustomActions) { null }
             ?.any { it.label == label } == true
@@ -263,6 +421,8 @@ class OperationsNavigationTest {
         override fun loadRepoModule(packageName: String) = Unit
         override fun downloadAsset(module: RepoModule, release: RepoRelease, asset: RepoAsset) = ""
         override fun cancelDownload(id: String) = Unit
+        override fun removeDownload(id: String) = Unit
+        override fun clearDownloads() = Unit
         override fun retryDownload(id: String) = Unit
         override fun exportDownload(id: String) = Unit
         override fun packageAction(app: AppKey, action: PackageAction) = Unit

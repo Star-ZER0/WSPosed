@@ -30,6 +30,8 @@ internal const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
 
 internal class SizeLimitException(val limit: Long) : IOException()
 
+internal class DownloadVerificationException(message: String) : IOException(message)
+
 internal class RepositoryHttpClient(
     private val rateLimitText: Regex,
     private val clientBuilder: () -> OkHttpClient.Builder,

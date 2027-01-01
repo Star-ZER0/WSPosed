@@ -29,12 +29,13 @@ import org.lsposed.manager.data.io.InputError
 import org.lsposed.manager.data.model.RepoAsset
 import org.lsposed.manager.data.model.RepoModule
 import org.lsposed.manager.data.model.RepoRelease
+import org.lsposed.manager.data.repository.DownloadVerificationException
 import org.lsposed.manager.data.repository.ModuleRepository
 import org.lsposed.manager.data.repository.SizeLimitException
 
 enum class DownloadStatus { PENDING, DOWNLOADING, COMPLETED, FAILED, CANCELLED }
 
-enum class DownloadFailure { INTERRUPTED, MISSING, SIZE_LIMIT }
+enum class DownloadFailure { INTERRUPTED, MISSING, SIZE_LIMIT, VERIFY_FAILED }
 
 @Serializable
 data class DownloadState(
@@ -50,9 +51,12 @@ data class DownloadState(
     val resultName: String? = null,
     val sha256: String? = null,
     val failure: DownloadFailure? = null,
+    val iconUrl: String = "",
 ) {
     val active get() = status == DownloadStatus.PENDING || status == DownloadStatus.DOWNLOADING
+    val failed get() = status == DownloadStatus.FAILED || status == DownloadStatus.CANCELLED
     val fraction get() = totalBytes.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
+    val progress get() = fraction?.let { (it * 100).toInt() } ?: 0
 
     fun matches(other: RepoAsset) = asset.url == other.url && asset.sha256 == other.sha256 &&
         asset.size == other.size && asset.name.substringAfterLast('.').equals(other.name.substringAfterLast('.'), true)
@@ -162,14 +166,20 @@ internal class DownloadRepository(
 
     @Synchronized
     fun enqueue(module: RepoModule, release: RepoRelease, asset: RepoAsset): String {
-        downloads.value.firstOrNull { it.active && it.matches(asset) }?.let { return it.id }
+        downloads.value.firstOrNull { it.active && it.matches(asset) }?.let { existing ->
+            if (existing.iconUrl.isBlank() && module.iconUrl.isNotBlank()) {
+                replace(existing.copy(iconUrl = module.iconUrl))
+            }
+            return existing.id
+        }
         val task = DownloadState(
-            UUID.randomUUID().toString(),
-            asset,
-            module.packageName,
-            module.name,
-            release.name.ifBlank { release.tag },
-            System.currentTimeMillis(),
+            id = UUID.randomUUID().toString(),
+            asset = asset,
+            packageName = module.packageName,
+            moduleName = module.name,
+            version = release.name.ifBlank { release.tag },
+            startedAt = System.currentTimeMillis(),
+            iconUrl = module.iconUrl,
         )
         start(task)
         return task.id
@@ -261,7 +271,12 @@ internal class DownloadRepository(
         } catch (error: Exception) {
             synchronized(this) {
                 if (jobs.remove(task.id, owner)) {
-                    fail(task.id, if (error is SizeLimitException) DownloadFailure.SIZE_LIMIT else null)
+                    val failure = when (error) {
+                        is SizeLimitException -> DownloadFailure.SIZE_LIMIT
+                        is DownloadVerificationException -> DownloadFailure.VERIFY_FAILED
+                        else -> null
+                    }
+                    fail(task.id, failure)
                 }
             }
         }
@@ -272,6 +287,24 @@ internal class DownloadRepository(
         val task = downloads.value.firstOrNull { it.id == id && it.active } ?: return
         jobs.remove(id)?.cancel()
         replace(task.copy(status = DownloadStatus.CANCELLED))
+    }
+
+    @Synchronized
+    fun remove(id: String) {
+        if (downloads.value.none { it.id == id }) return
+        jobs.remove(id)?.cancel()
+        publish(downloads.value.filterNot { it.id == id })
+        if (jobs.isEmpty()) pruneWhenIdle()
+    }
+
+    @Synchronized
+    fun clear() {
+        if (downloads.value.isEmpty() && jobs.isEmpty()) return
+        val activeJobs = jobs.values.toList()
+        jobs.clear()
+        activeJobs.forEach { it.cancel() }
+        publish(emptyList())
+        pruneWhenIdle()
     }
 
     @Synchronized
@@ -286,22 +319,28 @@ internal class DownloadRepository(
         val task = downloads.value.first { it.id == id }
         val file = File(repository.downloadsDir, requireNotNull(task.resultName))
         try {
-            if (repository.sha256(file) != task.sha256) throw IOException("SHA-256 mismatch")
+            if (repository.sha256(file) != task.sha256) throw DownloadVerificationException("SHA-256 mismatch")
             return file
         } catch (error: IOException) {
             val failure = when {
                 error is SizeLimitException -> DownloadFailure.SIZE_LIMIT
+                error is DownloadVerificationException -> DownloadFailure.VERIFY_FAILED
                 !file.isFile -> DownloadFailure.MISSING
                 else -> null
             }
             synchronized(this) { fail(id, failure) }
             if (error is SizeLimitException) throw error
-            throw InputError(if (failure == DownloadFailure.MISSING) R.string.ui_download_missing else R.string.ui_download_failed)
+            val message = when (failure) {
+                DownloadFailure.MISSING -> R.string.ui_download_missing
+                DownloadFailure.VERIFY_FAILED -> R.string.ui_download_verify_failed
+                else -> R.string.ui_download_failed
+            }
+            throw InputError(message)
         }
     }
 
     private fun fail(id: String, failure: DownloadFailure? = null) {
-        val task = downloads.value.first { it.id == id }
+        val task = downloads.value.firstOrNull { it.id == id } ?: return
         replace(
             task.copy(
                 status = DownloadStatus.FAILED,

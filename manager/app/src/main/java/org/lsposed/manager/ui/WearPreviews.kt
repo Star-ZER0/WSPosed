@@ -46,6 +46,8 @@ private object PreviewActions : ManagerActions {
     override fun loadRepoModule(packageName: String) = Unit
     override fun downloadAsset(module: RepoModule, release: RepoRelease, asset: RepoAsset) = ""
     override fun cancelDownload(id: String) = Unit
+    override fun removeDownload(id: String) = Unit
+    override fun clearDownloads() = Unit
     override fun retryDownload(id: String) = Unit
     override fun exportDownload(id: String) = Unit
     override fun packageAction(app: AppKey, action: PackageAction) = Unit
