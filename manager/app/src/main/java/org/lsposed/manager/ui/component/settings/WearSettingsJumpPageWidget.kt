@@ -35,6 +35,8 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     description: String? = null,
@@ -53,6 +55,8 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
         if (trailingContent == null) {
             FilledTonalButton(
                 onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
                 enabled = enabled,
                 colors = colors,
                 modifier = modifier.fillMaxWidth(),
@@ -80,6 +84,8 @@ fun TransformingLazyColumnItemScope.WearSettingsJumpPageWidget(
             Box(Modifier.fillMaxWidth()) {
                 FilledTonalButton(
                     onClick = onClick,
+                    onLongClick = onLongClick,
+                    onLongClickLabel = onLongClickLabel,
                     enabled = enabled,
                     colors = colors,
                     modifier = modifier.fillMaxWidth(),
