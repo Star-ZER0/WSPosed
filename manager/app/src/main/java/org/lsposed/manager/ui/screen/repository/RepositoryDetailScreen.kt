@@ -293,16 +293,6 @@ internal fun RepositoryDetailScreen(
                         if (authors.isNotEmpty()) Text(authors.joinToString(", ", transform = RepoAuthor::name), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (module.homepage.isNotBlank()) {
-                    item(key = "homepage") {
-                        WearActionButton(spec, Icons.AutoMirrored.Rounded.OpenInNew, s(R.string.ui_homepage), { services.openLink(module.homepage) })
-                    }
-                }
-                if (module.source.isNotBlank()) {
-                    item(key = "source") {
-                        WearActionButton(spec, Icons.Rounded.Code, s(R.string.ui_source), { services.openLink(module.source) })
-                    }
-                }
             }
         }
         if (failure != null) {
