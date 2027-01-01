@@ -38,8 +38,9 @@ import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
-import coil.ImageLoader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import org.lsposed.manager.R
 import org.lsposed.manager.data.model.AppKey
 import org.lsposed.manager.data.model.ManagerState
@@ -83,7 +84,6 @@ internal fun ScopeScreen(
 ) {
     val s = uiStrings()
     val appContext = LocalContext.current.applicationContext
-    val imageLoader = remember(appContext) { ScopeIcons.imageLoader(appContext) }
     val requestedLabel = s(R.string.ui_requested_by_module)
     val moreLabel = s(R.string.ui_more)
     val module = remember(state.modules, destination.packageName, destination.userId) {
@@ -147,7 +147,7 @@ internal fun ScopeScreen(
     }
     val listState = rememberTransformingLazyColumnState()
     val headerItemCount = if (search != null) 3 else 2
-    LaunchedEffect(listState, apps, iconCache, imageLoader, appContext, headerItemCount) {
+    LaunchedEffect(listState, apps, iconCache, appContext, headerItemCount) {
         if (apps.isEmpty()) return@LaunchedEffect
         snapshotFlow {
             val visible = listState.layoutInfo.visibleItems
@@ -156,12 +156,14 @@ internal fun ScopeScreen(
             if (range == null) return@collect
             val start = (range.first - headerItemCount - 4).coerceAtLeast(0)
             val end = (range.second - headerItemCount + 8).coerceAtMost(apps.lastIndex)
-            for (i in start..end) {
-                val appKey = apps[i].key
-                val lookup = if (appKey.packageName == "system" && appKey.userId == 0) AppKey("android", 0) else appKey
-                val entry = iconCache.find(lookup)
-                if (entry != null && entry.matchesTarget && entry.iconRes != 0) {
-                    imageLoader.enqueue(ScopeIcons.request(appContext, entry))
+            launch(Dispatchers.IO) {
+                for (i in start..end) {
+                    val appKey = apps[i].key
+                    val lookup = if (appKey.packageName == "system" && appKey.userId == 0) AppKey("android", 0) else appKey
+                    val entry = iconCache.find(lookup)
+                    if (entry != null && entry.matchesTarget && entry.iconRes != 0 && ScopeIcons.getCached(entry) == null) {
+                        ScopeIcons.loadBitmap(appContext, entry)
+                    }
                 }
             }
         }
@@ -218,7 +220,6 @@ internal fun ScopeScreen(
                 app = app,
                 iconCache = iconCache,
                 context = appContext,
-                imageLoader = imageLoader,
                 requestedLabel = requestedLabel,
                 checked = checked,
                 enabled = writable && (!staticScope || recommended || checked),
@@ -247,7 +248,6 @@ internal fun ScopeScreen(
                     app = null,
                     iconCache = iconCache,
                     context = appContext,
-                    imageLoader = imageLoader,
                     requestedLabel = requestedLabel,
                     checked = checked,
                     enabled = writable,
@@ -278,7 +278,6 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
     app: TargetApp?,
     iconCache: InstalledPackageCache,
     context: Context,
-    imageLoader: ImageLoader,
     requestedLabel: String,
     checked: Boolean,
     enabled: Boolean,
@@ -303,7 +302,7 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
         transformed = true,
         colors = if (checked) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
         largeIcon = true,
-        iconContent = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },
+        iconContent = { ScopePackageIcon(key, app?.updatedAt, iconCache, context) },
         titleContent = {
             Column(Modifier.fillMaxWidth().padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 WearAutoMarqueeText(title)

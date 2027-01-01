@@ -1,5 +1,6 @@
 package org.lsposed.manager.ui.component
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
@@ -10,6 +11,9 @@ import android.os.UserHandle
 import android.util.LruCache
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -33,18 +39,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
-import coil.request.ImageRequest
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.appiconloader.AppIconLoader
+import org.lsposed.manager.data.download.DownloadRepository
 import org.lsposed.manager.data.model.AppKey
 import org.lsposed.manager.data.model.ManagerState
 import org.lsposed.manager.data.model.ModuleEntry
+import org.lsposed.manager.ui.component.markdown.DocumentImageFrame
+import org.lsposed.manager.ui.component.markdown.decodeDocumentImage
 class UiStrings(private val context: Context) {
     operator fun invoke(@StringRes resource: Int, vararg args: Any): String = if (args.isEmpty()) context.getString(resource) else context.getString(resource, *args)
 
@@ -124,6 +132,19 @@ internal fun RepositoryModuleIcon(
     }
 }
 
+private object RemoteImageCache {
+    private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
+    private val cache = object : LruCache<String, ImageBitmap>((maxMemoryKb / 24).coerceAtLeast(1024)) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = ((value.width.toLong() * value.height.toLong() * 4L) / 1024L).toInt().coerceAtLeast(1)
+    }
+
+    fun get(url: String): ImageBitmap? = cache.get(url)
+
+    fun put(url: String, bitmap: ImageBitmap) {
+        cache.put(url, bitmap)
+    }
+}
+
 @Composable
 internal fun RemoteImage(
     url: String,
@@ -133,22 +154,58 @@ internal fun RemoteImage(
     fallbackIcon: ImageVector = Icons.Rounded.Extension,
 ) {
     val context = LocalContext.current
-    SubcomposeAsyncImage(
-        model = remember(url, context) { ImageRequest.Builder(context).data(url).build() },
-        contentDescription = description,
-        modifier = Modifier.size(size).clip(if (circle) CircleShape else RoundedCornerShape(size * (18f / 52f))),
-        content = {
-            when (painter.state) {
-                is coil.compose.AsyncImagePainter.State.Error,
-                is coil.compose.AsyncImagePainter.State.Empty,
-                -> {
-                    Icon(fallbackIcon, null, Modifier.size(size * 0.55f), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+    val reduceMotion = LocalReduceMotion.current
+    val shape = if (circle) CircleShape else RoundedCornerShape(size * (18f / 52f))
+    val cached = RemoteImageCache.get(url)
+    val initiallyCached = remember(url) { cached != null }
+    val (loaded, image) = if (cached != null) {
+        true to cached
+    } else {
+        produceState<Pair<Boolean, ImageBitmap?>>(false to null, url, context) {
+            val bitmap = withContext(Dispatchers.IO) {
+                val repo = (context.applicationContext as? Application)?.let { DownloadRepository.get(it).repository }
+                    ?: return@withContext null
+                try {
+                    val bytes = repo.documentImage(url)
+                    (decodeDocumentImage(bytes) as? DocumentImageFrame.Raster)?.bitmap?.also {
+                        RemoteImageCache.put(url, it)
+                    }
+                } catch (_: IOException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
                 }
-
-                else -> SubcomposeAsyncImageContent()
             }
-        },
+            value = true to bitmap
+        }.value
+    }
+    val imageAlpha by animateFloatAsState(
+        targetValue = if (image != null) 1f else 0f,
+        animationSpec = if (initiallyCached || reduceMotion) snap() else tween(IconFadeMillis),
+        label = "remote-icon-fade",
     )
+    Box(Modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
+        if (imageAlpha < 1f) {
+            Box(
+                Modifier.size(size)
+                    .graphicsLayer { alpha = 1f - imageAlpha }
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (loaded && image == null) {
+                    Icon(fallbackIcon, null, Modifier.size(size * 0.55f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = description,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(size).graphicsLayer { alpha = imageAlpha },
+            )
+        }
+    }
 }
 
 private val iconPackageName = Regex("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -221,10 +278,21 @@ internal fun PackageIcon(
     val context = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }
     val uiMode = LocalConfiguration.current.uiMode
+    val reduceMotion = LocalReduceMotion.current
+    val placeholderShape = RoundedCornerShape(size * (18f / 52f))
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         val validPackage = app.packageName == "system" && app.userId == 0 || iconPackageName.matches(app.packageName)
         if (app.userId < 0 || px == 0 || !validPackage) {
-            placeholder?.invoke()
+            if (placeholder != null) {
+                placeholder()
+            } else {
+                Box(
+                    Modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHigh, placeholderShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Extension, null, Modifier.size(size * 0.55f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             return@Box
         }
         val cacheKey = remember(
@@ -234,29 +302,59 @@ internal fun PackageIcon(
             "${app.packageName}:${app.userId}:$scopeUpdatedAt:${info?.uid}:${info?.sourceDir}:${info?.publicSourceDir}:${info?.icon}:${info?.flags}:$px:$uiMode"
         }
         val cached = PackageIconLoaders.getCached(cacheKey)
-        val image = if (cached != null) {
-            cached
+        val initiallyCached = remember(cacheKey) { cached != null }
+        val (loaded, image) = if (cached != null) {
+            true to cached
         } else {
-            produceState<ImageBitmap?>(null, cacheKey, context) {
-                value = withContext(Dispatchers.IO) {
+            produceState<Pair<Boolean, ImageBitmap?>>(false to null, cacheKey, context) {
+                val bitmap = withContext(Dispatchers.IO) {
                     context.loadPackageIcon(app, info, px, scopeUpdatedAt != null)?.let { bmp ->
                         bmp.prepareToDraw()
                         bmp.asImageBitmap().also { PackageIconLoaders.putCached(cacheKey, it) }
                     }
                 }
+                value = true to bitmap
             }.value
         }
-        if (image == null) {
-            placeholder?.invoke()
-            return@Box
+        val imageAlpha by animateFloatAsState(
+            targetValue = if (image != null) 1f else 0f,
+            animationSpec = if (initiallyCached || reduceMotion) snap() else tween(IconFadeMillis),
+            label = "package-icon-fade",
+        )
+        if (imageAlpha < 1f) {
+            Box(
+                Modifier.size(size).graphicsLayer { alpha = 1f - imageAlpha },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (placeholder != null) {
+                    placeholder()
+                } else {
+                    Box(
+                        Modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHigh, placeholderShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (loaded && image == null) {
+                            Icon(
+                                Icons.Rounded.Extension,
+                                null,
+                                Modifier.size(size * 0.55f),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
         }
+        if (image == null) return@Box
         if (!framed) {
-            Image(image, null, Modifier.size(size))
+            Image(image, null, Modifier.size(size).graphicsLayer { alpha = imageAlpha })
             return@Box
         }
         // BakaSU Wear CatalogModuleIcon (GPL-3.0), only for an actual application image.
         Box(
-            Modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(size * (18f / 52f))),
+            Modifier.size(size)
+                .graphicsLayer { alpha = imageAlpha }
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, placeholderShape),
             contentAlignment = Alignment.Center,
         ) {
             Image(image, null, Modifier.size(size * 0.8f), contentScale = ContentScale.Fit)

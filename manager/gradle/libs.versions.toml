@@ -27,9 +27,7 @@ ktlint = "1.8.0"
 compose-rules = "0.6.7"
 
 [libraries]
-coil-compose = { module = "io.coil-kt:coil-compose", version = "2.7.0" }
 appiconloader = { module = "me.zhanghai.android.appiconloader:appiconloader", version.ref = "appiconloader" }
-appiconloader-coil = { module = "me.zhanghai.android.appiconloader:appiconloader-coil", version.ref = "appiconloader" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version = "1.4.1" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
