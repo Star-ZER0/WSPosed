@@ -3,7 +3,19 @@ name: Build Manager and Module
 on:
   push:
     branches: ['**']
-    tags: ['v**']
+    paths:
+      - 'manager/**'
+      - 'zygisk/**'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
+      - 'LICENSE'
+  pull_request:
+    paths:
+      - 'manager/**'
+      - 'zygisk/**'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
+      - 'LICENSE'
   workflow_dispatch:
     inputs:
       target:
@@ -53,11 +65,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - uses: android-actions/setup-android@v4
         with:
           packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
 
       - name: Build and export Manager APK
+        working-directory: manager
         run: ./gradlew ":app:assemble${BUILD_TYPE^}"
 
       - name: Sign and verify release APK
@@ -103,12 +118,15 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - uses: android-actions/setup-android@v4
         with:
           packages: platforms;android-37.0 build-tools;37.0.0
 
       - name: Build and export Zygisk module contents
-        run: ./zygisk/gradlew -p zygisk :module:exportModule
+        working-directory: zygisk
+        run: ./gradlew :module:exportModule
 
       - name: Upload Zygisk build output
         uses: actions/upload-artifact@v7
@@ -130,6 +148,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - uses: android-actions/setup-android@v4
         with:
           packages: platforms;android-37.1 platforms;android-37.0 build-tools;37.0.0
@@ -137,18 +157,19 @@ jobs:
       - name: Check packaging tools
         run: python3 -m unittest discover -s tools -p 'test_*.py'
 
-      - name: Run Lint and unit tests
-        env:
-          BUILD_TARGET: ${{ inputs.target || 'all' }}
+      - name: Run Manager format, Lint, and unit tests
+        working-directory: manager
         run: |
-          tasks=(":app:lint${BUILD_TYPE^}" :app:test :lint-rules:test)
-          if [[ "$BUILD_TARGET" == all ]]; then
-            tasks+=(:module:check :patcher:check)
-          fi
+          tasks=(spotlessCheck ":app:lint${BUILD_TYPE^}" :app:test :lint-rules:test)
           if [[ "$BUILD_TYPE" == release ]]; then
             tasks+=(:app:verifyReleaseBaselineProfile)
           fi
           ./gradlew "${tasks[@]}"
+
+      - name: Run Zygisk checks
+        if: (inputs.target || 'all') == 'all'
+        working-directory: zygisk
+        run: ./gradlew :module:check :patcher:check
 
       - name: Upload check reports
         if: always()
@@ -156,10 +177,10 @@ jobs:
         with:
           name: check-reports
           path: |
-            app/build/reports/
-            app/build/test-results/
-            lint-rules/build/reports/
-            lint-rules/build/test-results/
+            manager/app/build/reports/
+            manager/app/build/test-results/
+            manager/lint-rules/build/reports/
+            manager/lint-rules/build/test-results/
             zygisk/module/build/reports/
             zygisk/module/build/test-results/
             zygisk/patcher/build/reports/
@@ -204,6 +225,7 @@ jobs:
         if: (inputs.target || 'all') != 'zygisk'
         uses: actions/upload-artifact@v7
         with:
+          name: manager-apk
           path: out/manager.apk
           archive: false
           if-no-files-found: error
@@ -212,6 +234,7 @@ jobs:
         if: (inputs.target || 'all') != 'manager'
         uses: actions/upload-artifact@v7
         with:
+          name: module-zip
           path: out/*.zip
           archive: false
           if-no-files-found: error

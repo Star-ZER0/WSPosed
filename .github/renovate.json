@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "Asia/Shanghai",
+  "commitMessagePrefix": "chore(deps):",
+  "schedule": [
+    "on the first day of the month"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["gradle"],
+      "groupName": "gradle dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}
