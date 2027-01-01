@@ -161,7 +161,8 @@ jobs:
 
       - name: Verify release APK signature
         if: matrix.build_type == 'release'
-        run: "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify out/manager.apk
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify out/manager.apk
 
       - name: Upload Manager build output
         uses: actions/upload-artifact@v7
