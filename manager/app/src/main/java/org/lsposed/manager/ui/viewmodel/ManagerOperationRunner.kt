@@ -95,7 +95,7 @@ internal class ManagerOperationRunner(
         val snapshot = FrameworkRepository(context, current).snapshot()
         val settings = current.settings()
         val inlineHookExclusions = current.inlineHookExclusions().toSet()
-        val forceLauncherIcons = Build.VERSION.SDK_INT >= 29 &&
+        val forceLauncherIcons = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             Settings.Global.getInt(context.contentResolver, "show_hidden_icon_apps_enabled", 1) != 0
         state.update {
             it.copy(

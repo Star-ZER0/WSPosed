@@ -18,7 +18,7 @@ import androidx.wear.compose.material3.MaterialTheme
 @Composable
 internal fun WearBackground(content: @Composable () -> Unit) {
     val color = MaterialTheme.colorScheme.background
-    val alphaState = if (Build.VERSION.SDK_INT >= 36 && !LocalReduceMotion.current) {
+    val alphaState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && !LocalReduceMotion.current) {
         val transition = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
             ?.transitionState?.collectAsStateWithLifecycle()?.value
         val back = (transition as? NavigationEventTransitionState.InProgress)

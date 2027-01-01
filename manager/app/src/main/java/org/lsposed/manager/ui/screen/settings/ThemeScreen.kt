@@ -66,7 +66,7 @@ private val ColorSpec.SpecVersion.label: String
 internal fun ThemeScreen(appearance: UiAppearance, back: () -> Unit, onAppearance: (UiAppearance) -> Unit) {
     val s = uiStrings()
     var pendingScale by rememberSaveable(appearance.scale) { mutableFloatStateOf(appearance.scale) }
-    val supportsDynamicColor = Build.VERSION.SDK_INT >= 31
+    val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val expansionState = animateFloatAsState(
         targetValue = if (supportsDynamicColor && appearance.dynamic) 0f else 1f,
         animationSpec = if (LocalReduceMotion.current) snap() else tween(240),

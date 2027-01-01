@@ -37,7 +37,7 @@ import org.lsposed.manager.ui.component.WearBackground
 
 @Composable
 internal fun WearManagerTheme(appearance: UiAppearance = UiAppearance(), content: @Composable () -> Unit) {
-    val seed = if (appearance.dynamic && Build.VERSION.SDK_INT >= 31) {
+    val seed = if (appearance.dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         colorResource(android.R.color.system_accent1_500).toArgb()
     } else {
         appearance.seed

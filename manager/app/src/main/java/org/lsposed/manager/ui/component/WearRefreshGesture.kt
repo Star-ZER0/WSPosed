@@ -149,7 +149,7 @@ internal fun Modifier.wearRefreshGesture(
     }
     val back by rememberUpdatedState(onPanelBack ?: onClosePanel)
     // Home swipes belong to the pager. API 36+ delivers Back through NavigationEventHandler.
-    val swipeBack = Build.VERSION.SDK_INT < 36 && (LocalWearPagePresentation.current == null || onPanelBack != null)
+    val swipeBack = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA && (LocalWearPagePresentation.current == null || onPanelBack != null)
     val menuDrag = if (back == null) {
         Modifier
     } else {

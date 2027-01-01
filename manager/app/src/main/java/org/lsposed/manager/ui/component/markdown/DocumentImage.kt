@@ -543,7 +543,7 @@ private fun String.normalizedMimeType(): String = trim().lowercase().let { if (i
 
 private fun supportedSourceType(raw: String): Boolean {
     val type = raw.normalizedMimeType()
-    return type.isEmpty() || type == SVG_MIME || (type in rasterMimeTypes && (Build.VERSION.SDK_INT < 29 || ImageDecoder.isMimeTypeSupported(type)))
+    return type.isEmpty() || type == SVG_MIME || (type in rasterMimeTypes && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ImageDecoder.isMimeTypeSupported(type)))
 }
 
 private fun resolveImageReference(raw: String, base: HttpUrl?): ImageReference? {
