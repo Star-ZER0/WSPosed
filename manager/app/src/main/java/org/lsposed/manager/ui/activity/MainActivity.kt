@@ -33,7 +33,9 @@ class MainActivity : ComponentActivity() {
     private val unlockGate by lazy { UserUnlockGate(this, ::showManager) }
     private val toast = WearToastState()
     private val exportDocument = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (managerReady && result.resultCode == RESULT_OK) result.data?.data?.let(manager::saveExport)
+        if (!managerReady) return@registerForActivityResult
+        val uri = result.data?.data?.takeIf { result.resultCode == RESULT_OK }
+        if (uri != null) manager.saveExport(uri) else manager.cancelExport()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
