@@ -1,3 +1,5 @@
+@file:Suppress("UnstableApiUsage")
+
 import com.android.build.api.artifact.SingleArtifact
 import com.android.tools.profgen.Apk
 import com.android.tools.profgen.ArtProfile
@@ -13,7 +15,27 @@ plugins {
     id("androidx.baselineprofile")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.lsplugin.apksign)
     alias(libs.plugins.cnwearoverlay)
+}
+
+val signProps = providers.fileContents(rootProject.layout.projectDirectory.file("sign.properties")).asText.map { text ->
+    Properties().apply { load(text.reader()) }
+}.orNull
+
+for (key in listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")) {
+    val value = providers.gradleProperty(key).orNull?.takeIf { it.isNotBlank() }
+        ?: signProps?.getProperty(key)?.takeIf { it.isNotBlank() }
+    if (value != null && !project.hasProperty(key)) {
+        project.extra[key] = if (key == "KEYSTORE_FILE") rootProject.file(value).absolutePath else value
+    }
+}
+
+apksign {
+    storeFileProperty = "KEYSTORE_FILE"
+    storePasswordProperty = "KEYSTORE_PASSWORD"
+    keyAliasProperty = "KEY_ALIAS"
+    keyPasswordProperty = "KEY_PASSWORD"
 }
 
 base {
@@ -26,23 +48,25 @@ baselineProfile {
     automaticGenerationDuringBuild = false
 }
 
-val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+fun gitOutput(vararg args: String): String? = runCatching {
+    val result = providers.exec {
+        workingDir = rootProject.projectDir.parentFile
+        isIgnoreExitValue = true
+        commandLine("git", *args)
+    }
+    if (result.result.get().exitValue == 0) result.standardOutput.asText.get().trim().takeIf { it.isNotEmpty() } else null
+}.getOrNull()
 
-val signProps = providers.fileContents(rootProject.layout.projectDirectory.file("sign.properties")).asText.map { text ->
-    Properties().apply { load(text.reader()) }
-}.orNull
-
-fun signingProp(name: String): String? = providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
-    ?: signProps?.getProperty(name)?.takeIf { it.isNotBlank() }
-
-val releaseKeystorePath = signingProp("KEYSTORE_FILE")
-val releaseKeystorePassword = signingProp("KEYSTORE_PASSWORD")
-val releaseKeyAlias = signingProp("KEY_ALIAS")
-val releaseKeyPassword = signingProp("KEY_PASSWORD")
-val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
-    !releaseKeystorePassword.isNullOrBlank() &&
-    !releaseKeyAlias.isNullOrBlank() &&
-    !releaseKeyPassword.isNullOrBlank()
+val resolvedVersionCode = providers.gradleProperty("VERSION_CODE").orNull?.toIntOrNull()
+    ?: gitOutput("rev-list", "--count", "HEAD")?.toIntOrNull()
+    ?: 1
+val resolvedVersionName = providers.gradleProperty("VERSION_NAME").orNull?.takeIf { it.isNotBlank() }
+    ?: gitOutput("describe", "--tags", "--exact-match")?.removePrefix("v")
+    ?: "0.1.0"
+val isPrBuild = providers.gradleProperty("IS_PR_BUILD").orNull?.toBoolean() ?: false
+val gitCommit = providers.gradleProperty("GIT_COMMIT").orNull?.takeIf { it.isNotBlank() }
+    ?: gitOutput("rev-parse", "--short", "HEAD")
+    ?: "unknown"
 
 android {
     namespace = "org.lsposed.manager"
@@ -55,22 +79,16 @@ android {
         applicationId = "org.lsposed.manager"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
+        buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
 
     // The in-app language picker needs every translation available offline.
     bundle.language.enableSplit = false
-
-    signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                storeFile = rootProject.file(releaseKeystorePath!!)
-                storePassword = releaseKeystorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
-            }
-        }
+    androidResources {
+        generateLocaleConfig = true
     }
 
     buildTypes {
@@ -78,9 +96,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             vcsInfo.include = false
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -121,9 +136,6 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "DebugProbesKt.bin"
             excludes += "kotlin-tooling-metadata.json"
-            if (isReleaseTask) {
-                excludes += "META-INF/*.version"
-            }
         }
     }
 }
@@ -215,6 +227,10 @@ abstract class VerifyReleaseBaselineProfile : DefaultTask() {
             check(hasStartupRule(decoded.lineSequence())) { "No MainActivity startup rule in $apk baseline.prof" }
         }
     }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    variant.packaging.resources.excludes.add("META-INF/*.version")
 }
 
 androidComponents.onVariants { variant ->

@@ -120,7 +120,7 @@ python3 tools/package.py --target zygisk
 
 ### Release 构建与签名
 
-复制 `manager/sign.example.properties` 为 `manager/sign.properties` 并填入签名信息（或通过 Gradle `-P` 参数传入），然后执行：
+复制 `manager/sign.example.properties` 为 `manager/sign.properties` 并填入签名信息（或通过 Gradle `-PKEYSTORE_FILE=...` 等参数传入），构建阶段将由 `org.lsposed.lsplugin.apksign` 自动完成签名：
 
 ```sh
 (cd manager && ./gradlew :app:assembleRelease :app:verifyReleaseBaselineProfile)
@@ -128,7 +128,7 @@ python3 tools/package.py --target zygisk
 python3 tools/package.py --target all
 ```
 
-未配置签名信息时，`:app:assembleRelease` 仍可生成未签名的 `out/manager.apk`，随后可自行使用 `apksigner` 签名再打包。
+未配置签名信息时，`:app:assembleRelease` 仍可生成未签名的 `out/manager.apk`，随后可自行使用 `apksigner` 签名再打包。版本号默认从 Git 提交数与 Tag 自动派生，也可通过 `-PVERSION_NAME=...` / `-PVERSION_CODE=...` 显式覆盖。
 
 ---
 
