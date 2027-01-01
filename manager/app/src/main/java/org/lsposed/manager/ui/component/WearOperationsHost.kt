@@ -1,13 +1,17 @@
 // Adapted from BakaSU Wear (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.component
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
@@ -24,8 +28,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventHandler
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -61,6 +67,53 @@ internal fun rememberWearOperationsBackHandler(enabled: Boolean, onBack: () -> U
 }
 
 @Composable
+internal fun WearOperationsBackHandler(enabled: Boolean, blockRightSwipe: Boolean = false, onBack: () -> Unit) {
+    PredictiveBackHandler(enabled && !blockRightSwipe) { progress ->
+        progress.collect { }
+        onBack()
+    }
+    val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+    val currentBack by rememberUpdatedState(onBack)
+    val handler = remember { WearOperationsMenuBackHandler { currentBack() } }
+    LifecycleStartEffect(enabled && blockRightSwipe, handler) {
+        handler.setActive(enabled && blockRightSwipe)
+        onStopOrDispose { handler.setActive(false) }
+    }
+    DisposableEffect(dispatcher, handler) {
+        dispatcher.addHandler(handler)
+        onDispose { handler.remove() }
+    }
+}
+
+private class WearOperationsMenuBackHandler(private val onBack: () -> Unit) : NavigationEventHandler<NavigationEventInfo>(NavigationEventInfo.None, isBackEnabled = false) {
+    private var rightSwipe = false
+    private var menuSession = 0
+    private var gestureSession: Int? = null
+
+    fun setActive(active: Boolean) {
+        if (!active) menuSession++
+        isBackEnabled = active
+    }
+
+    override fun onBackStarted(event: NavigationEvent) {
+        gestureSession = menuSession
+        rightSwipe = event.swipeEdge == NavigationEvent.EDGE_LEFT
+    }
+
+    override fun onBackCancelled() {
+        gestureSession = null
+        rightSwipe = false
+    }
+
+    override fun onBackCompleted() {
+        val blocked = rightSwipe || !isBackEnabled || (gestureSession != null && gestureSession != menuSession)
+        onBackCancelled()
+        if (blocked) return
+        onBack()
+    }
+}
+
+@Composable
 internal fun wearPanelReveal(
     pullPixels: Float,
     height: Float,
@@ -89,17 +142,19 @@ internal fun wearPanelPageScale(progress: Float): Float = 1f - 0.12f * progress.
 /** Keeps a menu in its owning navigation entry, including while that entry animates away. */
 @Composable
 internal fun WearOperationsHost(
-    menuKey: Any?,
+    menuKey: String?,
     menuOpen: Boolean,
     menuActive: Boolean,
     menuContent: @Composable (onClosing: () -> Unit) -> Unit,
     showHint: Boolean = false,
+    pullState: MutableFloatState? = null,
     presentation: WearOperationsState? = null,
+    registerHint: Boolean = presentation == null,
     content: @Composable () -> Unit,
 ) {
     val localPull = remember { mutableFloatStateOf(if (menuOpen) 1f else 0f) }
     // A host outside this one (the scaffold's title hint) can observe the same reveal.
-    val pull = presentation?.pull ?: localPull
+    val pull = pullState ?: presentation?.pull ?: localPull
     val hint = remember { WearOperationsHintState() }
     var dismissals by remember { mutableIntStateOf(0) }
     var wasOpen by remember { mutableStateOf(menuOpen) }
@@ -118,7 +173,7 @@ internal fun WearOperationsHost(
     val standalone = LocalWearHintRegistry.current == null
     val currentOpen by rememberUpdatedState(menuOpen)
     val currentHint by rememberUpdatedState(showHint && screenActive && menuKey != null)
-    if (presentation == null && !standalone) {
+    if (registerHint && !standalone) {
         RegisterWearHint(
             remember(hint, pull) {
                 WearHintEntry(
@@ -163,6 +218,15 @@ internal fun WearOperationsHost(
                 )
                 Box(
                     Modifier.fillMaxSize().hierarchicalFocusGroup(active = menuActive && screenActive)
+                        .then(
+                            if (menuActive && screenActive) {
+                                Modifier.pointerInput(Unit) {
+                                    detectHorizontalDragGestures { change, _ -> change.consume() }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .graphicsLayer {
                             translationY = if (menuOpen) 0f else (pull.floatValue - 1f) * size.height
                         }

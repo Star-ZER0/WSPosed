@@ -8,29 +8,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Rule
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Deselect
-import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LockReset
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -42,7 +29,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -50,17 +36,13 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.RadioButton
-import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import coil.ImageLoader
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.lsposed.manager.R
 import org.lsposed.manager.data.model.AppKey
 import org.lsposed.manager.data.model.ManagerState
-import org.lsposed.manager.data.model.PackageAction
 import org.lsposed.manager.data.model.TargetApp
 import org.lsposed.manager.ui.UiServices
 import org.lsposed.manager.ui.component.InstalledPackageCache
@@ -68,29 +50,24 @@ import org.lsposed.manager.ui.component.PackageIcon
 import org.lsposed.manager.ui.component.ScopeIcons
 import org.lsposed.manager.ui.component.ScopePackageIcon
 import org.lsposed.manager.ui.component.WearActionButton
+import org.lsposed.manager.ui.component.WearActionMenu
 import org.lsposed.manager.ui.component.WearAutoMarqueeText
 import org.lsposed.manager.ui.component.WearBadge
-import org.lsposed.manager.ui.component.WearCommandPanel
 import org.lsposed.manager.ui.component.WearEmptyState
-import org.lsposed.manager.ui.component.WearIconAction
 import org.lsposed.manager.ui.component.WearInfoRow
 import org.lsposed.manager.ui.component.WearList
 import org.lsposed.manager.ui.component.WearLoadFailureContent
-import org.lsposed.manager.ui.component.WearMenuCommand
-import org.lsposed.manager.ui.component.WearMenuPanel
 import org.lsposed.manager.ui.component.WearModuleInfoCard
-import org.lsposed.manager.ui.component.WearModuleSwipeActions
-import org.lsposed.manager.ui.component.WearOperationsHost
 import org.lsposed.manager.ui.component.WearScaledItem
 import org.lsposed.manager.ui.component.WearSectionHeader
 import org.lsposed.manager.ui.component.moduleApplication
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.settings.WearSettingsSwitchWidget
 import org.lsposed.manager.ui.component.uiStrings
-import org.lsposed.manager.ui.navigation.SearchTarget
+import org.lsposed.manager.ui.navigation.OperationsPage
+import org.lsposed.manager.ui.navigation.ScopeUiOptions
 import org.lsposed.manager.ui.navigation.WearRoute
 import org.lsposed.manager.ui.screen.module.appCommands
-import org.lsposed.manager.ui.screen.module.moduleCommands
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 @Composable
@@ -99,6 +76,7 @@ internal fun ScopeScreen(
     state: ManagerState,
     actions: ManagerActions,
     services: UiServices,
+    options: ScopeUiOptions,
     navigate: (NavKey) -> Unit,
     search: WearRoute.SearchInput?,
     back: () -> Unit,
@@ -107,7 +85,6 @@ internal fun ScopeScreen(
     val appContext = LocalContext.current.applicationContext
     val imageLoader = remember(appContext) { ScopeIcons.imageLoader(appContext) }
     val requestedLabel = s(R.string.ui_requested_by_module)
-    val appDetailsLabel = s(R.string.ui_app_details)
     val moreLabel = s(R.string.ui_more)
     val module = remember(state.modules, destination.packageName, destination.userId) {
         state.modules.find { it.packageName == destination.packageName && it.userId == destination.userId }
@@ -119,17 +96,13 @@ internal fun ScopeScreen(
     }
     val baseline = initialScope ?: selected
     val query = search?.query.orEmpty()
-    var user by rememberSaveable { mutableIntStateOf(search?.user ?: destination.userId) }
-    var showSystem by rememberSaveable { mutableStateOf(search?.system ?: true) }
-    var showModules by rememberSaveable { mutableStateOf(search?.modules ?: true) }
-    var showGames by rememberSaveable { mutableStateOf(search?.games ?: true) }
-    var order by rememberSaveable { mutableIntStateOf(search?.order ?: R.string.ui_sort_label) }
-    var reverse by rememberSaveable { mutableStateOf(search?.reverse ?: false) }
-    var panel by rememberSaveable { mutableStateOf("") }
+    val user = options.user
+    val showSystem = options.showSystem
+    val showModules = options.showModules
+    val showGames = options.showGames
+    val order = options.order
+    val reverse = options.reverse
     val writable = state.canManage && module != null
-    val users = remember(state.users, state.apps, selected) {
-        (state.users.map { it.id } + state.apps.map { it.key.userId } + selected.map { it.userId }).distinct().sorted()
-    }
     val iconCache = remember(state.apps) { ScopeIcons.packageCache(state.apps) }
     val appKeys = remember(state.apps) { state.apps.mapTo(HashSet(state.apps.size)) { it.key } }
     val staticScope = module?.staticScope == true
@@ -165,11 +138,14 @@ internal fun ScopeScreen(
     fun select(key: AppKey, checked: Boolean) {
         if (module != null) actions.saveScope(module, if (checked) selected + key else selected - key)
     }
-    var objectPackage by rememberSaveable { mutableStateOf("") }
-    var objectUser by rememberSaveable { mutableIntStateOf(0) }
-    val active = LocalScreenIsActive.current
+    var menuAppKey by remember { mutableStateOf<AppKey?>(null) }
+    val menuApp = remember(state.apps, menuAppKey) {
+        menuAppKey?.let { key -> state.apps.find { it.key == key } }
+    }
+    val menuItems = remember(menuApp, state.apps, state.users, state.canManage, s) {
+        menuApp?.let { appCommands(it, state, actions, services, s) }.orEmpty()
+    }
     val listState = rememberTransformingLazyColumnState()
-    val isScrolling = remember(listState) { { listState.isScrollInProgress } }
     val headerItemCount = if (search != null) 3 else 2
     LaunchedEffect(listState, apps, iconCache, imageLoader, appContext, headerItemCount) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -190,227 +166,108 @@ internal fun ScopeScreen(
             }
         }
     }
-    val targetApp = remember(state.apps, objectPackage, objectUser) {
-        if (objectPackage.isEmpty()) null else state.apps.find { it.key.packageName == objectPackage && it.key.userId == objectUser }
-    }
-    val page = panel.ifEmpty { "main" }
-    val commands = when (page) {
-        "module" -> module?.let { moduleCommands(it, state, actions, services, s, navigate) }.orEmpty()
-
-        "app" -> targetApp?.let { appCommands(it, state, actions, services, s) }.orEmpty()
-
-        "main" -> listOf(
-            WearMenuCommand("search", s(R.string.ui_search_apps), Icons.Rounded.Search, {
-                navigate(
-                    (search ?: WearRoute.SearchInput(SearchTarget.Scope(destination.packageName, destination.userId))).copy(
-                        user = user,
-                        system = showSystem,
-                        games = showGames,
-                        modules = showModules,
-                        order = order,
-                        reverse = reverse,
-                    ),
-                )
-            }),
-            WearMenuCommand("filter", s(R.string.ui_filter), Icons.Rounded.FilterAlt, { panel = "filter" }, closeBeforeAction = false),
-            WearMenuCommand("sort", s(R.string.ui_sort), Icons.AutoMirrored.Rounded.Sort, { panel = "sort" }, closeBeforeAction = false),
-            WearMenuCommand("scope", s(R.string.ui_scope_menu), Icons.AutoMirrored.Rounded.Rule, { panel = "actions" }, closeBeforeAction = false),
-            WearMenuCommand("module", s(R.string.ui_module_menu), Icons.Rounded.Settings, { panel = "module" }, closeBeforeAction = false),
-        )
-
-        "actions" -> if (module == null) {
-            emptyList()
+    WearList(
+        onBack = back,
+        onOpenPanel = if (module == null || search != null) {
+            null
         } else {
-            listOf(
-                WearMenuCommand("recommended", s(R.string.ui_apply_recommended), Icons.Rounded.CheckCircle, {
-                    services.confirm(
-                        s(R.string.ui_apply_recommended),
-                        s(R.string.ui_recommendation_note),
-                        subject = "${module.label} · ${s(R.string.ui_user, module.userId)}",
-                    ) {
-                        actions.saveScope(module, selected + module.recommendedScope.map { AppKey(it, user) })
-                    }
-                }, writable && module.recommendedScope.isNotEmpty()),
-                WearMenuCommand("clear", s(R.string.ui_clear_selected), Icons.Rounded.Deselect, {
-                    services.confirm(
-                        s(R.string.ui_clear_selected),
-                        s(R.string.ui_clear_selected_text),
-                        subject = "${module.label} · ${s(R.string.ui_user, module.userId)}",
-                        destructive = true,
-                    ) { actions.saveScope(module, emptySet()) }
-                }, writable && selected.isNotEmpty()),
-                WearMenuCommand("backup", s(R.string.ui_backup_module), Icons.Rounded.Backup, { services.exportBackup(module) }, writable),
-                WearMenuCommand("restore", s(R.string.ui_restore_module), Icons.Rounded.Restore, { services.restoreBackup(module) }, writable),
-                WearMenuCommand("reset-request", s(R.string.ui_reset_scope_request), Icons.Rounded.LockReset, {
-                    services.confirm(
-                        s(R.string.ui_reset_scope_request),
-                        s(R.string.ui_reset_scope_request_consequence),
-                        subject = "${module.label} · ${s(R.string.ui_user, module.userId)}",
-                    ) {
-                        actions.resetScopeRequestBlock(module)
-                    }
-                }, writable),
+            { navigate(WearRoute.Operations(OperationsPage.Scope(destination.packageName, destination.userId))) }
+        },
+        hasOperationsPanel = module != null && search == null,
+        panelLabel = s(R.string.ui_operations),
+        isLoading = state.loading && module == null,
+        isRefreshing = state.loading && module != null,
+        isBusy = state.busy || state.loading,
+        listState = listState,
+    ) { spec ->
+        if (search != null) {
+            item("search") {
+                WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
+            }
+        }
+        if (module == null) {
+            item("missing") { WearLoadFailureContent(spec, reason = state.error.orEmpty(), title = s(R.string.ui_module_missing)) }
+            return@WearList
+        }
+        item("module-info") {
+            WearModuleInfoCard(spec, compact = true) {
+                WearInfoRow(module.label, module.packageName, MaterialTheme.typography.titleMedium) {
+                    PackageIcon(module.key, state.moduleApplication(module), ButtonDefaults.LargeIconSize)
+                }
+            }
+        }
+        item("enable") {
+            WearSettingsSwitchWidget(
+                spec,
+                s(R.string.ui_enable_module),
+                module.enabled,
+                { actions.setModuleEnabled(module, it) },
+                writable,
             )
         }
-
-        else -> emptyList()
-    }
-    WearOperationsHost(
-        menuKey = listOf(destination.packageName, destination.userId, page, objectPackage, objectUser),
-        menuOpen = search == null && panel.isNotEmpty(),
-        menuActive = active && search == null && panel.isNotEmpty(),
-        showHint = search == null,
-        menuContent = { onClosing ->
-            val onParent: (() -> Unit)? = if (page in listOf("filter", "sort", "actions", "module")) ({ panel = "main" }) else null
-            if (page !in listOf("filter", "sort")) {
-                WearCommandPanel(commands, { panel = "" }, onClosing, onParent, state.busy)
-            }
-            if (page == "filter") {
-                WearMenuPanel(
-                    3 + if (users.size > 1) users.size else 0,
-                    { panel = "" },
-                    onClosing,
-                    onParent,
-                    state.busy,
-                ) { spec, enabled, _ ->
-                    item("system") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_system), showSystem, { showSystem = it }, enabled) }
-                    item("games") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_games), showGames, { showGames = it }, enabled) }
-                    item("modules") { WearSettingsSwitchWidget(spec, s(R.string.ui_show_modules), showModules, { showModules = it }, enabled) }
-                    if (users.size > 1) {
-                        items(users, key = { "user:$it" }, contentType = { "user-choice" }) { id ->
-                            RadioButton(
-                                selected = user == id,
-                                onSelect = { user = id },
-                                enabled = enabled,
-                                modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
-                                transformation = SurfaceTransformation(spec),
-                                label = { WearAutoMarqueeText(s(R.string.ui_user, id)) },
-                            )
-                        }
-                    }
+        items(
+            apps,
+            key = { "scope:${it.key.packageName}:${it.key.userId}" },
+            contentType = { if (it.key.packageName == "system") "scope-system" else "scope-app" },
+        ) { app ->
+            val checked = app.key in selected
+            val recommended = app.key.packageName in recommendedScope
+            ScopeAppItem(
+                spec = spec,
+                key = app.key,
+                app = app,
+                iconCache = iconCache,
+                context = appContext,
+                imageLoader = imageLoader,
+                requestedLabel = requestedLabel,
+                checked = checked,
+                enabled = writable && (!staticScope || recommended || checked),
+                recommended = recommended,
+                onClick = { select(app.key, !checked) },
+                onLongClick = if (app.key.packageName != "system") {
+                    { menuAppKey = app.key }
+                } else {
+                    null
+                },
+                onLongClickLabel = moreLabel.takeIf { app.key.packageName != "system" },
+            )
+        }
+        if (unknown.isNotEmpty()) {
+            item("unknown-header", contentType = "section-header") { WearSectionHeader(spec, s(R.string.ui_unknown_scope)) }
+            item("unknown-help", contentType = "description") {
+                WearScaledItem(spec) {
+                    Text(s(R.string.ui_unknown_scope_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (page == "sort") {
-                val orders = listOf(R.string.ui_sort_label, R.string.ui_sort_package, R.string.ui_sort_install, R.string.ui_sort_updated)
-                WearMenuPanel(orders.size + 1, { panel = "" }, onClosing, onParent, state.busy) { spec, enabled, _ ->
-                    items(orders, key = { "order:$it" }, contentType = { "sort-choice" }) { id ->
-                        RadioButton(
-                            selected = order == id,
-                            onSelect = { order = id },
-                            enabled = enabled,
-                            modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
-                            transformation = SurfaceTransformation(spec),
-                            label = { WearAutoMarqueeText(s(id)) },
-                        )
-                    }
-                    item("reverse") { WearSettingsSwitchWidget(spec, s(R.string.ui_sort_reverse), reverse, { reverse = it }, enabled) }
-                }
-            }
-        },
-    ) {
-        WearList(
-            onBack = back,
-            onOpenPanel = if (module == null || search != null) null else ({ panel = "main" }),
-            hasOperationsPanel = module != null && search == null,
-            panelLabel = s(R.string.ui_operations),
-            isLoading = state.loading && module == null,
-            isRefreshing = state.loading && module != null,
-            isBusy = state.busy || state.loading,
-            listState = listState,
-        ) { spec ->
-            if (search != null) {
-                item("search") {
-                    WearActionButton(spec, Icons.Rounded.Search, query, { navigate(search) }, colors = ButtonDefaults.filledTonalButtonColors())
-                }
-            }
-            if (module == null) {
-                item("missing") { WearLoadFailureContent(spec, reason = state.error.orEmpty(), title = s(R.string.ui_module_missing)) }
-                return@WearList
-            }
-            item("module-info") {
-                WearModuleInfoCard(spec, compact = true) {
-                    WearInfoRow(module.label, module.packageName, MaterialTheme.typography.titleMedium) {
-                        PackageIcon(module.key, state.moduleApplication(module), ButtonDefaults.LargeIconSize)
-                    }
-                }
-            }
-            item("enable") {
-                WearSettingsSwitchWidget(
-                    spec,
-                    s(R.string.ui_enable_module),
-                    module.enabled,
-                    { actions.setModuleEnabled(module, it) },
-                    writable,
+            items(unknown, key = { "unknown:${it.packageName}:${it.userId}" }, contentType = { "scope-unknown" }) { key ->
+                val checked = key in selected
+                ScopeAppItem(
+                    spec = spec,
+                    key = key,
+                    app = null,
+                    iconCache = iconCache,
+                    context = appContext,
+                    imageLoader = imageLoader,
+                    requestedLabel = requestedLabel,
+                    checked = checked,
+                    enabled = writable,
+                    recommended = false,
+                    onClick = { select(key, !checked) },
                 )
             }
-            items(
-                apps,
-                key = { "scope:${it.key.packageName}:${it.key.userId}" },
-                contentType = { if (it.key.packageName == "system") "scope-system" else "scope-app" },
-            ) { app ->
-                val checked = app.key in selected
-                val recommended = app.key.packageName in recommendedScope
-                val row: @Composable () -> Unit = {
-                    ScopeAppItem(
-                        spec = spec,
-                        key = app.key,
-                        app = app,
-                        iconCache = iconCache,
-                        context = appContext,
-                        imageLoader = imageLoader,
-                        requestedLabel = requestedLabel,
-                        checked = checked,
-                        enabled = writable && (!staticScope || recommended || checked),
-                        recommended = recommended,
-                        onClick = { select(app.key, !checked) },
-                    )
-                }
-                if (app.key.packageName == "system") row()
-                if (app.key.packageName != "system") {
-                    WearModuleSwipeActions(
-                        spec,
-                        isScrolling,
-                        WearIconAction(Icons.Rounded.Info, appDetailsLabel, { actions.packageAction(app.key, PackageAction.SETTINGS) }, writable),
-                        secondary = WearIconAction(Icons.Rounded.MoreHoriz, moreLabel, {
-                            objectPackage = app.key.packageName
-                            objectUser = app.key.userId
-                            panel = "app"
-                        }),
-                        content = row,
-                    )
-                }
-            }
-            if (unknown.isNotEmpty()) {
-                item("unknown-header", contentType = "section-header") { WearSectionHeader(spec, s(R.string.ui_unknown_scope)) }
-                item("unknown-help", contentType = "description") {
-                    WearScaledItem(spec) {
-                        Text(s(R.string.ui_unknown_scope_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                items(unknown, key = { "unknown:${it.packageName}:${it.userId}" }, contentType = { "scope-unknown" }) { key ->
-                    val checked = key in selected
-                    ScopeAppItem(
-                        spec = spec,
-                        key = key,
-                        app = null,
-                        iconCache = iconCache,
-                        context = appContext,
-                        imageLoader = imageLoader,
-                        requestedLabel = requestedLabel,
-                        checked = checked,
-                        enabled = writable,
-                        recommended = false,
-                        onClick = { select(key, !checked) },
-                    )
-                }
-            }
-            if (apps.isEmpty() && unknown.isEmpty()) {
-                item("empty", contentType = "empty") {
-                    WearEmptyState(spec, Icons.Rounded.SearchOff, s(R.string.ui_no_results))
-                }
+        }
+        if (apps.isEmpty() && unknown.isEmpty()) {
+            item("empty", contentType = "empty") {
+                WearEmptyState(spec, Icons.Rounded.SearchOff, s(R.string.ui_no_results))
             }
         }
     }
+    WearActionMenu(
+        visible = menuApp != null && menuItems.isNotEmpty(),
+        title = menuApp?.label.orEmpty(),
+        items = menuItems,
+        onDismissRequest = { menuAppKey = null },
+    )
 }
 
 // Adapted from BakaSU WearAppItem (GPL-3.0), Hanhan_awa.
@@ -427,6 +284,8 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
     enabled: Boolean,
     recommended: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val title = app?.label ?: key.packageName
     val packageName = if (key.packageName == "system" && key.userId == 0) "android" else key.packageName
@@ -434,12 +293,14 @@ private fun TransformingLazyColumnItemScope.ScopeAppItem(
         spec = spec,
         title = title,
         onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         modifier = Modifier.semantics {
             role = Role.Checkbox
             toggleableState = ToggleableState(checked)
         },
         enabled = enabled,
-        transformed = app == null || key.packageName == "system",
+        transformed = true,
         colors = if (checked) ButtonDefaults.filledVariantButtonColors() else ButtonDefaults.filledTonalButtonColors(),
         largeIcon = true,
         iconContent = { ScopePackageIcon(key, app?.updatedAt, iconCache, context, imageLoader) },

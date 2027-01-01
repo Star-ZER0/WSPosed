@@ -1,26 +1,19 @@
 package org.lsposed.manager.ui.screen.repository
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation3.runtime.NavKey
-import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -31,15 +24,12 @@ import org.lsposed.manager.data.model.ModuleEntry
 import org.lsposed.manager.data.model.RepoAuthor
 import org.lsposed.manager.data.model.RepoModule
 import org.lsposed.manager.data.model.RepoRelease
+import org.lsposed.manager.ui.component.LocalWearPagePresentation
 import org.lsposed.manager.ui.component.RepositoryModuleIcon
 import org.lsposed.manager.ui.component.UiStrings
 import org.lsposed.manager.ui.component.WearActionButton
-import org.lsposed.manager.ui.component.WearCommandPanel
 import org.lsposed.manager.ui.component.WearEmptyState
 import org.lsposed.manager.ui.component.WearList
-import org.lsposed.manager.ui.component.WearMenuCommand
-import org.lsposed.manager.ui.component.WearMenuPanel
-import org.lsposed.manager.ui.component.WearOperationsHost
 import org.lsposed.manager.ui.component.WearOperationsState
 import org.lsposed.manager.ui.component.rememberCatalogApps
 import org.lsposed.manager.ui.component.settings.LazySegmentedColumn
@@ -47,10 +37,11 @@ import org.lsposed.manager.ui.component.settings.WearRetryButton
 import org.lsposed.manager.ui.component.settings.WearSettingsJumpPageWidget
 import org.lsposed.manager.ui.component.settings.wearChoicePage
 import org.lsposed.manager.ui.component.uiStrings
+import org.lsposed.manager.ui.navigation.OperationsPage
 import org.lsposed.manager.ui.navigation.RepositoryPage
 import org.lsposed.manager.ui.navigation.RepositorySort
-import org.lsposed.manager.ui.navigation.SearchTarget
 import org.lsposed.manager.ui.navigation.WearRoute
+import org.lsposed.manager.ui.navigation.WearUiOptions
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
 internal fun RepoModule.displaySummary(installed: ModuleEntry?): String? {
@@ -83,6 +74,7 @@ internal fun TransformingLazyColumnScope.repositorySortChoices(
 internal fun RepositoryScreen(
     state: ManagerState,
     actions: ManagerActions,
+    options: WearUiOptions,
     navigate: (NavKey) -> Unit,
     search: WearRoute.SearchInput? = null,
     presentation: WearOperationsState? = null,
@@ -90,8 +82,7 @@ internal fun RepositoryScreen(
     val s = uiStrings()
     val query = search?.query.orEmpty()
     val channel = state.repositoryNetwork.channel
-    var panel by rememberSaveable { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf(search?.repositorySort ?: RepositorySort.UPDATED) }
+    val sort = options.repositorySort
     val modules = remember(state.repository, query, sort, channel) {
         val filtered = if (query.isBlank()) {
             state.repository
@@ -126,37 +117,10 @@ internal fun RepositoryScreen(
     }
     val failure = state.repositoryFailure
     val loading = state.repositoryLoading
-    val commands = listOf(
-        WearMenuCommand("search", s(R.string.ui_search_repository), Icons.Rounded.Search, {
-            navigate(WearRoute.SearchInput(SearchTarget.Repository, repositorySort = sort))
-        }),
-        WearMenuCommand("sort", s(R.string.ui_sort), Icons.AutoMirrored.Rounded.Sort, { panel = "sort" }, closeBeforeAction = false),
-        WearMenuCommand("downloads", s(R.string.ui_downloads), Icons.Rounded.Download, { navigate(WearRoute.Downloads) }),
-        WearMenuCommand("refresh", s(R.string.ui_refresh), Icons.Rounded.Refresh, { actions.refreshRepository() }, !loading),
-    )
-    WearOperationsHost(
-        menuKey = panel.ifEmpty { "menu" },
-        menuOpen = panel.isNotEmpty(),
-        menuActive = LocalScreenIsActive.current && panel.isNotEmpty(),
-        presentation = presentation,
-        showHint = presentation == null && search == null,
-        menuContent = { onClosing ->
-            if (panel != "sort") WearCommandPanel(commands, { panel = "" }, onClosing)
-            if (panel == "sort") {
-                WearMenuPanel(
-                    RepositorySort.entries.size,
-                    { panel = "" },
-                    onClosing,
-                    onParent = { panel = "menu" },
-                ) { spec, enabled, submit ->
-                    repositorySortChoices(spec, s, sort, enabled) { submit(false) { sort = it } }
-                }
-            }
-        },
-    ) {
+    CompositionLocalProvider(LocalWearPagePresentation provides presentation) {
         WearList(
             pageTitle = s(if (search == null) R.string.ui_repository else R.string.ui_search_repository),
-            onOpenPanel = if (search == null) ({ panel = "menu" }) else null,
+            onOpenPanel = if (search == null) ({ navigate(WearRoute.Operations(OperationsPage.Repository)) }) else null,
             hasOperationsPanel = search == null,
             panelLabel = s(R.string.ui_operations),
             isLoading = state.repository.isEmpty() && (loading || (!state.repositoryLoaded && failure == null)),

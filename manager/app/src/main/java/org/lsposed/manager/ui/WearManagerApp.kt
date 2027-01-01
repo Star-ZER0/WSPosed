@@ -11,9 +11,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,16 +43,28 @@ import org.lsposed.manager.ui.component.WearFeedbackEffect
 import org.lsposed.manager.ui.component.WearHintEntry
 import org.lsposed.manager.ui.component.WearHorizontalPager
 import org.lsposed.manager.ui.component.WearNoticeDialog
+import org.lsposed.manager.ui.component.WearOperationsHost
 import org.lsposed.manager.ui.component.WearOperationsState
 import org.lsposed.manager.ui.component.WearToastHost
 import org.lsposed.manager.ui.component.WearToastState
 import org.lsposed.manager.ui.component.interpolateHint
 import org.lsposed.manager.ui.component.uiStrings
+import org.lsposed.manager.ui.navigation.LogDisplayScreen
+import org.lsposed.manager.ui.navigation.LogFilterScreen
+import org.lsposed.manager.ui.navigation.ModuleUsersScreen
+import org.lsposed.manager.ui.navigation.OperationsPage
+import org.lsposed.manager.ui.navigation.RepositorySortScreen
+import org.lsposed.manager.ui.navigation.ScopeActionsScreen
+import org.lsposed.manager.ui.navigation.ScopeFilterScreen
+import org.lsposed.manager.ui.navigation.ScopeSortScreen
 import org.lsposed.manager.ui.navigation.SearchTarget
 import org.lsposed.manager.ui.navigation.SettingsPage
 import org.lsposed.manager.ui.navigation.WearNavigationScaffold
+import org.lsposed.manager.ui.navigation.WearOperationsPanel
 import org.lsposed.manager.ui.navigation.WearPageDisplay
 import org.lsposed.manager.ui.navigation.WearRoute
+import org.lsposed.manager.ui.navigation.WearUiOptions
+import org.lsposed.manager.ui.navigation.operationsFor
 import org.lsposed.manager.ui.navigation.requiresFramework
 import org.lsposed.manager.ui.screen.download.DownloadDetailScreen
 import org.lsposed.manager.ui.screen.download.DownloadsScreen
@@ -73,7 +87,12 @@ import org.lsposed.manager.ui.theme.readAppearance
 import org.lsposed.manager.ui.theme.writeAppearance
 import org.lsposed.manager.ui.viewmodel.ManagerActions
 
-private enum class HomePage { DASHBOARD, MODULES, REPOSITORY, SETTINGS }
+private enum class HomePage(val operations: OperationsPage? = null) {
+    DASHBOARD,
+    MODULES(OperationsPage.Modules),
+    REPOSITORY(OperationsPage.Repository),
+    SETTINGS,
+}
 
 @Composable
 fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToastState = remember { WearToastState() }) {
@@ -90,6 +109,9 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
         val currentState by rememberUpdatedState(state)
         val currentActions by rememberUpdatedState(actions)
         val stack = rememberNavBackStack(WearRoute.Home)
+        val options = remember { WearUiOptions() }
+        var selectedHomePage by rememberSaveable { mutableStateOf(HomePage.DASHBOARD) }
+        val mainPanelPull = remember { mutableFloatStateOf(0f) }
         LaunchedEffect(state.frameworkAvailable, state.loading) {
             if (state.frameworkAvailable || state.loading) return@LaunchedEffect
             stack.removeAll { route -> route is WearRoute && route.requiresFramework() }
@@ -180,18 +202,104 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
             )
         }
         val ambient = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
-        WearNavigationScaffold(stack.last()) { menuOpen ->
-            WearPageDisplay(stack, menuOpen) { route, navigation ->
+        WearNavigationScaffold(stack) { menuOpen ->
+            WearPageDisplay(
+                stack = stack,
+                menuOpen = menuOpen,
+                pageWrapper = { route, navigation, inner ->
+                    val pageOperations = when (route) {
+                        WearRoute.Home -> selectedHomePage.operations
+
+                        is WearRoute.Scope -> if (state.modules.any { it.packageName == route.packageName && it.userId == route.userId }) {
+                            OperationsPage.Scope(route.packageName, route.userId)
+                        } else {
+                            null
+                        }
+
+                        WearRoute.Logs -> OperationsPage.Logs
+
+                        WearRoute.GlobalScope -> OperationsPage.GlobalScope
+
+                        else -> null
+                    }
+                    val menu = stack.operationsFor(route)
+                    val operationsPage = menu?.page ?: pageOperations
+                    if (route != WearRoute.Home && operationsPage == null) {
+                        inner()
+                    } else {
+                        WearOperationsHost(
+                            menuKey = operationsPage?.toString(),
+                            menuOpen = menu != null,
+                            menuActive = menu != null && stack.lastOrNull() === menu,
+                            showHint = route != WearRoute.Home,
+                            pullState = mainPanelPull.takeIf { route == WearRoute.Home },
+                            registerHint = route != WearRoute.Home,
+                            menuContent = { onClosing ->
+                                if (operationsPage != null) {
+                                    WearOperationsPanel(
+                                        page = operationsPage,
+                                        state = state,
+                                        actions = actions,
+                                        services = services,
+                                        options = options,
+                                        onClose = navigation::closeOperations,
+                                        onClosing = onClosing,
+                                        onOpen = navigation::navigate,
+                                    )
+                                }
+                            },
+                            content = inner,
+                        )
+                    }
+                },
+            ) { route, navigation ->
                 val back = navigation::back
                 val navigate = navigation::navigate
                 when (route) {
-                    WearRoute.Home -> WearMainPages(state, actions, appearance, services, navigate)
+                    WearRoute.Home -> WearMainPages(
+                        state = state,
+                        actions = actions,
+                        appearance = appearance,
+                        services = services,
+                        options = options,
+                        selectedPage = selectedHomePage,
+                        onSelectPage = { selectedHomePage = it },
+                        panelPull = mainPanelPull,
+                        menuOpen = stack.operationsFor(WearRoute.Home) != null,
+                        navigate = navigate,
+                    )
 
-                    is WearRoute.Scope -> ScopeScreen(route, state, actions, services, navigate, null, back)
+                    WearRoute.ModuleUsers -> ModuleUsersScreen(state, options, back)
 
-                    WearRoute.GlobalScope -> GlobalScopeScreen(state, actions, back)
+                    WearRoute.RepositorySortPage -> RepositorySortScreen(options, back)
 
-                    WearRoute.Logs -> LogsScreen(state, actions, services, navigate, back)
+                    is WearRoute.Scope -> ScopeScreen(
+                        destination = route,
+                        state = state,
+                        actions = actions,
+                        services = services,
+                        options = options.scope(route.packageName, route.userId),
+                        navigate = navigate,
+                        search = null,
+                        back = back,
+                    )
+
+                    is WearRoute.ScopeFilter -> ScopeFilterScreen(route, state, options, back)
+
+                    is WearRoute.ScopeSort -> ScopeSortScreen(route, options, back)
+
+                    is WearRoute.ScopeActions -> ScopeActionsScreen(route, state, actions, services, options, back)
+
+                    WearRoute.GlobalScope -> GlobalScopeScreen(state, actions, options.globalScope, navigate, back)
+
+                    WearRoute.Logs -> LogsScreen(state, actions, options.logs, navigate, back)
+
+                    WearRoute.LogFilter -> LogFilterScreen(state, actions, options, back)
+
+                    WearRoute.LogDisplay -> LogDisplayScreen(state, options, back) { toBottom ->
+                        options.logs.requestScroll(toBottom)
+                        navigation.popTo(WearRoute.Logs)
+                    }
 
                     is WearRoute.LogDetail -> LogDetailScreen(state, route.key, back)
 
@@ -219,12 +327,26 @@ fun WearManagerApp(state: ManagerState, actions: ManagerActions, toast: WearToas
                     is WearRoute.SearchResults -> {
                         val request = route.request
                         when (val target = request.target) {
-                            SearchTarget.Modules -> ModulesScreen(state, actions, services, navigate, request)
-                            is SearchTarget.Scope -> ScopeScreen(WearRoute.Scope(target.packageName, target.userId), state, actions, services, navigate, request, back)
-                            SearchTarget.Logs -> LogsScreen(state, actions, services, navigate, back, request)
-                            SearchTarget.Repository -> RepositoryScreen(state, actions, navigate, request)
+                            SearchTarget.Modules -> ModulesScreen(state, actions, services, options, navigate, request)
+
+                            is SearchTarget.Scope -> ScopeScreen(
+                                destination = WearRoute.Scope(target.packageName, target.userId),
+                                state = state,
+                                actions = actions,
+                                services = services,
+                                options = options.scope(target.packageName, target.userId),
+                                navigate = navigate,
+                                search = request,
+                                back = back,
+                            )
+
+                            SearchTarget.Logs -> LogsScreen(state, actions, options.logs, navigate, back, request)
+
+                            SearchTarget.Repository -> RepositoryScreen(state, actions, options, navigate, request)
                         }
                     }
+
+                    is WearRoute.Operations -> Unit
                 }
             }
         }
@@ -278,23 +400,28 @@ private fun WearMainPages(
     actions: ManagerActions,
     appearance: UiAppearance,
     services: UiServices,
+    options: WearUiOptions,
+    selectedPage: HomePage,
+    onSelectPage: (HomePage) -> Unit,
+    panelPull: MutableFloatState,
+    menuOpen: Boolean,
     navigate: (NavKey) -> Unit,
 ) {
     val pages = remember(state.frameworkAvailable) {
         HomePage.entries.filter { it != HomePage.MODULES || state.frameworkAvailable }
     }
     val pageStates = rememberSaveableStateHolder()
-    var selected by rememberSaveable { mutableStateOf(HomePage.DASHBOARD) }
+    val currentMenuOpen by rememberUpdatedState(menuOpen)
     key(pages) {
         val menus = remember { pages.associateWith { WearOperationsState() } }
-        val pager = rememberPagerState(initialPage = pages.indexOf(selected).coerceAtLeast(0), pageCount = { pages.size })
-        SideEffect { selected = pages[pager.currentPage] }
-        val hint = remember(pager) {
+        val pager = rememberPagerState(initialPage = pages.indexOf(selectedPage).coerceAtLeast(0), pageCount = { pages.size })
+        SideEffect { onSelectPage(pages[pager.currentPage]) }
+        val hint = remember(pager, panelPull) {
             val ordered = pages.map(menus::getValue)
             WearHintEntry(
                 target = { pager.interpolateHint(ordered) { it.hintTarget } },
-                pull = { pager.interpolateHint(ordered) { it.pull.floatValue } },
-                menuOpen = { ordered[pager.currentPage].menuOpen },
+                pull = { panelPull.floatValue },
+                menuOpen = { currentMenuOpen },
             )
         }
         RegisterWearHint(hint)
@@ -302,8 +429,8 @@ private fun WearMainPages(
             pageStates.SaveableStateProvider(page.name) {
                 when (page) {
                     HomePage.DASHBOARD -> DashboardScreen(state, actions, services, navigate)
-                    HomePage.MODULES -> ModulesScreen(state, actions, services, navigate, presentation = menus.getValue(page))
-                    HomePage.REPOSITORY -> RepositoryScreen(state, actions, navigate, presentation = menus.getValue(page))
+                    HomePage.MODULES -> ModulesScreen(state, actions, services, options, navigate, presentation = menus.getValue(page))
+                    HomePage.REPOSITORY -> RepositoryScreen(state, actions, options, navigate, presentation = menus.getValue(page))
                     HomePage.SETTINGS -> SettingsScreen(appearance, state, navigate)
                 }
             }

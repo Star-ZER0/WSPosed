@@ -30,6 +30,24 @@ internal enum class SettingsPage {
 }
 
 @Serializable
+internal sealed interface OperationsPage {
+    @Serializable
+    data object Modules : OperationsPage
+
+    @Serializable
+    data object Repository : OperationsPage
+
+    @Serializable
+    data class Scope(val packageName: String, val userId: Int) : OperationsPage
+
+    @Serializable
+    data object Logs : OperationsPage
+
+    @Serializable
+    data object GlobalScope : OperationsPage
+}
+
+@Serializable
 internal sealed interface SearchTarget {
     @Serializable
     data object Modules : SearchTarget
@@ -50,13 +68,37 @@ internal sealed interface WearRoute : NavKey {
     data object Home : WearRoute
 
     @Serializable
+    data class Operations(val page: OperationsPage) : WearRoute
+
+    @Serializable
+    data object ModuleUsers : WearRoute
+
+    @Serializable
+    data object RepositorySortPage : WearRoute
+
+    @Serializable
     data class Scope(val packageName: String, val userId: Int) : WearRoute
+
+    @Serializable
+    data class ScopeFilter(val packageName: String, val userId: Int) : WearRoute
+
+    @Serializable
+    data class ScopeSort(val packageName: String, val userId: Int) : WearRoute
+
+    @Serializable
+    data class ScopeActions(val packageName: String, val userId: Int) : WearRoute
 
     @Serializable
     data object GlobalScope : WearRoute
 
     @Serializable
     data object Logs : WearRoute
+
+    @Serializable
+    data object LogFilter : WearRoute
+
+    @Serializable
+    data object LogDisplay : WearRoute
 
     @Serializable
     data class LogDetail(val key: String) : WearRoute
@@ -80,14 +122,6 @@ internal sealed interface WearRoute : NavKey {
     data class SearchInput(
         val target: SearchTarget,
         val query: String = "",
-        val user: Int = 0,
-        val system: Boolean = false,
-        val games: Boolean = true,
-        val modules: Boolean = true,
-        val repositorySort: RepositorySort = RepositorySort.UPDATED,
-        val level: String = "",
-        val order: Int = R.string.ui_sort_label,
-        val reverse: Boolean = false,
     ) : WearRoute
 
     @Serializable
@@ -95,9 +129,17 @@ internal sealed interface WearRoute : NavKey {
 }
 
 internal fun WearRoute.requiresFramework(): Boolean = when (this) {
+    is WearRoute.Operations -> page != OperationsPage.Repository
+
+    WearRoute.ModuleUsers,
     is WearRoute.Scope,
+    is WearRoute.ScopeFilter,
+    is WearRoute.ScopeSort,
+    is WearRoute.ScopeActions,
     WearRoute.GlobalScope,
     WearRoute.Logs,
+    WearRoute.LogFilter,
+    WearRoute.LogDisplay,
     is WearRoute.LogDetail,
     -> true
 
@@ -108,6 +150,7 @@ internal fun WearRoute.requiresFramework(): Boolean = when (this) {
     is WearRoute.SearchResults -> request.target.requiresFramework()
 
     WearRoute.Home,
+    WearRoute.RepositorySortPage,
     is WearRoute.RepositoryDetail,
     WearRoute.Downloads,
     is WearRoute.DownloadDetail,

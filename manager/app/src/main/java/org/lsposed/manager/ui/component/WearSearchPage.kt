@@ -17,13 +17,8 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -35,7 +30,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
@@ -43,7 +37,6 @@ import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.TransformationSpec
 import org.lsposed.manager.R
 
 @Composable
@@ -54,11 +47,9 @@ internal fun WearSearchPage(
     back: () -> Unit,
     onRemove: (String) -> Unit,
     onSubmit: (String) -> Unit,
-    advancedContent: (TransformingLazyColumnScope.(TransformationSpec) -> Unit)?,
 ) {
     val s = uiStrings()
     val query = rememberTextFieldState(initialQuery)
-    var advanced by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     fun submit(value: String) {
@@ -106,18 +97,6 @@ internal fun WearSearchPage(
                     }
                 }
             }
-            if (advancedContent != null) {
-                item("advanced", contentType = "action") {
-                    WearActionButton(
-                        spec,
-                        Icons.Rounded.Tune,
-                        s(R.string.ui_search_advanced),
-                        { advanced = !advanced },
-                        colors = ButtonDefaults.filledTonalButtonColors(),
-                    )
-                }
-            }
-            if (advanced) advancedContent?.invoke(this, spec)
             item("history", contentType = "section-header") { WearSectionHeader(spec, s(R.string.ui_search_history)) }
             if (history.isEmpty()) {
                 item("empty", contentType = "empty") {

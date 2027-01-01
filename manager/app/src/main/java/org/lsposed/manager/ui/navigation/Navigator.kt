@@ -1,4 +1,4 @@
-// Adapted from BakaSU Wear's PageBaseDecorator and WearPageTransitions (GPL-3.0), Hanhan_awa.
+// Adapted from BakaSU Wear's PageBaseDecorator, Navigator, and WearPageTransitions (GPL-3.0), Hanhan_awa.
 package org.lsposed.manager.ui.navigation
 
 import android.os.Build
@@ -36,6 +36,7 @@ import org.lsposed.manager.ui.component.LocalWearEntryKey
 import org.lsposed.manager.ui.component.LocalWearHintRegistry
 import org.lsposed.manager.ui.component.WearBackground
 import org.lsposed.manager.ui.component.WearHintRegistry
+import org.lsposed.manager.ui.component.WearOperationsBackHandler
 import org.lsposed.manager.ui.component.WearOperationsHintOverlay
 import org.lsposed.manager.ui.component.WearOperationsHintSpace
 import org.lsposed.manager.ui.component.WearOperationsSceneStrategy
@@ -77,17 +78,49 @@ private val predictiveTransitions = run {
         NavDisplay.predictivePopTransitionSpec { back }
 }
 
-/** Only the entry that issued an action may change the stack, including during a pop. */
+internal fun NavBackStack<NavKey>.operationsFor(route: NavKey): WearRoute.Operations? {
+    val index = indexOf(route)
+    return if (index >= 0) getOrNull(index + 1) as? WearRoute.Operations else null
+}
+
+internal fun NavBackStack<NavKey>.contentTop(): NavKey = lastOrNull { it !is WearRoute.Operations } ?: last()
+
+/** Only the entry that issued an action (or its hosted operations panel) may change the stack. */
 internal class WearNavigation(private val stack: NavBackStack<NavKey>, private val source: NavKey) {
+    private fun ownsTop(): Boolean {
+        val top = stack.lastOrNull() ?: return false
+        return top === source || stack.operationsFor(source) === top
+    }
+
     fun back() {
-        if (stack.size > 1 && stack.last() === source) stack.removeAt(stack.lastIndex)
+        if (stack.size > 1 && ownsTop()) stack.removeAt(stack.lastIndex)
+    }
+
+    fun closeOperations() {
+        val menu = stack.operationsFor(source) ?: return
+        if (stack.lastOrNull() === menu) stack.removeAt(stack.lastIndex)
+    }
+
+    fun popTo(target: NavKey) {
+        if (!ownsTop()) return
+        val index = stack.lastIndexOf(target)
+        if (index >= 0) {
+            while (stack.lastIndex > index) stack.removeAt(stack.lastIndex)
+        }
     }
 
     fun navigate(target: NavKey) {
-        if (stack.last() !== source || source == target) return
+        if (!ownsTop() || stack.lastOrNull() == target) return
+        if (target is WearRoute.SearchInput) {
+            val previous = stack.indexOfLast { it is WearRoute.SearchInput && it.target == target.target }
+            if (previous >= 0) {
+                while (stack.lastIndex > previous) stack.removeAt(stack.lastIndex)
+                return
+            }
+        }
         if (source is WearRoute.SearchInput && target is WearRoute.SearchResults) {
             stack.removeAt(stack.lastIndex)
-            val previous = stack.last() as? WearRoute.SearchResults
+            val previous = stack.lastOrNull() as? WearRoute.SearchResults
             if (previous == target) return
             if (previous?.request?.target == source.target) stack.removeAt(stack.lastIndex)
         }
@@ -99,10 +132,12 @@ internal class WearNavigation(private val stack: NavBackStack<NavKey>, private v
 internal fun WearPageDisplay(
     stack: NavBackStack<NavKey>,
     menuOpen: Boolean = false,
+    pageWrapper: @Composable (NavKey, WearNavigation, @Composable () -> Unit) -> Unit = { _, _, inner -> inner() },
     content: @Composable (NavKey, WearNavigation) -> Unit,
 ) {
-    val top = stack.last()
-    val swipeEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA || !menuOpen
+    val operationsOnTop = stack.lastOrNull() is WearRoute.Operations
+    val effectiveMenuOpen = menuOpen || operationsOnTop
+    val swipeEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA || !effectiveMenuOpen
     val transitions = when {
         LocalReduceMotion.current -> reducedTransitions
 
@@ -112,23 +147,37 @@ internal fun WearPageDisplay(
         else -> emptyMap()
     }
     NavDisplay(
-        backStack = stack,
-        onBack = { if (!menuOpen) WearNavigation(stack, top).back() },
+        backStack = stack.filterNot { it is WearRoute.Operations },
+        onBack = {
+            if (!effectiveMenuOpen && stack.size > 1) {
+                stack.removeAt(stack.lastIndex)
+            }
+        },
         sceneStrategies = listOf(remember(swipeEnabled) { WearOperationsSceneStrategy<NavKey>(swipeEnabled) }),
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), pageBaseDecorator),
         entryProvider = { key ->
             NavEntry(key, contentKey = key.toString(), metadata = transitions) { route ->
-                content(route, remember(route) { WearNavigation(stack, route) })
+                val navigation = remember(route) { WearNavigation(stack, route) }
+                pageWrapper(route, navigation) {
+                    content(route, navigation)
+                }
             }
         },
     )
+    WearOperationsBackHandler(operationsOnTop, blockRightSwipe = true) {
+        if (stack.size > 1 && stack.lastOrNull() is WearRoute.Operations) {
+            stack.removeAt(stack.lastIndex)
+        }
+    }
 }
 
 @Composable
-internal fun WearNavigationScaffold(route: NavKey, content: @Composable (menuOpen: Boolean) -> Unit) {
+internal fun WearNavigationScaffold(stack: NavBackStack<NavKey>, content: @Composable (menuOpen: Boolean) -> Unit) {
     val registry = remember { WearHintRegistry() }
-    val entry = registry[route.toString()]
-    val menuOpen = entry?.menuOpen() == true
+    val contentRoute = stack.contentTop()
+    val operationsOnTop = stack.lastOrNull() is WearRoute.Operations
+    val entry = registry[contentRoute.toString()]
+    val menuOpen = operationsOnTop || entry?.menuOpen() == true
     val target = if (menuOpen || !LocalScreenIsActive.current) 0f else entry?.target() ?: 0f
     val amount = animatedWearHintAmount(target)
     val pull = remember(entry) { derivedStateOf { entry?.pull() ?: 0f } }
