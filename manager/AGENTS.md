@@ -18,7 +18,7 @@ Application code is rooted at `org.lsposed.manager`:
   - `data/framework/` — LSPosed framework snapshot, module metadata, optimistic scope edits.
   - `data/repository/` — LSPosed module repository client, cache, parser, and facade (`ModuleRepository`).
   - `data/download/` — Download queue, history persistence, and foreground `DownloadService`.
-  - `data/io/` — Backup codec, bounded streams, APK installer, and localized error messages.
+  - `data/io/` — Backup codec, bounded streams, and localized error messages.
 - `ui/` — Presentation layer:
   - `ui/activity/` — Activity entry points (`MainActivity`, `UserUnlockGate`). Keep `MainActivity` at `org.lsposed.manager.ui.activity.MainActivity` for manifest and Baseline Profile stability.
   - `ui/navigation/` — Typed `NavKey` destinations (`Routes.kt`) and Wear navigation display/transitions (`Navigator.kt`).
