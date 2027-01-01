@@ -6,8 +6,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FilterList
@@ -75,7 +73,7 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
                 else -> WearChip(
                     spec,
                     s(R.string.ui_status_ok),
-                    secondaryLabel = s.quantity(R.plurals.ui_active_count, status.enabledModuleCount),
+                    secondaryLabel = "${status.versionName} (${status.versionCode})",
                     emphasis = WearChipEmphasis.HIGH,
                     icon = Icons.Rounded.CheckCircleOutline,
                     headlineBadges = listOf("${s(R.string.ui_api)} ${status.apiVersion}"),
@@ -106,15 +104,6 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
                 onClick = if (title == R.string.ui_setting_api_protection) null else ({ services?.notice(s(title), s.html(message)) }),
             )
         }
-        item("versions-title") { WearSectionHeader(spec, s(R.string.ui_version_info)) }
-        item("device") { WearChip(spec, s(R.string.ui_device), secondaryLabel = Build.MODEL, icon = Icons.Rounded.Watch) }
-        item("kernel") { WearChip(spec, s(R.string.ui_kernel), secondaryLabel = System.getProperty("os.version") ?: s(R.string.ui_unknown), icon = Icons.Rounded.DeveloperBoard) }
-        item("android") { WearChip(spec, s(R.string.ui_android_version), secondaryLabel = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", icon = Icons.Rounded.Android) }
-        if (status != null) {
-            item("framework") { WearChip(spec, s(R.string.ui_framework_version), secondaryLabel = "${status.versionName} (${status.versionCode})", icon = Icons.Rounded.Memory) }
-            item("api") { WearChip(spec, s(R.string.ui_api), secondaryLabel = status.apiVersion.toString(), icon = Icons.Rounded.Code) }
-        }
-        item("manager") { WearChip(spec, s(R.string.ui_manager_version), secondaryLabel = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", icon = Icons.Rounded.Code) }
         item("status-title") { WearSectionHeader(spec, s(R.string.ui_status_info)) }
         if (status?.supported == true) {
             val dexStatus = when (status.dex2oatCompatibility) {
@@ -128,6 +117,8 @@ internal fun DashboardScreen(state: ManagerState, actions: ManagerActions, servi
             item("api-protection") { WearChip(spec, s(R.string.ui_setting_api_protection), secondaryLabel = s(if (status.apiProtectionRunning) R.string.ui_enabled else R.string.ui_disabled), icon = Icons.Filled.Lock) }
         }
         item("package") { WearChip(spec, s(R.string.ui_manager_package), secondaryLabel = BuildConfig.APPLICATION_ID, icon = Icons.Rounded.Apps) }
+        item("android") { WearChip(spec, s(R.string.ui_android_version), secondaryLabel = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", icon = Icons.Rounded.Android) }
+        item("device") { WearChip(spec, s(R.string.ui_device), secondaryLabel = Build.MODEL, icon = Icons.Rounded.Watch) }
         item("architecture") { WearChip(spec, s(R.string.ui_architecture), secondaryLabel = Build.SUPPORTED_ABIS.first(), icon = Icons.Rounded.Memory) }
     }
 }
